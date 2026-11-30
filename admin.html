@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-30a';
+const ADMIN_VERSION='2026-11-30b';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small style="opacity:.7">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -6436,6 +6436,7 @@ function makeCabUI(rootId,opts){
     const oldUi=body.firstElementChild,newUi=tmp.firstElementChild;
     if(oldUi&&oldUi.nodeName===newUi.nodeName)morphNode(oldUi,newUi);else{body.textContent='';body.appendChild(newUi);}
     if(!r._cabBound){r._cabBound=true;bindEvents(r);}
+    if(opts.onRender)opts.onRender(st);
   };
   // 把新的畫面「套」到舊的畫面上：一樣的就不動，不一樣的才改
   function morphNode(a,b){
@@ -6556,7 +6557,9 @@ const adminCabUI=makeCabUI('adminChemCab',{
   onTray:(cab,L,col,t)=>openTrayEdit(cab,L,col,t),
   onZone:(cab,L,col,z)=>openZoneEdit(cab,L,col,z),
   onQuick:(l,d)=>cabQuickBottles(l.id,d),
-  onRemove:l=>cabQuickRemove(l.id)
+  onRemove:l=>cabQuickRemove(l.id),
+  // 2026-11-30：電腦版左邊換櫃，右邊清單跟著換
+  onRender:st=>{if(isWideChem()&&window.shelfA&&typeof shelfA.cab()==='number'&&shelfA.cab()!==st.cab)shelfA.setCab(st.cab);}
 });
 // ── 藥品名稱「打字跳建議」：iPhone 不支援 datalist 下拉，改成自己畫一排建議按鈕 ──
 // input 打字時，在 box 裡列出藥品清單中符合的藥品（中文名、英文名、俗名、分子式都算）；點一下就填進去
@@ -8192,39 +8195,11 @@ async function quickSetChemCategory(id,category){
   }catch(e){showToast('更新失敗：'+e.message,'error');}
 }
 
-function filterAdminChems() {
-  const q = (document.getElementById('adminChemSearch')?.value || '').toLowerCase();
-  const cat = document.getElementById('adminChemCat')?.value || '';
-  const items = allAdminChems.filter(c =>
-    chemHit(c,q) &&
-    (!cat || (cat==='__none'?!catName(c.category):catName(c.category) === cat))
-  );
-  const list = document.getElementById('adminChemList');
-  const cntEl=document.getElementById('adminChemCount');if(cntEl)cntEl.textContent=`共 ${items.length} 筆`;
-  if (!items.length) { list.innerHTML = '<div class="empty"><p>找不到符合藥品</p></div>'; return; }
-  list.innerHTML = '<div class="record-list">' + items.map(c => {
-    const esc = s => (s == null ? '' : String(s)).replace(/"/g, '&quot;').replace(/`/g, '&#96;');
-    const catOpts = ['',...CHEM_CATS.map(x=>x.name)].map(v => `<option value="${escH(v)}" ${catName(c.category)===v?'selected':''}>${escH(v||'不指定')}</option>`).join('');
-    return `
-    <div class="record-card" id="chemcard-${safeId(c.id)}">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-        <div>
-          <div style="font-size:16px;font-weight:700">${warnLines(c.warning).length?'<span style="color:#c62828" title="有安全警示">⚠ </span>':''}${escH(c.name_zh)}${c.alias?`<span style="font-size:13px;font-weight:400;color:var(--text2)">（${escH(c.alias)}）</span>`:''} ${c.is_available===false?'<span class="badge badge-rejected">不開放</span>':'<span class="badge badge-approved">可借</span>'}</div>
-          <div style="font-size:12px;color:var(--text2);margin-top:2px">${escH(c.name_en||'')}${c.formula?`${c.name_en?'　':''}<span style="color:var(--text)">${fmtFormula(c.formula)}</span>`:''}</div>
-          <div style="font-size:13px;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap">
-            ${catName(c.category)?catTagHtml(c.category):''}
-            ${chemLocsOf(c.id).length?chemLocsOf(c.id).map(l=>`<button type="button" class="chem-loc-chip" onclick="goChemLoc(${ja(l.id)})">${escH(cabCode(l))}${(parseInt(l.bottles)||0)!==1?' ×'+l.bottles:''}</button>`).join(''):(c.location?`<span>${escH(c.location)}</span>`:'')}
-            <span style="font-family:'DM Mono',monospace;font-weight:700">${escH(c.bottles_left??0)} 瓶</span>
-            ${c.recycle_type?`<span>${escH(c.recycle_type)}</span>`:''}
-          </div>
-          ${c.note&&c.note!=='附註'?`<div style="font-size:12px;color:var(--text2);margin-top:3px">${escH(c.note)}</div>`:''}
-        </div>
-        <div style="display:flex;gap:6px">
-          <button class="btn btn-secondary btn-sm" style="white-space:nowrap" onclick="toggleChemEdit(${c.id})">編輯</button>
-          <button class="btn btn-danger-outline btn-sm" onclick="deleteChem(${c.id})" aria-label="刪除">刪除</button>
-        </div>
-      </div>
-      <div id="cheминеdit-${c.id}" style="display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:14px">
+// 編輯表單（原本卡片下半部那一塊，原樣搬出來；清單展開後按「編輯」才出現）
+function chemEditFormHtml(c){
+  const esc = s => (s == null ? '' : String(s)).replace(/"/g, '&quot;').replace(/`/g, '&#96;');
+  const catOpts = ['',...CHEM_CATS.map(x=>x.name)].map(v => `<option value="${escH(v)}" ${catName(c.category)===v?'selected':''}>${escH(v||'不指定')}</option>`).join('');
+  return `      <div id="cheминеdit-${c.id}" style="display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:14px">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
           <div class="form-group"><label>中文名稱 *</label><input id="ci-zh-${c.id}" value="${esc(c.name_zh)}"></div>
           <div class="form-group"><label>英文名稱</label><input id="ci-en-${c.id}" value="${esc(c.name_en||'')}"></div>
@@ -8245,9 +8220,149 @@ function filterAdminChems() {
           <button class="btn btn-secondary btn-sm" onclick="toggleChemEdit(${c.id})">取消</button>
           <button class="btn btn-primary btn-sm" onclick="saveChemInline(${c.id})">儲存</button>
         </div>
-      </div>
+      </div>`;
+}
+// ==== 藥品清單（依櫃位，chem-shelf 2026-11-30）開始 ====
+// 跟玻片清單一樣：一列一瓶、照櫃子實體位置排。第幾櫃 → 第幾層 → 右門（1–7 排）／左門（8–14 排）→ 排號。
+// 一個藥品放在好幾個位置，就出現好幾列（每列是一個位置，瓶數是那一格的瓶數）。沒放進藥品櫃的放在「沒位置」。
+// 用法：makeShelfList({box:()=>元素, getChems, getLocs, getLabels, getTrays, admin, actions(row), onCab(cab)})
+//   .render(要顯示的藥品清單)  .setCab(cab)  .cab()
+function makeShelfList(o){
+  const CN=['','一','二','三','四'];
+  const S={cab:null,open:null,help:false,items:[]};
+  const safeColor=c=>/^#[0-9a-f]{6}$/i.test(String(c||''))?c:'#9e9e9e';
+  const zonesOf=(cab,L)=>((o.getLabels&&o.getLabels())||[]).filter(z=>z&&z.cab===cab&&z.layer===L).map(z=>({t:z.text||'',a:Math.min(z.col_from,z.col_to),b:Math.max(z.col_from,z.col_to)}));
+  const traysOf=cab=>((o.getTrays&&o.getTrays())||[]).filter(t=>t&&t.cab===cab);
+  // 這次要顯示的列：位置列（櫃 1–4）＋沒位置的藥品
+  function build(chems){
+    const ids=new Set(chems.map(c=>String(c.id)));
+    const byId=new Map(chems.map(c=>[String(c.id),c]));
+    const all=(o.getLocs()||[]).filter(l=>l&&l.cab>=1&&l.cab<=4&&l.layer>=1&&l.layer<=5&&l.col>=1&&l.col<=14);
+    const rows=all.filter(l=>ids.has(String(l.chem_id))).map(l=>({l,c:byId.get(String(l.chem_id))}));
+    const hasLoc=new Set(all.map(l=>String(l.chem_id)));
+    const none=chems.filter(c=>!hasLoc.has(String(c.id)));
+    // 同一個藥品還放在哪裡（用全部位置算，不受搜尋影響）
+    const where=new Map();all.forEach(l=>{const k=String(l.chem_id);if(!where.has(k))where.set(k,[]);where.get(k).push(l);});
+    return {rows,none,where};
+  }
+  function counts(d){const n={1:0,2:0,3:0,4:0,none:d.none.length};d.rows.forEach(r=>n[r.l.cab]++);return n;}
+  function rowHtml(r,d){
+    const {l,c}=r,key=l?'L'+l.id:'C'+c.id,open=S.open===key;
+    const warn=warnLines(c.warning).length>0;
+    const others=l?(d.where.get(String(c.id))||[]).filter(x=>x.id!==l.id):[];
+    const btl=l?(parseInt(l.bottles)||0):(parseInt(c.bottles_left)||0);
+    const col=safeColor(catInfo(c.category).color);
+    const avail=c.is_available!==false;
+    const name=`<i class="csl-dot" style="background:${col}" title="${escH(catInfo(c.category).name)}"></i><b>${escH(c.name_zh||'?')}</b>${warn?'<span class="csl-tg w">注意</span>':''}${others.length?'<span class="csl-tg m">另有位置</span>':''}${!avail?'<span class="csl-tg x">暫不開放</span>':''}${c.formula?`<span class="csl-f">${fmtFormula(c.formula)}</span>`:''}`;
+    const no=l?String(l.col):'—';
+    const right=o.admin&&l
+      ?`<span class="csl-stp"><button type="button" data-btl="-1" data-loc="${escH(String(l.id))}" aria-label="${escH(c.name_zh)} 少一瓶">−</button><b>${btl}</b><button type="button" data-btl="1" data-loc="${escH(String(l.id))}" aria-label="${escH(c.name_zh)} 多一瓶">＋</button></span><button type="button" class="csl-more" data-open="${escH(key)}" aria-label="${escH(c.name_zh)} 更多動作" aria-expanded="${open}">⋯</button>`
+      :`<span class="csl-b${btl<=1?' lo':''}">${btl} 瓶</span>`;
+    const head=o.admin
+      ?`<div class="csl-r adm${open?' on':''}"><span class="csl-k">${no}</span><button type="button" class="csl-nm" data-open="${escH(key)}" aria-expanded="${open}">${name}</button>${right}</div>`
+      :`<button type="button" class="csl-r${open?' on':''}" data-open="${escH(key)}" aria-expanded="${open}"><span class="csl-k">${no}</span><span class="csl-nm">${name}</span>${right}</button>`;
+    if(!open)return head;
+    const loc=l?cabText(l):(c.location?'位置：'+c.location:'還沒放進藥品櫃');
+    const det=`<div class="csl-d">
+      <div><span class="k">位置</span>${escH(loc)}　<span class="k">剩</span>${btl} 瓶</div>
+      ${c.alias?`<div><span class="k">別名</span>${escH(c.alias)}</div>`:''}
+      ${c.formula||c.cas?`<div>${c.formula?`<span class="k">化學式</span>${fmtFormula(c.formula)}　`:''}${c.cas?`<span class="k">CAS</span>${escH(c.cas)}`:''}</div>`:''}
+      ${others.length?`<div><span class="k">也放在</span>${others.map(x=>`<button type="button" class="csl-lnk" data-goloc="${escH(String(x.id))}">${escH(cabCode(x))}</button>`).join('、')}</div>`:''}
+      ${warn?warnBoxHtml(c.warning):''}
+      <div class="csl-acts">${o.actions?o.actions(r):''}</div>
     </div>`;
-  }).join('') + '</div>';
+    return head+det;
+  }
+  function listHtml(d){
+    if(S.cab==='none'){
+      if(!d.none.length)return '<div class="csl-empty">沒有找到</div>';
+      return `<div class="csl-h">沒有放進藥品櫃<small>${d.none.length} 種</small></div>`+d.none.map(c=>rowHtml({l:null,c},d)).join('');
+    }
+    const cab=S.cab,rows=d.rows.filter(r=>r.l.cab===cab).sort((a,b)=>a.l.layer-b.l.layer||a.l.col-b.l.col||(a.l.sort||0)-(b.l.sort||0)||a.l.id-b.l.id);
+    if(!rows.length)return '<div class="csl-empty">這一櫃沒有符合的藥品</div>';
+    let h='',L=0,side='',zone=null;
+    const perL={};rows.forEach(r=>{perL[r.l.layer]=(perL[r.l.layer]||0)+1;});
+    rows.forEach(r=>{
+      const l=r.l;
+      if(l.layer!==L){L=l.layer;side='';zone=null;
+        h+=`<div class="csl-h" id="${o.idp}-L${L}">第 ${L} 層${L===1?'（最上）':L===5?'（最下）':''}<small>${perL[L]} 個位置</small></div>`;
+        traysOf(cab).filter(t=>t.layer===L).forEach(t=>{const tc=trayCols(t);h+=`<button type="button" class="csl-tray" data-tray="${escH(String(t.id))}">藥品盆・${escH(t.name||'未命名')}<small>${tc.a===tc.b?tc.a:tc.a+'–'+tc.b} 排${tc.tall>1?'・'+tc.tall+' 層':''}</small></button>`;});
+      }
+      const sd=l.col<=7?'R':'L';
+      if(sd!==side){side=sd;zone=null;h+=`<div class="csl-sep">${sd==='R'?'右門　1–7 排':'左門　8–14 排'}</div>`;}
+      const z=zonesOf(cab,L).find(z=>l.col>=z.a&&l.col<=z.b)||null;
+      if((z&&z.t)!==(zone&&zone.t)){zone=z;if(z&&z.t)h+=`<div class="csl-zone"><span>${escH(z.t)}　${z.a===z.b?z.a:z.a+'–'+z.b} 排</span></div>`;}
+      h+=rowHtml(r,d);
+    });
+    return h;
+  }
+  const api={
+    cab:()=>S.cab,
+    refresh(){api.render(S.items);},
+    setCab(c){if(c===S.cab)return;S.cab=c;S.open=null;api.render(S.items);},
+    // best=true（剛打了搜尋字）：直接換到找到最多的那一櫃
+    render(chems,best){
+      S.items=chems||[];
+      const box=o.box();if(!box)return;
+      const d=build(S.items),n=counts(d);
+      // 第一次：跟著櫃子的那一櫃；目前這一櫃找不到、別櫃有，就自動換過去
+      if(S.cab==null)S.cab=(o.startCab&&o.startCab())||1;
+      if(best){const k=[4,3,2,1,'none'].reduce((m,k)=>n[k]>n[m]?k:m,S.cab);if(k!==S.cab){S.cab=k;S.open=null;if(o.onCab&&k!=='none')o.onCab(k);}}
+      if(!n[S.cab]){const f=[4,3,2,1,'none'].find(k=>n[k]);if(f!=null&&f!==S.cab){S.cab=f;if(o.onCab&&f!=='none')o.onCab(f);}}
+      const tabs=[4,3,2,1].map(k=>`<button type="button" role="tab" aria-selected="${S.cab===k}" class="${S.cab===k?'on':''}" data-cab="${k}">第${CN[k]}櫃<small>${n[k]}</small></button>`).join('')
+        +`<button type="button" role="tab" aria-selected="${S.cab==='none'}" class="${S.cab==='none'?'on':''}" data-cab="none">沒位置<small>${n.none}</small></button>`;
+      const layers=S.cab==='none'?[]:[1,2,3,4,5].filter(L=>d.rows.some(r=>r.l.cab===S.cab&&r.l.layer===L));
+      const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
+      box.innerHTML=`<div class="csl">
+        <div class="csl-top"><div class="csl-tabs" role="tablist" aria-label="選櫃子">${tabs}</div>
+          <div class="csl-tools">${layers.map(L=>`<button type="button" class="csl-jump" data-jump="${L}" aria-label="跳到第 ${L} 層">${L} 層</button>`).join('')}
+          <span class="csl-hp"><button type="button" class="csl-hpb" data-help aria-expanded="${S.help}" aria-label="看說明" title="${escH(help)}">?</button>${S.help?`<span class="csl-hpp" role="note">${escH(help)}</span>`:''}</span></div></div>
+        <div class="csl-list">${listHtml(d)}</div></div>`;
+      if(!box._csl){box._csl=true;box.addEventListener('click',e=>{
+        const t=e.target.closest('button');if(!t||!box.contains(t))return;
+        if(t.dataset.cab){const v=t.dataset.cab==='none'?'none':parseInt(t.dataset.cab);S.cab=v;S.open=null;api.render(S.items);if(o.onCab&&v!=='none')o.onCab(v);return;}
+        if(t.dataset.open){S.open=S.open===t.dataset.open?null:t.dataset.open;api.render(S.items);const k=S.open;if(k){const el=box.querySelector(`[data-open="${k}"]`);if(el)el.focus({preventScroll:true});}return;}
+        if(t.dataset.jump){const el=document.getElementById(o.idp+'-L'+t.dataset.jump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}
+        if(t.hasAttribute('data-help')){S.help=!S.help;api.render(S.items);return;}
+        if(t.dataset.btl&&o.onBottles){o.onBottles(t.dataset.loc,parseInt(t.dataset.btl));return;}
+        if(t.dataset.goloc){const l=(o.getLocs()||[]).find(x=>String(x.id)===t.dataset.goloc);if(l){S.cab=l.cab;S.open='L'+l.id;api.render(S.items);if(o.onCab)o.onCab(l.cab);const el=box.querySelector(`[data-open="L${l.id}"]`);if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'smooth'});}}return;}
+        if(t.dataset.tray&&o.onTray){o.onTray(t.dataset.tray);return;}
+      });}
+    }
+  };
+  return api;
+}
+// ==== 藥品清單（依櫃位）結束 ====
+
+// 後台：依櫃位清單（2026-11-30）。電腦版左邊的藥品櫃和右邊清單看同一櫃，切一邊另一邊跟著換
+var shelfA=makeShelfList({
+  idp:'cslA',admin:true,
+  box:()=>document.getElementById('adminChemList'),
+  getLocs:()=>allChemLocs,getLabels:()=>allChemLabels,getTrays:()=>allChemTrays,
+  startCab:()=>adminCabUI.state.cab,
+  onCab:c=>{if(isWideChem()&&adminCabUI.state.cab!==c){Object.assign(adminCabUI.state,{cab:c,col:null,locId:null,tray:null,zone:null});adminCabUI.render();}},
+  onBottles:async(locId,d)=>{await cabQuickBottles(locId,d);shelfA.refresh();},
+  onTray:id=>{if(!isWideChem())setChemTab('cab');adminCabUI.selectTray(id,true);},
+  actions:r=>{
+    const c=r.c,l=r.l,id=parseInt(c.id)||0;
+    return `<div class="csl-btns">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="toggleChemEdit(${id})">編輯</button>
+      ${l?`<button type="button" class="btn btn-secondary btn-sm" onclick="goChemLoc(${ja(l.id)})">在藥品櫃看</button><button type="button" class="btn btn-secondary btn-sm" onclick="cabQuickRemove(${ja(l.id)})">從這格移除</button>`:''}
+      <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteChem(${id})">刪除藥品</button>
+    </div>${chemEditFormHtml(c)}`;
+  }
+});
+function filterAdminChems() {
+  const q = (document.getElementById('adminChemSearch')?.value || '').toLowerCase();
+  const cat = document.getElementById('adminChemCat')?.value || '';
+  const items = allAdminChems.filter(c =>
+    chemHit(c,q) &&
+    (!cat || (cat==='__none'?!catName(c.category):catName(c.category) === cat))
+  );
+  const cntEl=document.getElementById('adminChemCount');if(cntEl)cntEl.textContent=`共 ${items.length} 種`;
+  const list = document.getElementById('adminChemList');
+  if (!items.length) { list.innerHTML = '<div class="empty"><p>找不到符合藥品</p></div>'; return; }
+  shelfA.render(items,!!q);
 }
 
 function toggleChemEdit(id) {
@@ -13847,6 +13962,67 @@ div:has(>.la)+.qe-pos{display:none}
 .cab-tabs button.on .qn{background:#1f5b4c;color:#fff}
 /* 4 搜尋框：一種高度、一種底色 */
 .panel input[type=search],.panel input[type=text][placeholder*="搜尋"],.panel input[type=text][placeholder^="找"],.panel input[type=text][placeholder^="搜"]{height:36px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:14px;padding-top:0;padding-bottom:0;box-sizing:border-box}
+</style>
+<style id="chem-shelf-1130">
+/* 藥品清單（依櫃位）2026-11-30：跟玻片清單同一種密排 */
+.csl{margin-top:2px}
+.csl-top{position:relative;display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);margin-bottom:10px}
+.csl-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto;min-width:0}
+.csl-tabs::-webkit-scrollbar{display:none}
+.csl-tabs button{flex:0 0 auto;border:0;background:none;border-bottom:2.5px solid transparent;margin-bottom:-1px;padding:8px 11px;font:inherit;font-size:14px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap}
+.csl-tabs button:hover{color:var(--text)}
+.csl-tabs button.on{color:var(--text);border-bottom-color:var(--accent);font-weight:700}
+.csl-tabs small{font:500 11.5px 'DM Mono',monospace;margin-left:5px;color:var(--text2)}
+.csl-tools{display:flex;gap:4px;align-items:center;padding-bottom:6px;flex-wrap:wrap}
+.csl-jump{font:500 12px 'DM Mono',monospace;border:1px solid var(--border);border-radius:6px;padding:4px 8px;background:var(--surface);color:var(--text2);cursor:pointer}
+.csl-jump:hover{border-color:var(--accent);color:var(--accent)}
+.csl-hp{display:inline-flex;margin-left:2px}
+.csl-hpb{width:26px;height:26px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text2);font:700 13px 'DM Mono',monospace;cursor:pointer;padding:0}
+.csl-hpb:hover,.csl-hpb[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.csl-hpp{position:absolute;right:0;top:calc(100% + 6px);max-width:calc(100% - 8px);z-index:30;width:260px;background:#22262a;color:#f4efe6;font-size:12.5px;line-height:1.7;border-radius:8px;padding:9px 12px;white-space:pre-line;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.csl-list{column-width:270px;column-gap:22px;column-rule:1px solid var(--surface2)}
+.csl-h{break-inside:avoid;break-after:avoid;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:700;background:var(--surface2);border-radius:6px;padding:5px 9px;margin:10px 0 4px;scroll-margin-top:80px}
+.csl-h:first-child{margin-top:0}
+.csl-h small{font-weight:400;color:var(--text2);font-size:12px}
+.csl-sep{break-inside:avoid;break-after:avoid;font-size:11.5px;color:var(--text2);padding:6px 9px 2px}
+.csl-zone{break-inside:avoid;break-after:avoid;padding:3px 0 2px}
+.csl-zone span{font-size:11.5px;color:#7a5a2c;background:#f4ead9;border-radius:5px;padding:2px 8px}
+.csl-tray{display:flex;width:100%;justify-content:space-between;gap:8px;break-inside:avoid;border:1.5px dashed #b8860b;background:#fff8e1;color:#6b4e00;border-radius:7px;padding:5px 9px;margin:3px 0;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.csl-tray small{font:500 12px 'DM Mono',monospace}
+.csl-r{box-sizing:border-box;width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:36px;padding:3px 8px;border:0;border-bottom:1px solid var(--surface2);background:none;font:inherit;font-size:14px;color:var(--text);text-align:left;cursor:pointer;break-inside:avoid}
+.csl-r:hover{background:var(--surface2)}
+.csl-r:focus-visible,.csl-nm:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.csl-r.on{background:#e3eee8;border-radius:8px 8px 0 0;border-bottom-color:transparent}
+.csl-r.adm{grid-template-columns:28px minmax(0,1fr) auto 28px;cursor:default}
+.csl-k{font:500 12.5px 'DM Mono',monospace;color:var(--text2);text-align:right}
+.csl-nm{min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
+button.csl-nm{border:0;background:none;font:inherit;color:inherit;padding:0;cursor:pointer;text-align:left}
+button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
+.csl-nm b{font-weight:500;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
+.csl-nm .csl-tg{flex:none}
+.csl-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.csl-f{font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 100 auto;min-width:0}  /* 擠的時候先縮化學式，名稱留著 */
+.csl-b{font:500 12.5px 'DM Mono',monospace;color:#1f6b4c;white-space:nowrap}
+.csl-b.lo{color:#8a5a00}
+.csl-tg{font-size:11px;line-height:17px;border-radius:4px;padding:0 5px;white-space:nowrap;flex:none}
+.csl-tg.w{background:#fbe3dc;color:#9a2a17;font-weight:700}
+.csl-tg.m{background:#e6e0f2;color:#4b3b7a}
+.csl-tg.x{background:#eee;color:#666}
+#adminChemList .csl-list{column-width:300px}
+#adminChemList .csl-r .csl-f{display:none}  /* 後台每列有 −＋，位置不夠：化學式只在展開後顯示 */
+.csl-stp{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:7px;background:var(--surface)}
+.csl-stp button{width:28px;height:28px;border:0;background:none;color:var(--text2);font-size:15px;cursor:pointer;padding:0}
+.csl-stp button:hover{color:var(--accent);background:var(--surface2)}
+.csl-stp b{min-width:22px;text-align:center;font:500 12.5px 'DM Mono',monospace}
+.csl-more{width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--text2);cursor:pointer;padding:0;font-size:15px}
+.csl-more:hover,.csl-more[aria-expanded="true"]{background:var(--surface2);color:var(--text)}
+.csl-d{break-inside:avoid;background:#e3eee8;border-radius:0 0 8px 8px;padding:2px 12px 12px 44px;margin-bottom:3px;font-size:13px;line-height:1.75}
+.csl-d .k{color:#5d675f;margin-right:6px}
+.csl-lnk{border:0;background:none;padding:0;font:inherit;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.csl-acts{margin-top:8px}
+.csl-btns{display:flex;gap:6px;flex-wrap:wrap}
+.csl-empty{padding:28px 8px;text-align:center;color:var(--text2);font-size:14px}
+@media(max-width:700px){.csl-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.csl-tabs button{padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13.5px}.csl-tabs small{margin-left:0}.csl-list{column-width:auto;columns:1}.csl-r{min-height:42px}.csl-jump{padding:6px 10px}.csl-d{padding-left:12px}}
 </style>
 </body>
 </html>
