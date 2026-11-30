@@ -2106,7 +2106,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30p · 藥品清單點開有結構式</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30q · 手機櫃位下拉合併</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -5797,8 +5797,10 @@ function renderEquipBrowse(items){
     if(rooms.length===1){
       const ser=new Map(),other=[];
       groups.forEach(g=>{if(g.c.series){if(!ser.has(g.c.series))ser.set(g.c.series,{label:g.c.seriesLabel,list:[]});ser.get(g.c.series).list.push(g);}else other.push(g);});
-      ser.forEach(s=>{bar+=`<select class="eqt-jump" aria-label="跳到${escH(s.label)}"><option value="">${escH(s.label)} ▾</option>${s.list.map(g=>`<option value="${eqtId(room,g.c.key)}">${escH(g.c.key)} ${escH(g.c.label.replace(g.c.key,'').trim())}</option>`).join('')}</select>`;});
-      if(other.length)bar+=`<select class="eqt-jump" aria-label="跳到其他位置"><option value="">其他 ▾</option>${other.map(g=>`<option value="${eqtId(room,g.c.key)}">${escH(g.c.label)}</option>`).join('')}</select>`;
+      ser.forEach(s=>{bar+=`<select class="eqt-jump eqt-ser" aria-label="跳到${escH(s.label)}"><option value="">${escH(s.label)} ▾</option>${s.list.map(g=>`<option value="${eqtId(room,g.c.key)}">${escH(g.c.key)} ${escH(g.c.label.replace(g.c.key,'').trim())}</option>`).join('')}</select>`;});
+      if(other.length)bar+=`<select class="eqt-jump eqt-ser" aria-label="跳到其他位置"><option value="">其他 ▾</option>${other.map(g=>`<option value="${eqtId(room,g.c.key)}">${escH(g.c.label)}</option>`).join('')}</select>`;
+      // 手機：系列下拉太多會擠，合成一個「跳到櫃位」，裡面依系列分組（BA 鐵櫃 → BA01、BA02…）
+      if(ser.size+(other.length?1:0)>0)bar+=`<select class="eqt-jump eqt-all" aria-label="跳到櫃位"><option value="">跳到櫃位</option>${[...ser.values()].map(s=>`<optgroup label="${escH(s.label)}">${s.list.map(g=>`<option value="${eqtId(room,g.c.key)}">${escH(g.c.key)}</option>`).join('')}</optgroup>`).join('')}${other.length?`<optgroup label="其他">${other.map(g=>`<option value="${eqtId(room,g.c.key)}">${escH(g.c.label)}</option>`).join('')}</optgroup>`:''}</select>`;
     }
     // 全部房間時不另外放教室下拉（搜尋框右邊已經有房間選單），只在每間教室前面放標題
   });
@@ -9514,6 +9516,8 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .eqt-cnt{margin-left:auto;font-size:13px;color:var(--text2);white-space:nowrap}
 .eqt-top{margin-left:auto;width:34px;height:34px;padding:0;font-size:16px!important;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:13.5px;font-weight:700;color:var(--accent);cursor:pointer;white-space:nowrap}
 .eqt-top:hover{border-color:var(--accent)}
+.eqt-all{display:none}
+@media(max-width:700px){.eqt-bar .eqt-ser{display:none!important}.eqt-bar .eqt-all{display:block;flex:1 1 0!important;min-width:0;max-width:none!important}.eqt-bar .eqt-room-dd{flex:1 1 0!important;min-width:0;max-width:none!important}}
 .eqt-help{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:6px 4px}
 .eqt-help:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 #page-equipment .eq-shell:has(.eqt-bar) .eq-toolbar{display:none}
