@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-30j';
+const ADMIN_VERSION='2026-11-30k';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -8290,7 +8290,7 @@ function chemEditFormHtml(c){
 }
 // ==== 藥品清單（依櫃位，chem-shelf 2026-11-30）開始 ====
 // 跟玻片清單一樣：一列一瓶、照櫃子實體位置排。第幾櫃 → 第幾層 → 右門（1–7 排）／左門（8–14 排）→ 排號。
-// 一個藥品放在好幾個位置，就出現好幾列（每列是一個位置，瓶數是那一格的瓶數）。沒放進藥品櫃的放在「沒位置」。
+// 一個藥品放在好幾個位置，就出現好幾列（每列是一個位置，瓶數是那一格的瓶數）。沒放進藥品櫃的放在「不在藥品室」。
 // 用法：makeShelfList({box:()=>元素, getChems, getLocs, getLabels, getTrays, admin, actions(row), onCab(cab)})
 //   .render(要顯示的藥品清單)  .setCab(cab)  .cab()
 // 頁面上方「黏住的標題列」底在哪裡（只算橫跨畫面的；電腦版左邊的側欄不算）
@@ -8306,7 +8306,7 @@ function stickHeadBottom(sels){
 function makeShelfList(o){
   const CN=['','一','二','三','四'];
   const S={cab:null,open:null,help:false,items:[],ltr:true};
-  S.ltr=false;try{S.ltr=localStorage.getItem('cslOrder')==='ltr';}catch(_){}   // 預設照排號 1 → 14（右→左）；按「左→右」換成站在櫃子前從左看到右
+  S.ltr=false;try{S.ltr=localStorage.getItem('cslOrder2')==='ltr';}catch(_){}   // 預設照排號 1 → 14（右→左）；按「左→右」換成站在櫃子前從左看到右
   // 氧化劑：分類是「氧化劑」，或名稱看起來是（分類還沒改好也先標出來，請化學老師確認）
   const OX_RE=/亞硝酸|硝酸(?!纖維)|過錳酸|氯酸|過氯酸|溴酸|碘酸|過硫酸|過氧|重鉻酸|鉻酸|次氯酸|過碳酸/;
   const isOx=c=>!!c&&(catInfo(c.category).name==='氧化劑'||OX_RE.test(String(c.name_zh||'')));
@@ -8376,16 +8376,15 @@ function makeShelfList(o){
   function listHtml(d){
     if(S.cab==='none'){
       if(!d.none.length)return '<div class="csl-empty">沒有找到</div>';
-      return `<div class="csl-h">沒有放進藥品櫃<small>${d.none.length} 種</small></div>`+d.none.map(c=>rowHtml({l:null,c},d)).join('');
+      return `<div class="csl-h">不在藥品室</div>`+d.none.map(c=>rowHtml({l:null,c},d)).join('');
     }
     const cab=S.cab,rows=d.rows.filter(r=>r.l.cab===cab).sort((a,b)=>a.l.layer-b.l.layer||(S.ltr?b.l.col-a.l.col:a.l.col-b.l.col)||(a.l.sort||0)-(b.l.sort||0)||a.l.id-b.l.id);
     if(!rows.length)return `<div class="csl-empty">${d.rows.length||d.none.length?'這一櫃沒有符合的藥品':'找不到符合的藥品'}</div>`;
     let h='',L=0,side='',zone=null;
-    const perL={};rows.forEach(r=>{perL[r.l.layer]=(perL[r.l.layer]||0)+1;});
     rows.forEach(r=>{
       const l=r.l;
       if(l.layer!==L){L=l.layer;side='';zone=null;
-        h+=`<div class="csl-h" id="${o.idp}-L${L}">第 ${L} 層${L===1?'（最上）':L===5?'（最下）':''}<small>${perL[L]} 個位置</small></div>`;
+        h+=`<div class="csl-h" id="${o.idp}-L${L}">第 ${L} 層</div>`;
         traysOf(cab).filter(t=>t.layer===L).forEach(t=>{const tc=trayCols(t);h+=`<button type="button" class="csl-tray" data-tray="${escH(String(t.id))}">藥品盆・${escH(t.name||'未命名')}<small>${tc.a===tc.b?tc.a:tc.a+'–'+tc.b} 排${tc.tall>1?'・'+tc.tall+' 層':''}</small></button>`;});
       }
       const sd=l.col<=7?'R':'L';
@@ -8417,8 +8416,8 @@ function makeShelfList(o){
       if(best)S.toTop=true;
       if(best){const k=[1,2,3,4,'none'].reduce((m,k)=>n[k]>n[m]?k:m,S.cab);if(k!==S.cab){S.cab=k;S.open=null;if(o.onCab&&k!=='none')o.onCab(k);}}
       if(!n[S.cab]){const f=[1,2,3,4,'none'].find(k=>n[k]);if(f!=null&&f!==S.cab){S.cab=f;if(o.onCab&&f!=='none')o.onCab(f);}}
-      const tabs=[1,2,3,4].map(k=>`<button type="button" role="tab" aria-selected="${S.cab===k}" class="${S.cab===k?'on':''}" data-cab="${k}">第${CN[k]}櫃<small>${n[k]}</small></button>`).join('')
-        +`<button type="button" role="tab" aria-selected="${S.cab==='none'}" class="${S.cab==='none'?'on':''}" data-cab="none">沒位置<small>${n.none}</small></button>`;
+      const tabs=[1,2,3,4].map(k=>`<button type="button" role="tab" aria-selected="${S.cab===k}" class="${S.cab===k?'on':''}" data-cab="${k}">第${CN[k]}櫃</button>`).join('')
+        +`<button type="button" role="tab" aria-selected="${S.cab==='none'}" class="${S.cab==='none'?'on':''}" data-cab="none">不在藥品室</button>`;
       const layers=S.cab==='none'?[]:[1,2,3,4,5].filter(L=>d.rows.some(r=>r.l.cab===S.cab&&r.l.layer===L));
       const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n右→左：同一層照排號 1 → 14；按一下換成左→右（站在櫃子前由左到右，14 → 1）\n橘框＝氧化劑　紅點＝旁邊有不建議放一起的藥品（點開看是哪一瓶）\n清單照 1→4 由左往右看；藥品櫃照實際位置（站在門口看，第一櫃在最右邊）\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
       // 骨架只建一次：上面那條（搜尋＋櫃子＋跳層）會黏在畫面頂端，往下滑也能換櫃、換層、搜尋
@@ -8442,7 +8441,7 @@ function makeShelfList(o){
         if(t.dataset.open){S.open=S.open===t.dataset.open?null:t.dataset.open;api.render(S.items);const k=S.open;if(k){const el=box.querySelector(`[data-open="${k}"]`);if(el)el.focus({preventScroll:true});}return;}
         if(t.dataset.jump){const el=document.getElementById(o.idp+'-L'+t.dataset.jump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}  // 停的位置會扣掉黏在上面那條的高度（scroll-margin-top）
         if(t.hasAttribute('data-help')){S.help=!S.help;api.render(S.items);return;}
-        if(t.hasAttribute('data-ord')){S.ltr=!S.ltr;try{localStorage.setItem('cslOrder',S.ltr?'ltr':'rtl');}catch(_){}api.render(S.items);const b=box.querySelector('[data-ord]');if(b)b.focus({preventScroll:true});return;}
+        if(t.hasAttribute('data-ord')){S.ltr=!S.ltr;try{localStorage.setItem('cslOrder2',S.ltr?'ltr':'rtl');}catch(_){}api.render(S.items);const b=box.querySelector('[data-ord]');if(b)b.focus({preventScroll:true});return;}
         if(t.dataset.btl&&o.onBottles){o.onBottles(t.dataset.loc,parseInt(t.dataset.btl));return;}
         if(t.dataset.goloc){const l=(o.getLocs()||[]).find(x=>String(x.id)===t.dataset.goloc);if(l){S.cab=l.cab;S.open='L'+l.id;api.render(S.items);if(o.onCab)o.onCab(l.cab);const el=box.querySelector(`[data-open="L${l.id}"]`);if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'smooth'});}}return;}
         if(t.dataset.tray&&o.onTray){o.onTray(t.dataset.tray);return;}
@@ -14203,8 +14202,8 @@ kbd.kb-l{display:inline-block;margin:0;opacity:1;color:var(--text);background:va
 @media(max-width:700px){.csl-tools{flex-wrap:nowrap!important;gap:4px!important}.csl-ord{padding:5px 7px;margin-right:auto}.csl-tools .csl-jump{flex:0 0 40px;width:40px;padding:6px 0!important;text-align:center;white-space:nowrap}.csl-tools .csl-hp{flex:none}}
 @media(max-width:700px){
 /* 2026-11-30：手機藥品清單照 C 設計稿：櫃子改成分段按鈕、層標題深色、分類改細色條、列距收緊 */
-.csl-tabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px!important;padding:6px 0 8px}
-.csl-tabs button{border:1px solid var(--border)!important;border-radius:8px;margin:0!important;padding:5px 0 4px!important;background:var(--surface)!important;font-size:13px!important;font-weight:600!important;color:var(--text2)}
+.csl-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr)!important;gap:4px!important;padding:6px 0 8px}
+.csl-tabs button{border:1px solid var(--border)!important;border-radius:8px;margin:0!important;padding:8px 0!important;background:var(--surface)!important;font-size:13px!important;font-weight:600!important;color:var(--text2)}
 .csl-tabs button.on{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
 .csl-tabs button.on small{color:rgba(255,255,255,.85)!important}
 .csl-tabs small{font-size:10.5px!important}
