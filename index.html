@@ -2106,7 +2106,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30o · 器材頁找物說明併入</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30p · 藥品清單點開有結構式</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -7310,6 +7310,7 @@ function makeShelfList(o){
     if(!open)return head;
     const loc=l?cabText(l):(c.location?'位置：'+c.location:'還沒放進藥品櫃');
     const det=`<div class="csl-d">
+      ${typeof chemStructOk==='function'&&chemStructOk(c.structure)?`<div class="csl-st">${chemStructSvg(c.structure)}</div>`:''}
       <div><span class="k">位置</span>${escH(loc)}　<span class="k">剩</span>${btl} 瓶</div>
       ${c.alias?`<div><span class="k">別名</span>${escH(c.alias)}</div>`:''}
       ${c.formula||c.cas?`<div>${c.formula?`<span class="k">化學式</span>${fmtFormula(c.formula)}　`:''}${c.cas?`<span class="k">CAS</span>${escH(c.cas)}`:''}</div>`:''}
@@ -9459,6 +9460,8 @@ body.sl-ov-on{overflow:hidden}
 .csl-r{min-height:40px!important;padding:3px 10px!important;gap:10px!important}
 .csl-dot{width:4px!important;height:20px!important;border-radius:2px!important}
 }
+.csl-st{max-width:260px;background:#fff;border:1px solid var(--surface2);border-radius:10px;padding:6px 8px;margin:2px 0 8px}
+.csl-st .chem-st{max-height:140px}
 .csl-sep{break-inside:avoid;break-after:avoid;font-size:11.5px;color:var(--text2);padding:6px 9px 2px}
 .csl-zone{break-inside:avoid;break-after:avoid;padding:3px 0 2px}
 .csl-zone span{font-size:11.5px;color:#7a5a2c;background:#f4ead9;border-radius:5px;padding:2px 8px}
