@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-30b';
+const ADMIN_VERSION='2026-11-30d';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small style="opacity:.7">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -4249,7 +4249,7 @@ function clickAdminBooking(bookingId,date,period,venue){
       <dt>地點</dt><dd>${escH(venue)}</dd>
       <dt>時間</dt><dd>${escH(date)}（${escH(DAYS[(new Date(date+'T00:00:00').getDay()+6)%7]||'')}）${escH(period)}</dd>
       <dt>年級班級</dt><dd>${booking.grade?escH(booking.grade):'<span style="color:var(--text2)">沒填</span>'}${booking.subject?'・'+escH(booking.subject):''}</dd>
-      ${rec?`<dt>固定課程</dt><dd>第 ${parseInt(rec.week_start)||'?'}～${parseInt(rec.week_end)||'?'} 週・每週${escH(DAYS[rec.day_of_week-1]||'')}（共 ${periods.length} 節）</dd>`:(periods.length>1?`<dt>這張單</dt><dd>共 ${periods.length} 節</dd>`:'')}
+      ${rec?`<dt>固定課程</dt><dd>第 ${parseInt(rec.week_start)||'?'}～${parseInt(rec.week_end)||'?'} 週・每週${escH(DAYS[rec.day_of_week-1]||'')}・一共排了 ${periods.length} 次</dd>`:(periods.length>1?`<dt>這張單</dt><dd>一共 ${periods.length} 個時段</dd>`:'')}
     </dl>
     ${booking.note?`<div class="dt-note">${escH(booking.note)}</div>`:''}
   `,[
@@ -4265,21 +4265,31 @@ function clickAdminBooking(bookingId,date,period,venue){
   ],{kind:'drawer'});
 }
 // 刪除：固定課程先問「只刪這節／整個系列」；單節就問一次
+// 用「這張單是什麼」來說，不用「幾節」：避免跟「本週 11 節」這種統計數字搞混
+function venueScopeText(b){
+  const ps=(b.periods||[]).slice().sort((x,y)=>String(x.date).localeCompare(String(y.date))),n=ps.length;
+  const md=d=>{const m=String(d||'').match(/^\d{4}-(\d{2})-(\d{2})/);return m?`${+m[1]}/${+m[2]}`:String(d||'');};
+  const rec=b.recurrence;
+  if(rec)return {kind:'固定課',all:'整門固定課',desc:`每週${DAYS[rec.day_of_week-1]||''}${ps[0]?' '+ps[0].period:''}，第 ${parseInt(rec.week_start)||'?'}～${parseInt(rec.week_end)||'?'} 週，一共排了 ${n} 次`};
+  return {kind:'預約單',all:'整張預約單',desc:n?`${md(ps[0].date)}～${md(ps[n-1].date)} 之間，一共 ${n} 個時段`:''};
+}
 function askDeleteVenue(bookingId,date,period,venue){
   const booking=allVenueBookings.find(b=>b.id===bookingId);if(!booking)return;
   const n=(booking.periods||[]).length,who=booking.borrower_name||'這筆預約';
   const args=`${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)}`;
   const back={label:'場地預約',fn:`clickAdminBooking(${args})`};
+  const m=String(date||'').match(/^\d{4}-(\d{2})-(\d{2})/),md=m?`${+m[1]}/${+m[2]}`:date;
   if(n>1){
-    showModal(`刪除「${who}」的預約？`,`<p>這張單共 ${n} 節。只刪 ${escH(date)} ${escH(period)} 這一節，其他節不動；或整張單 ${n} 節全部刪掉。刪掉後不能復原。</p>`,[
+    const sc=venueScopeText(booking);
+    showModal(`刪除「${who}」的預約？`,`<p>這是一${sc.kind==='固定課'?'門固定課':'張預約單'}：${escH(sc.desc)}。</p><p style="margin-top:6px">只刪 ${escH(md)} ${escH(period)} 這一次，其他照常；或把${sc.all}拿掉。刪掉後不能復原。</p>`,[
       {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-      {label:`整張單 ${n} 節`,cls:'btn-secondary',fn:`deleteWholeSeries(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`},
-      {label:'只刪這一節',cls:'btn-danger',fn:`deletePeriod(${args})`}
+      {label:`刪${sc.all}…`,cls:'btn-secondary',fn:`deleteWholeSeries(${args})`},
+      {label:`只刪 ${md} 這次`,cls:'btn-danger',fn:`deletePeriod(${args})`}
     ],{kind:'confirm',back});
   }else{
-    showModal(`刪除「${who}」${date} ${period} 的預約？`,`<p>刪掉後不能復原。</p>`,[
+    showModal(`刪除「${who}」${md} ${period} 的預約？`,`<p>刪掉後不能復原。</p>`,[
       {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-      {label:'刪除這節預約',cls:'btn-danger',fn:`deletePeriod(${args})`}
+      {label:'刪除這次預約',cls:'btn-danger',fn:`deletePeriod(${args})`}
     ],{kind:'confirm',back});
   }
 }
@@ -4527,10 +4537,11 @@ async function applyRecurrenceEdit(){
 }
 
 function deleteWholeSeries(bookingId,date,period,venue){
-  const b=allVenueBookings.find(x=>x.id===bookingId),n=(b&&b.periods||[]).length,who=(b&&b.borrower_name)||'這張預約單';
-  showModal(`刪除「${who}」整張單 ${n} 節？`,`<p>這張單的每一節都會從課表上移除，不能復原。</p>`,[
+  const b=allVenueBookings.find(x=>x.id===bookingId),who=(b&&b.borrower_name)||'這張預約單';
+  const sc=b?venueScopeText(b):{all:'整張預約單',desc:''};
+  showModal(`刪除「${who}」的${sc.all}？`,`<p>${sc.desc?escH(sc.desc)+'，':''}全部會從課表上拿掉，不能復原。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:`刪除 ${n} 節`,cls:'btn-danger',fn:`doDeleteWholeSeries(${ja(bookingId)})`}
+    {label:`刪除${sc.all}`,cls:'btn-danger',fn:`doDeleteWholeSeries(${ja(bookingId)})`}
   ],date?{kind:'confirm',back:{label:'刪除選項',fn:`askDeleteVenue(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`}}:null);
 }
 async function doDeleteWholeSeries(bookingId){
@@ -8227,6 +8238,16 @@ function chemEditFormHtml(c){
 // 一個藥品放在好幾個位置，就出現好幾列（每列是一個位置，瓶數是那一格的瓶數）。沒放進藥品櫃的放在「沒位置」。
 // 用法：makeShelfList({box:()=>元素, getChems, getLocs, getLabels, getTrays, admin, actions(row), onCab(cab)})
 //   .render(要顯示的藥品清單)  .setCab(cab)  .cab()
+// 頁面上方「黏住的標題列」底在哪裡（只算橫跨畫面的；電腦版左邊的側欄不算）
+function stickHeadBottom(sels){
+  let b=0;
+  sels.forEach(q=>document.querySelectorAll(q).forEach(e=>{
+    const cs=getComputedStyle(e);if(!/sticky|fixed/.test(cs.position)||!e.offsetHeight)return;
+    if(e.getBoundingClientRect().width<innerWidth*0.6)return;
+    b=Math.max(b,(parseFloat(cs.top)||0)+e.offsetHeight);
+  }));
+  return Math.round(b);
+}
 function makeShelfList(o){
   const CN=['','一','二','三','四'];
   const S={cab:null,open:null,help:false,items:[]};
@@ -8279,7 +8300,7 @@ function makeShelfList(o){
       return `<div class="csl-h">沒有放進藥品櫃<small>${d.none.length} 種</small></div>`+d.none.map(c=>rowHtml({l:null,c},d)).join('');
     }
     const cab=S.cab,rows=d.rows.filter(r=>r.l.cab===cab).sort((a,b)=>a.l.layer-b.l.layer||a.l.col-b.l.col||(a.l.sort||0)-(b.l.sort||0)||a.l.id-b.l.id);
-    if(!rows.length)return '<div class="csl-empty">這一櫃沒有符合的藥品</div>';
+    if(!rows.length)return `<div class="csl-empty">${d.rows.length||d.none.length?'這一櫃沒有符合的藥品':'找不到符合的藥品'}</div>`;
     let h='',L=0,side='',zone=null;
     const perL={};rows.forEach(r=>{perL[r.l.layer]=(perL[r.l.layer]||0)+1;});
     rows.forEach(r=>{
@@ -8296,9 +8317,16 @@ function makeShelfList(o){
     });
     return h;
   }
+  window.addEventListener('resize',()=>api.stick());
   const api={
     cab:()=>S.cab,
     refresh(){api.render(S.items);},
+    // 黏住的位置：頁面上方有固定的標題列就排在它下面；標題列高度會變（手機轉向），每次畫都重算
+    stick(wrap){
+      wrap=wrap||(o.box()&&o.box().querySelector(':scope>.csl'));if(!wrap)return;
+      const top=o.stickTop?o.stickTop():0,h=wrap.querySelector('.csl-stick').offsetHeight;
+      wrap.style.setProperty('--csl-top',top+'px');wrap.style.setProperty('--csl-off',(top+h+8)+'px');
+    },
     setCab(c){if(c===S.cab)return;S.cab=c;S.open=null;api.render(S.items);},
     // best=true（剛打了搜尋字）：直接換到找到最多的那一櫃
     render(chems,best){
@@ -8307,22 +8335,33 @@ function makeShelfList(o){
       const d=build(S.items),n=counts(d);
       // 第一次：跟著櫃子的那一櫃；目前這一櫃找不到、別櫃有，就自動換過去
       if(S.cab==null)S.cab=(o.startCab&&o.startCab())||1;
+      if(best)S.toTop=true;
       if(best){const k=[4,3,2,1,'none'].reduce((m,k)=>n[k]>n[m]?k:m,S.cab);if(k!==S.cab){S.cab=k;S.open=null;if(o.onCab&&k!=='none')o.onCab(k);}}
       if(!n[S.cab]){const f=[4,3,2,1,'none'].find(k=>n[k]);if(f!=null&&f!==S.cab){S.cab=f;if(o.onCab&&f!=='none')o.onCab(f);}}
       const tabs=[4,3,2,1].map(k=>`<button type="button" role="tab" aria-selected="${S.cab===k}" class="${S.cab===k?'on':''}" data-cab="${k}">第${CN[k]}櫃<small>${n[k]}</small></button>`).join('')
         +`<button type="button" role="tab" aria-selected="${S.cab==='none'}" class="${S.cab==='none'?'on':''}" data-cab="none">沒位置<small>${n.none}</small></button>`;
       const layers=S.cab==='none'?[]:[1,2,3,4,5].filter(L=>d.rows.some(r=>r.l.cab===S.cab&&r.l.layer===L));
-      const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
-      box.innerHTML=`<div class="csl">
-        <div class="csl-top"><div class="csl-tabs" role="tablist" aria-label="選櫃子">${tabs}</div>
+      const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n櫃子順序跟藥品櫃一樣：站在門口看，第一櫃在最右邊\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
+      // 骨架只建一次：上面那條（搜尋＋櫃子＋跳層）會黏在畫面頂端，往下滑也能換櫃、換層、搜尋
+      let wrap=box.querySelector(':scope>.csl');
+      if(!wrap){
+        box.innerHTML='<div class="csl"><div class="csl-stick"><div class="csl-tb"></div><div class="csl-top"></div></div><div class="csl-list"></div></div>';
+        wrap=box.firstChild;
+        const tb=o.toolbar&&o.toolbar();if(tb)wrap.querySelector('.csl-tb').appendChild(tb);
+      }
+      const before=wrap.querySelector('.csl-stick').getBoundingClientRect().top;
+      wrap.querySelector('.csl-top').innerHTML=`<div class="csl-tabs" role="tablist" aria-label="選櫃子">${tabs}</div>
           <div class="csl-tools">${layers.map(L=>`<button type="button" class="csl-jump" data-jump="${L}" aria-label="跳到第 ${L} 層">${L} 層</button>`).join('')}
-          <span class="csl-hp"><button type="button" class="csl-hpb" data-help aria-expanded="${S.help}" aria-label="看說明" title="${escH(help)}">?</button>${S.help?`<span class="csl-hpp" role="note">${escH(help)}</span>`:''}</span></div></div>
-        <div class="csl-list">${listHtml(d)}</div></div>`;
+          <span class="csl-hp"><button type="button" class="csl-hpb" data-help aria-expanded="${S.help}" aria-label="看說明" title="${escH(help)}">?</button>${S.help?`<span class="csl-hpp" role="note">${escH(help)}</span>`:''}</span></div>`;
+      wrap.querySelector('.csl-list').innerHTML=listHtml(d);
+      api.stick(wrap);
+      // 已經往下滑（上面那條黏住了）又換了櫃／搜尋：把清單捲回這一櫃的開頭
+      if(S.toTop){S.toTop=false;const top=(o.stickTop?o.stickTop():0);if(before<=top+2){const l=wrap.querySelector('.csl-list');l.scrollIntoView({block:'start'});}}
       if(!box._csl){box._csl=true;box.addEventListener('click',e=>{
         const t=e.target.closest('button');if(!t||!box.contains(t))return;
-        if(t.dataset.cab){const v=t.dataset.cab==='none'?'none':parseInt(t.dataset.cab);S.cab=v;S.open=null;api.render(S.items);if(o.onCab&&v!=='none')o.onCab(v);return;}
+        if(t.dataset.cab){const v=t.dataset.cab==='none'?'none':parseInt(t.dataset.cab);S.cab=v;S.open=null;S.toTop=true;api.render(S.items);if(o.onCab&&v!=='none')o.onCab(v);return;}
         if(t.dataset.open){S.open=S.open===t.dataset.open?null:t.dataset.open;api.render(S.items);const k=S.open;if(k){const el=box.querySelector(`[data-open="${k}"]`);if(el)el.focus({preventScroll:true});}return;}
-        if(t.dataset.jump){const el=document.getElementById(o.idp+'-L'+t.dataset.jump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}
+        if(t.dataset.jump){const el=document.getElementById(o.idp+'-L'+t.dataset.jump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}  // 停的位置會扣掉黏在上面那條的高度（scroll-margin-top）
         if(t.hasAttribute('data-help')){S.help=!S.help;api.render(S.items);return;}
         if(t.dataset.btl&&o.onBottles){o.onBottles(t.dataset.loc,parseInt(t.dataset.btl));return;}
         if(t.dataset.goloc){const l=(o.getLocs()||[]).find(x=>String(x.id)===t.dataset.goloc);if(l){S.cab=l.cab;S.open='L'+l.id;api.render(S.items);if(o.onCab)o.onCab(l.cab);const el=box.querySelector(`[data-open="L${l.id}"]`);if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'smooth'});}}return;}
@@ -8340,6 +8379,9 @@ var shelfA=makeShelfList({
   box:()=>document.getElementById('adminChemList'),
   getLocs:()=>allChemLocs,getLabels:()=>allChemLabels,getTrays:()=>allChemTrays,
   startCab:()=>adminCabUI.state.cab,
+  // 搜尋框和分類搬進黏住的那一條（檢查重複等按鈕留在原處，免得黏住的那條太高）
+  toolbar:()=>{const w=document.createElement('div');w.className='csl-tbrow';['adminChemSearch','adminChemCat'].forEach(id=>{const e=document.getElementById(id);if(e)w.appendChild(e);});return w;},
+  stickTop:()=>isWideChem()?0:stickHeadBottom(['header','#chemTabs']),
   onCab:c=>{if(isWideChem()&&adminCabUI.state.cab!==c){Object.assign(adminCabUI.state,{cab:c,col:null,locId:null,tray:null,zone:null});adminCabUI.render();}},
   onBottles:async(locId,d)=>{await cabQuickBottles(locId,d);shelfA.refresh();},
   onTray:id=>{if(!isWideChem())setChemTab('cab');adminCabUI.selectTray(id,true);},
@@ -8360,8 +8402,7 @@ function filterAdminChems() {
     (!cat || (cat==='__none'?!catName(c.category):catName(c.category) === cat))
   );
   const cntEl=document.getElementById('adminChemCount');if(cntEl)cntEl.textContent=`共 ${items.length} 種`;
-  const list = document.getElementById('adminChemList');
-  if (!items.length) { list.innerHTML = '<div class="empty"><p>找不到符合藥品</p></div>'; return; }
+  // 找不到也交給清單畫（清單上面那條有搜尋框，不能整個換掉）
   shelfA.render(items,!!q);
 }
 
@@ -13966,6 +14007,10 @@ div:has(>.la)+.qe-pos{display:none}
 <style id="chem-shelf-1130">
 /* 藥品清單（依櫃位）2026-11-30：跟玻片清單同一種密排 */
 .csl{margin-top:2px}
+.csl-stick{position:sticky;top:var(--csl-top,0px);z-index:20;background:var(--surface);padding-top:4px}
+.csl-tb:empty{display:none}
+.csl-tb>*{margin-bottom:8px!important}
+.csl-list,.csl-h{scroll-margin-top:var(--csl-off,90px)}
 .csl-top{position:relative;display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border);margin-bottom:10px}
 .csl-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto;min-width:0}
 .csl-tabs::-webkit-scrollbar{display:none}
@@ -13981,7 +14026,7 @@ div:has(>.la)+.qe-pos{display:none}
 .csl-hpb:hover,.csl-hpb[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
 .csl-hpp{position:absolute;right:0;top:calc(100% + 6px);max-width:calc(100% - 8px);z-index:30;width:260px;background:#22262a;color:#f4efe6;font-size:12.5px;line-height:1.7;border-radius:8px;padding:9px 12px;white-space:pre-line;box-shadow:0 8px 20px rgba(0,0,0,.2)}
 .csl-list{column-width:270px;column-gap:22px;column-rule:1px solid var(--surface2)}
-.csl-h{break-inside:avoid;break-after:avoid;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:700;background:var(--surface2);border-radius:6px;padding:5px 9px;margin:10px 0 4px;scroll-margin-top:80px}
+.csl-h{break-inside:avoid;break-after:avoid;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:700;background:var(--surface2);border-radius:6px;padding:5px 9px;margin:10px 0 4px}
 .csl-h:first-child{margin-top:0}
 .csl-h small{font-weight:400;color:var(--text2);font-size:12px}
 .csl-sep{break-inside:avoid;break-after:avoid;font-size:11.5px;color:var(--text2);padding:6px 9px 2px}
@@ -14008,8 +14053,6 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .csl-tg.w{background:#fbe3dc;color:#9a2a17;font-weight:700}
 .csl-tg.m{background:#e6e0f2;color:#4b3b7a}
 .csl-tg.x{background:#eee;color:#666}
-#adminChemList .csl-list{column-width:300px}
-#adminChemList .csl-r .csl-f{display:none}  /* 後台每列有 −＋，位置不夠：化學式只在展開後顯示 */
 .csl-stp{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:7px;background:var(--surface)}
 .csl-stp button{width:28px;height:28px;border:0;background:none;color:var(--text2);font-size:15px;cursor:pointer;padding:0}
 .csl-stp button:hover{color:var(--accent);background:var(--surface2)}
@@ -14023,6 +14066,16 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .csl-btns{display:flex;gap:6px;flex-wrap:wrap}
 .csl-empty{padding:28px 8px;text-align:center;color:var(--text2);font-size:14px}
 @media(max-width:700px){.csl-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.csl-tabs button{padding:6px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:13.5px}.csl-tabs small{margin-left:0}.csl-list{column-width:auto;columns:1}.csl-r{min-height:42px}.csl-jump{padding:6px 10px}.csl-d{padding-left:12px}}
+#adminChemList .csl-list{column-width:300px}
+#adminChemList .csl-r .csl-f{display:none}
+.csl-tbrow{display:flex;gap:8px}
+.csl-tbrow input{flex:1 1 180px;min-width:0}
+.csl-tbrow select{flex:0 1 160px;min-width:0}  /* 後台每列有 −＋，位置不夠：化學式只在展開後顯示 */
+/* 黏住的那一條在手機要扁：搜尋和分類擠同一行、跳層按鈕小一號 */
+.csl-tb>div{display:flex!important;flex-wrap:nowrap!important;gap:8px!important;align-items:center}
+.csl-tb input{flex:1 1 auto!important;min-width:0!important;width:auto!important}
+.csl-tb select{flex:0 0 auto!important;width:auto;max-width:42%;min-width:0!important}
+@media(max-width:700px){.csl-tb input,.csl-tb select{height:40px;font-size:15px}.csl-tools{padding-bottom:5px}.csl-jump{padding:3px 8px}.csl-tabs button{padding:4px 2px 5px}}
 </style>
 </body>
 </html>
