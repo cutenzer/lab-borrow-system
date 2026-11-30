@@ -2106,7 +2106,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30g · 器材小圖卡</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30h · 器材小圖卡</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -5745,6 +5745,15 @@ function eqtCab(loc){
   const first=s.split(/[\/、,，&]/)[0].trim();
   return {key:'x:'+first,label:first,series:'',sort:'1'+first};
 }
+// 回到最上面，直接打開搜尋框右邊的房間選單（瀏覽器不支援直接打開的，就把游標放上去並閃一下）
+function eqtPickRoom(){
+  const s=document.getElementById('equipRoomFilter');
+  window.scrollTo({top:0,behavior:'auto'});
+  if(!s)return;
+  s.focus({preventScroll:true});
+  try{if(typeof s.showPicker==='function'){s.showPicker();return;}}catch(_){}
+  s.classList.add('eqt-flash');setTimeout(()=>s.classList.remove('eqt-flash'),1200);
+}
 function eqtCount(s){const c=document.getElementById('eqtCount');if(c)c.textContent=s||'';}
 function eqtId(room,key){return 'eqg-'+String(room).replace(/[^A-Za-z0-9]/g,'')+'-'+String(key).replace(/[^A-Za-z0-9]/g,c=>c.charCodeAt(0).toString(36));}
 function eqtTile(e,i,dup){
@@ -5794,8 +5803,9 @@ function renderEquipBrowse(items){
     // 全部房間時不另外放教室下拉（搜尋框右邊已經有房間選單），只在每間教室前面放標題
   });
   // 有櫃位下拉才放黏住的那條；全部房間只寫總數，不黏
-  grid.innerHTML=(bar?`<div class="eqt-bar">${bar}<span class="eqt-cnt">${roomSel?escH(rn(roomSel))+'・':''}${items.length} 項</span></div>`:'')+body;
-  eqtCount(bar?'':`全部房間・${items.length} 項`);   // 全部房間：總數放在「找物說明」同一行，不多佔一行
+  // 黏住的那條：櫃位下拉＋總數＋「換教室」（滑到下面也能直接回頂端選別間）
+  grid.innerHTML=`<div class="eqt-bar">${bar}<span class="eqt-cnt">${roomSel?escH(rn(roomSel)):'全部房間'}・${items.length} 項</span><button type="button" class="eqt-top" onclick="eqtPickRoom()">換教室 ↑</button></div>`+body;
+  eqtCount('');
 }
 // 點小圖卡 → 器材資料卡；選櫃位 → 捲過去（扣掉頁首和黏住那條的高度）
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#equipBrowseGrid .eqt');if(!b)return;const e=(window._browseItems||[])[+b.dataset.eqt];if(e)openEquipDetailFor(e,applyEquipBrowseFilter);});
@@ -9446,6 +9456,10 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .eqt-bar{position:sticky;top:var(--page-stick,0px);z-index:15;background:var(--surface);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);margin-bottom:4px}
 .eqt-jump{width:auto;min-width:0;height:34px;margin:0;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:14px;font-weight:700;color:var(--text);cursor:pointer}
 .eqt-cnt{margin-left:auto;font-size:13px;color:var(--text2);white-space:nowrap}
+.eqt-top{height:34px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:13.5px;font-weight:700;color:var(--accent);cursor:pointer;white-space:nowrap}
+.eqt-top:hover{border-color:var(--accent)}
+@media(max-width:700px){.eqt-bar .eqt-cnt{display:none}.eqt-top{margin-left:auto}}
+.hero2-search .hero2-room.eqt-flash{outline:3px solid #f2c94c;outline-offset:2px;border-radius:6px}
 .eqt-room{font-size:17px;margin:22px 0 0;display:flex;align-items:baseline;gap:8px}
 .eqt-room small{font-weight:400;color:var(--text2);font-size:12.5px}
 .eqt-sec{background:var(--surface2);border-radius:12px;padding:0 10px 10px;margin:14px 0 0}
