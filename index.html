@@ -2106,7 +2106,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30n · 藥品清單精簡</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30o · 器材頁找物說明併入</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -5807,7 +5807,9 @@ function renderEquipBrowse(items){
   // 黏住的那條：教室下拉（跟搜尋框右邊那個同步）＋櫃位下拉；回到最上面是右下角購物車上方的圓鈕
   const rf=document.getElementById('equipRoomFilter');
   const roomDD=rf?`<select class="eqt-jump eqt-room-dd" aria-label="換教室" onchange="eqtSetRoom(this.value)">${[...rf.options].map(o=>`<option value="${escH(o.value)}"${o.value===roomSel?' selected':''}>${escH(o.textContent)}</option>`).join('')}</select>`:'';
-  grid.innerHTML=`<div class="eqt-bar">${roomDD}${bar}</div>`+body;
+  // 找物說明併進這一條（不另外佔一行，避免上下兩排高低差）
+  const help=`<button type="button" class="eqt-help" onclick="showLocationGuide()" aria-label="找物說明" title="找物說明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17h.01"/></svg><span>找物說明</span></button>`;
+  grid.innerHTML=`<div class="eqt-bar">${roomDD}${bar}${help}</div>`+body;
   eqtCount('');
 }
 // 點小圖卡 → 器材資料卡；選櫃位 → 捲過去（扣掉頁首和黏住那條的高度）
@@ -9509,6 +9511,10 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .eqt-cnt{margin-left:auto;font-size:13px;color:var(--text2);white-space:nowrap}
 .eqt-top{margin-left:auto;width:34px;height:34px;padding:0;font-size:16px!important;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:13.5px;font-weight:700;color:var(--accent);cursor:pointer;white-space:nowrap}
 .eqt-top:hover{border-color:var(--accent)}
+.eqt-help{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:6px 4px}
+.eqt-help:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+#page-equipment .eq-shell:has(.eqt-bar) .eq-toolbar{display:none}
+@media(max-width:700px){.eqt-help span{display:none}.eqt-help{width:36px;height:36px;justify-content:center;padding:0;border:1px solid var(--border);border-radius:50%}}
 @media(max-width:700px){.eqt-bar{flex-wrap:nowrap;gap:4px}.eqt-bar .eqt-jump{flex:0 1 auto;min-width:0;max-width:34%;font-size:13px;padding:0 4px}.eqt-top{flex:none}}
 .eqt-room-dd{background:#2f353a!important;color:#f4efe6!important;border-color:#2f353a!important}
 .eqt-room{font-size:17px;margin:22px 0 0;display:flex;align-items:baseline;gap:8px}
