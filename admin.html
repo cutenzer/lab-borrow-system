@@ -9,7 +9,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
-  :root{--bg:#ece7dc;--surface:#fbf9f4;--surface2:#efe9dd;--border:#ddd6c7;--text:#22262a;--text2:#5f5b54;--accent:#1f5b4c;--ink:#1f2326;--ink2:#343a3d;--caution:#e8cf3a;--danger:#c0392b;--warn:#d4a843;--radius:10px;--shadow:0 2px 12px rgba(0,0,0,0.08);}
+  :root{--bg:#ece7dc;--surface:#fbf9f4;--surface2:#efe9dd;--border:#ddd6c7;--text:#22262a;--text2:#5f5b54;--accent:#1f5b4c;--ink:#1f2326;--ink2:#343a3d;--caution:#e8cf3a;--danger:#b3392b;--warn:#d4a843;--radius:10px;--shadow:0 2px 12px rgba(0,0,0,0.08);}
   *{box-sizing:border-box;margin:0;padding:0;}
   body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:16px;}
   header{background:var(--accent);color:#fff;padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.15);}
@@ -970,7 +970,7 @@
 @media(max-width:480px){.bw-subtabs{gap:0;margin:0 -4px 12px;}.bw-tab{padding:9px 7px 10px;font-size:14px;gap:4px;}.bw-n{min-width:18px;padding:0 4px;}}  /* 手機維持原樣：頁首只在電腦版出現 */
 /* 總覽：數字是 0 或「—」的卡變淡，有事要處理的卡才跳出來 */
 .stat-card.is-zero{background:transparent;border-style:dashed;}
-.stat-card.is-zero .stat-num{color:#b3ad9f!important;}
+.stat-card.is-zero .stat-num{color:#8a8478!important;}
 </style>
 <style id="eq-split">
 /* 器材頁：電腦版左清單、右窗格 */
@@ -1047,11 +1047,11 @@
 @media(min-width:1100px){
   .rec-ws{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
   .rec-rows{border:1px solid var(--border);border-radius:10px;overflow:hidden;overflow:clip;background:var(--surface)}  /* clip：一樣切圓角，但不會擋住欄位標題的 sticky */
-  .rec-row{display:grid;grid-template-columns:28px minmax(150px,1.1fr) minmax(0,1.6fr) 118px 96px;align-items:center;gap:12px;padding:7px 12px;border-bottom:1px solid var(--border);cursor:pointer;min-height:48px}
+  .rec-row{display:grid;grid-template-columns:40px minmax(150px,1.1fr) minmax(0,1.6fr) 118px 96px;align-items:center;gap:12px;padding:7px 12px;border-bottom:1px solid var(--border);cursor:pointer;min-height:48px}
   .rec-row:last-child{border-bottom:0}
   .rec-row:hover{background:var(--surface2)}
   /* 欄位標題：捲動時黏在畫面頂端 */
-  .rec-colhead{display:grid;grid-template-columns:28px minmax(150px,240px) minmax(0,1fr) 118px 96px;gap:12px;padding:8px 12px;font-size:12px;font-weight:700;color:var(--text2);letter-spacing:.5px;background:var(--surface2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1}
+  .rec-colhead{display:grid;grid-template-columns:40px minmax(150px,240px) minmax(0,1fr) 118px 96px;gap:12px;padding:8px 12px;font-size:12px;font-weight:700;color:var(--text2);letter-spacing:.5px;background:var(--surface2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1}
   .rec-colhead span:last-child{text-align:right}
   /* 這一頁沒有可勾選的列：不留 28px 空白勾選欄 */
   .rec-rows.no-chk .rec-row,.rec-rows.no-chk .rec-colhead{grid-template-columns:minmax(150px,240px) minmax(0,1fr) 118px 96px}
@@ -1099,7 +1099,7 @@
   /* 寬螢幕（2026-10-19）：多出來的寬度一部分給右窗格；清單的姓名欄不再無限變寬，器材欄可以多顯示幾項 */
   .rec-ws{grid-template-columns:minmax(0,1fr) clamp(400px,30%,560px)}
   .eq-ws,main .venue-ws{grid-template-columns:minmax(0,1fr) clamp(360px,28%,520px)}
-  .rec-row,.rec-colhead{grid-template-columns:28px minmax(150px,240px) minmax(0,1fr) 118px 96px}
+  .rec-row,.rec-colhead{grid-template-columns:40px minmax(150px,240px) minmax(0,1fr) 118px 96px}
   /* 右窗格：按鈕列黏在窗格底部，捲到哪都按得到；「更多」選單改往上開，才不會被窗格底邊切掉 */
   .rec-pane .record-actions{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:12px -16px -14px;padding:10px 16px;border-top:1px solid var(--border);border-radius:0 0 8px 8px}
   .rec-pane .record-actions .act-pop{top:auto;bottom:calc(100% + 4px)}
@@ -1348,7 +1348,7 @@
 .ct-list{display:flex;flex-direction:column;gap:6px}
 .ct-row{display:flex;align-items:center;gap:8px}.ct-row.off input[type=text]{opacity:.55}
 .ct-row input[type=text]{flex:1;min-width:0;margin:0}
-.ct-mv{display:flex;gap:2px}.ct-mv .btn{padding:2px 7px}
+.ct-mv{display:flex;gap:2px}.ct-mv .btn{padding:2px 7px;min-width:28px;min-height:24px;color:#6b675e}
 .ct-on{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}.ct-on input{width:auto}
 .ct-add{display:flex;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border)}.ct-add input{flex:1;margin:0}
 </style>
@@ -2513,8 +2513,8 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-30e';
-function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small style="opacity:.7">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
+const ADMIN_VERSION='2026-11-30f';
+function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
 // 手機／平板的選單：所有分頁（含數字提醒）都在這裡，最底下是登入帳號＋登出
@@ -2529,7 +2529,7 @@ function openSettingsSheet(){
   const main=[...document.querySelectorAll('.tabs > button.tab[data-tab]')].map(row).join('');
   const more=[...document.querySelectorAll('#tabMoreMenu button[data-tab]')].map(row).join('');
   showModal('選單',`<div class="settings-sheet"><div class="ss-group">審核與流程</div>${main}<div class="ss-group">設定與資料</div>${more}</div>
-    <div class="ss-foot"><span>${escH(typeof ADMIN_EMAIL!=='undefined'?ADMIN_EMAIL:'')}<br><small style="opacity:.7">版本 ${ADMIN_VERSION}</small></span><button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger)" onclick="closeModal();logout()">登出</button></div>`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
+    <div class="ss-foot"><span>${escH(typeof ADMIN_EMAIL!=='undefined'?ADMIN_EMAIL:'')}<br><small style="font-size:12px">版本 ${ADMIN_VERSION}</small></span><button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger)" onclick="closeModal();logout()">登出</button></div>`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
 }
 // ── 資料備份：把所有資料表下載成一個檔案（用登入後的權限讀取，每張表都完整分頁讀完）──
 const BACKUP_TABLES=['borrow_records','venue_bookings','equipment','chemicals','course_templates','teachers','holidays','semester_settings','floorplan_hotspots','equipment_writeoffs','borrow_purposes','deposit_settings'];
@@ -3080,7 +3080,7 @@ function renderList(records,container,mode){
     recLists[mode]=records;
     if(!records.some(r=>String(r.id)===String(recSel[mode])))recSel[mode]=String(records[0].id);
     const hasChk=mode==='pending'&&records.some(r=>r.status==='待審核');
-    const colhead=`<div class="rec-colhead" aria-hidden="true"><span class="ch"></span><span>申請人</span><span>器材</span><span>借用期間</span><span>${mode==='deposit'?'保證金':'狀態'}</span></div>`;
+    const colhead=`<div class="rec-colhead"><span class="ch" aria-hidden="true"></span><span aria-hidden="true">申請人</span><span aria-hidden="true">器材</span><span aria-hidden="true">借用期間</span><span><span aria-hidden="true">${mode==='deposit'?'保證金':'狀態'}</span>${mode==='pending'?'<button type="button" class="kb-help" onclick="showKbHelp()" title="快捷鍵（?）" aria-label="快捷鍵說明">?</button>':''}</span></div>`;
     container.innerHTML=bar+`<div class="rec-ws"><div class="rec-rows${hasChk?'':' no-chk'}" role="list">${colhead}${records.map(r=>recRowHtml(r,mode)).join('')}</div><aside class="rec-pane" id="recPane-${mode}" aria-label="申請詳情">${recPaneHtml(mode)}</aside></div>`;
     return;
   }
@@ -3155,6 +3155,59 @@ async function recPick(ev,mode,id){
   const p=document.getElementById('recPane-'+mode);if(p){p.innerHTML=recPaneHtml(mode);p.scrollTop=0;}
 }
 window.matchMedia('(min-width:1100px)').addEventListener?.('change',()=>{if(allRecords.length)loadAllRenderOnly();});
+// ── 待審核快捷鍵（2026-11-30f）：↑↓ 換單、A 核准、R 拒絕、X 勾選、E 改器材、? 說明 ──
+// 只在電腦版待審核頁、沒開視窗、不是在打字時有效；核准／拒絕走原本的流程（缺料會先問、拒絕要選原因、核准 5 秒內可復原）
+function recAdvance(id){
+  // 處理完的那筆會離開待審核，選取移到它下面那筆（沒有就上面那筆），方便一路審下去
+  if(String(recSel.pending)!==String(id))return;
+  const L=(recLists.pending||[]).filter(r=>r.status==='待審核'||String(r.id)===String(id));
+  const i=L.findIndex(r=>String(r.id)===String(id));if(i<0)return;
+  const nx=L[i+1]||L[i-1];if(nx)recSel.pending=String(nx.id);
+}
+function kbActive(){
+  if(!recWide())return false;
+  const box=document.getElementById('pendingList');if(!box||!box.offsetParent)return false;
+  const ov=document.getElementById('modalOverlay');if(ov&&ov.classList.contains('show'))return false;
+  const pv=document.getElementById('photoViewer');if(pv&&pv.classList.contains('show'))return false;
+  if(ieState&&ieState.pane)return false; // 窗格正在編輯器材
+  return true;
+}
+function kbTyping(t){
+  if(!t||!t.closest)return false;
+  if(t.isContentEditable)return true;
+  const f=t.closest('textarea,select,input');if(!f)return false;
+  return !(f.tagName==='INPUT'&&/^(checkbox|radio|button)$/i.test(f.type));
+}
+function kbCur(){const L=recLists.pending||[];return L.find(r=>String(r.id)===String(recSel.pending))||null;}
+function kbMove(d){
+  const L=recLists.pending||[];if(!L.length)return;
+  let i=L.findIndex(r=>String(r.id)===String(recSel.pending));
+  i=Math.max(0,Math.min(L.length-1,(i<0?0:i+d)));
+  const id=String(L[i].id);
+  Promise.resolve(recPick(null,'pending',id)).then(()=>{
+    const row=document.querySelector(`#pendingList .rec-row[data-rid="${CSS.escape(id)}"]`);
+    if(row)row.scrollIntoView({block:'nearest'});
+  });
+}
+function showKbHelp(){
+  const k=(c,t)=>`<kbd class="kb kb-l">${c}</kbd><span>${t}</span>`;
+  showModal('待審核快捷鍵',`<div class="kb-grid">${k('↑ ↓','換一張單')}${k('A','核准，接著跳到下一張')}${k('R','拒絕（會先問原因）')}${k('X','勾選／取消勾選，可一次核准')}${k('E','改這張單的器材')}${k('?','打開這張說明')}</div>
+    <p class="kb-note">在搜尋框、備註欄打字時不會觸發；按了沒反應的話，把輸入法切到英文。核准後 5 秒內可按「復原」。</p>`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}],{kind:'confirm'});
+}
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  if(kbTyping(e.target)||!kbActive())return;
+  const key=e.key.length===1?e.key.toLowerCase():e.key;
+  const r=kbCur(),pend=r&&r.status==='待審核';
+  if(key==='ArrowDown'||key==='j'){e.preventDefault();kbMove(1);}
+  else if(key==='ArrowUp'||key==='k'){e.preventDefault();kbMove(-1);}
+  else if(key==='a'&&pend){e.preventDefault();approveRecord(r.id);}
+  else if(key==='r'&&pend){e.preventDefault();rejectRecord(r.id);}
+  else if(key==='x'&&pend){e.preventDefault();batchToggle(r.id,!batchSel.has(String(r.id)));}
+  else if(key==='e'&&r&&ieCanEdit(r)){e.preventDefault();openItemEdit(r.id);}
+  else if(key==='?'){e.preventDefault();showKbHelp();}
+});
+
 function loadAllRenderOnly(){
   ['pending','approved','all'].forEach(p=>{try{renderWithFilter(p);}catch(_){}});
   renderList(allRecords.filter(r=>r.status==='已核准'||r.status==='逾期'),document.getElementById('returnList'),'return');
@@ -3344,7 +3397,7 @@ function recActionsHtml(r,mode){
   if(mode==='pending'&&r.status==='待審核'){
     const sh=recShortList(r);
     const lbl=sh.length?`核准（${escH(sh[0].name)}缺 ${sh[0].lack}${sh.length>1?` 等 ${sh.length} 項`:''}）`:'核准';
-    actions=`<button class="btn ${sh.length?'btn-warn':'btn-primary'} btn-sm" onclick="approveRecord(${ja(r.id)})">${lbl}</button><button class="btn btn-danger-outline btn-sm" onclick="rejectRecord(${ja(r.id)})">拒絕</button>`;
+    actions=`<button class="btn ${sh.length?'btn-warn':'btn-primary'} btn-sm" title="快捷鍵：A" onclick="approveRecord(${ja(r.id)})">${lbl}<kbd class="kb">A</kbd></button><button class="btn btn-danger-outline btn-sm" title="快捷鍵：R" onclick="rejectRecord(${ja(r.id)})">拒絕<kbd class="kb">R</kbd></button>`;
   }
   if(mode==='return'&&(r.status==='已核准'||r.status==='逾期'))actions=`<button class="btn btn-primary btn-sm" onclick="confirmReturn(${ja(r.id)})">完整歸還</button><button class="btn btn-danger-outline btn-sm" onclick="openDamageModal(${ja(r.id)})">損壞歸還</button>`;
   if(mode==='deposit'&&r.depositAmount>0){
@@ -4598,6 +4651,7 @@ async function doApprove(id,force){
     // 只改「還在待審核」的那筆：連按兩下、或別台電腦已經拒絕了，都不會被蓋掉
     const done=await sb('PATCH','borrow_records',{filter:'id=eq.'+encodeURIComponent(id)+'&status=eq.'+encodeURIComponent('待審核'),body:{status:'已核准'}});
     if(!Array.isArray(done)||!done.length){showToast('這筆已經不是待審核（可能別台電腦處理過了），已重新整理','error');loadAll();return;}
+    recAdvance(id);
     showToast(`${shortage.length?'已強制核准（庫存不足）':'已核准'}：${rec.name||id}`,'success',{label:'復原',fn:()=>undoApprove(id),ms:5000});
     loadAll();
   }catch(e){showToast('核准失敗：'+e.message,'error');}
@@ -4625,6 +4679,7 @@ async function doReject(id){
       body.note=('【拒絕原因】'+reason.replace(/\n/g,' ')+(old?'\n'+old:'')).slice(0,2000);
     }
     await sb('PATCH','borrow_records',{filter:'id=eq.'+id,body,prefer:'return=minimal'});
+    recAdvance(id);
     showToast('已拒絕','success');loadAll();
   }catch(e){showToast('更新失敗','error');}
 }
@@ -8041,7 +8096,7 @@ function renderCatManager(){
   box.innerHTML=`${window._catsFromDb?'':`<div class="hint" style="color:var(--danger);margin-bottom:8px">資料庫還沒有「藥品大類」資料表，目前顯示的是預設值。請先在 Supabase 執行「藥品大類.sql」，才能儲存修改。</div>`}
     <div style="display:flex;flex-direction:column;gap:6px">${live.map(c=>{const i=catDraft.indexOf(c);return `
       <div style="display:grid;grid-template-columns:auto 44px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:10px">
-        <div style="display:flex;flex-direction:column;gap:2px"><button class="btn btn-secondary btn-sm" style="padding:0 8px;height:20px" onclick="moveCatRow(${i},-1)" aria-label="往上">▲</button><button class="btn btn-secondary btn-sm" style="padding:0 8px;height:20px" onclick="moveCatRow(${i},1)" aria-label="往下">▼</button></div>
+        <div style="display:flex;flex-direction:column;gap:2px"><button class="btn btn-secondary btn-sm" style="padding:0 8px;height:24px;min-width:28px;color:#6b675e" onclick="moveCatRow(${i},-1)" aria-label="往上">▲</button><button class="btn btn-secondary btn-sm" style="padding:0 8px;height:24px;min-width:28px;color:#6b675e" onclick="moveCatRow(${i},1)" aria-label="往下">▼</button></div>
         <input type="color" value="${escH(c.color)}" onchange="catDraft[${i}].color=this.value" style="width:44px;height:34px;padding:2px;border-radius:8px" aria-label="顏色">
         <input type="text" maxlength="20" value="${escH(c.name)}" onchange="catDraft[${i}].name=this.value.trim()" aria-label="大類名稱" style="font-weight:700">
         <span style="font-size:13px;color:var(--text2);white-space:nowrap">${c.orig?catCount(c.orig)+' 種':'新'}</span>
@@ -9400,8 +9455,8 @@ function renderPurposeRows(){
   list.innerHTML=`<div class="pp-list">`+purposeRows.map((r,i)=>`
     <div class="pp-row ${ppRowState(r)}" style="background:${r.is_active?'var(--surface)':'var(--surface2)'};${r.is_active?'':'opacity:.6'}">
       <div class="pp-move">
-        <button class="btn btn-secondary btn-sm" style="padding:0 8px;height:22px" onclick="movePurpose(${i},-1)" ${i===0?'disabled':''} aria-label="往上">▲</button>
-        <button class="btn btn-secondary btn-sm" style="padding:0 8px;height:22px" onclick="movePurpose(${i},1)" ${i===purposeRows.length-1?'disabled':''} aria-label="往下">▼</button>
+        <button class="btn btn-secondary btn-sm" style="padding:0 8px;height:24px;min-width:28px;color:#6b675e" onclick="movePurpose(${i},-1)" ${i===0?'disabled':''} aria-label="往上">▲</button>
+        <button class="btn btn-secondary btn-sm" style="padding:0 8px;height:24px;min-width:28px;color:#6b675e" onclick="movePurpose(${i},1)" ${i===purposeRows.length-1?'disabled':''} aria-label="往下">▼</button>
       </div>
       <input type="text" class="pp-name" maxlength="20" value="${escH(r.name)}" onchange="setPurposeField(${i},'name',this.value)" aria-label="目的名稱">
       <div class="pp-checks">${ck(i,'for_teacher','老師可選')}${ck(i,'for_student','學生可選')}${ck(i,'needs_deposit','需保證金')}${ck(i,'is_active','啟用')}</div>
@@ -13921,6 +13976,29 @@ div:has(>.la)+.qe-pos{display:none}
 </script>
 <!-- ═══ sla-1119 結束 ═══ -->
 
+<style id="kb-1130">
+/* 2026-11-30f：淡字加深、勾選框加大、快捷鍵提示 */
+.side-foot .sf-ver{font-size:12px;color:#a8a499}
+input[type=checkbox]:not(.set-sw){min-width:18px;min-height:18px;accent-color:var(--accent);cursor:pointer}
+input[type=checkbox]:not(.set-sw):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(min-width:1100px){.tabs :focus-visible,.side-foot :focus-visible{outline:2px solid #fff!important;outline-offset:2px}}
+.venue-add-admin:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 借用單左邊整格都能點勾選 */
+.rec-row .rr-chk{align-self:stretch;display:flex}
+.rec-row .rr-chk .bsel{flex:1;align-self:stretch;display:flex;align-items:center;justify-content:center;margin:-7px 0 -7px -12px;padding-left:12px;border-radius:6px 0 0 6px}
+.rec-row .rr-chk .bsel:hover{background:rgba(31,91,76,.08)}
+.record-card .bsel{padding:6px;margin:-6px 2px -6px -6px}
+/* 快捷鍵提示：只在有滑鼠的電腦版出現 */
+kbd.kb{display:none;font-family:'DM Mono',ui-monospace,monospace;font-size:11px;line-height:1;padding:2px 5px;margin-left:6px;border:1px solid currentColor;border-radius:4px;opacity:.75;font-weight:500}
+@media(min-width:1100px) and (hover:hover){.rec-pane kbd.kb{display:inline-block}}
+.rec-colhead>span:last-child{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.kb-help{all:unset;cursor:pointer;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);font-size:12px;font-weight:700;display:none;align-items:center;justify-content:center}
+.kb-help:hover{background:#e3eee9}.kb-help:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(min-width:1100px) and (hover:hover){.kb-help{display:inline-flex}}
+.kb-grid{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font-size:14px}
+kbd.kb-l{display:inline-block;margin:0;opacity:1;color:var(--text);background:var(--surface2);border-color:var(--border);text-align:center;min-width:22px;padding:3px 6px}
+.kb-note{font-size:13px;color:var(--text2);margin-top:12px}
+</style>
 <style id="dlg-1130">
 /* ── 視窗四種（2026-11-30）：寬度只看用途，不看內容多少 ── */
 #modalOverlay .modal.m-confirm{max-width:400px}
