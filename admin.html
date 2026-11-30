@@ -2048,7 +2048,7 @@
 </div>
 
 <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
-  <div class="modal"><button type="button" class="modal-x" onclick="closeModal()" aria-label="關閉">✕</button><div class="modal-title" id="modalTitle"></div><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button type="button" class="modal-x" onclick="requestCloseModal()" aria-label="關閉">✕</button><div class="modal-crumb-wrap" id="modalCrumb" hidden></div><div class="modal-title" id="modalTitle"></div><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -2326,9 +2326,9 @@ async function loadUnbookedRuns(){
 }
 function showUnbookedRuns(){
   const ub=window._unbookedRuns||[];
-  showModal('寫在實驗室、但沒預約教室',`<p class="hint" style="margin-bottom:8px">老師在前台「學期實驗 → 登記實驗」把地點寫成實驗室，這只是實驗紀錄，<b>不會佔用教室</b>，場地課表上看不到，別人也還能借走那一節。請到「場地管理」幫他補一筆預約（補好後可以把這筆紀錄刪掉或改掛到預約上）。</p>
+  showPageResult(`${ub.length} 筆實驗寫在實驗室、但沒預約教室`,`<p class="hint" style="margin-bottom:8px">老師在前台「學期實驗 → 登記實驗」把地點寫成實驗室，這只是實驗紀錄，<b>不會佔用教室</b>，場地課表上看不到，別人也還能借走那一節。請到「場地管理」幫他補一筆預約（補好後可以把這筆紀錄刪掉或改掛到預約上）。</p>
     <div style="font-size:13px;line-height:1.9">${ub.map(r=>`・${escH(r.run_date)} ${escH(r.period||'未填節次')} <b>${escH(r.venue||'')}</b>　${escH(r.teacher||'')}${r.grade?'・'+escH(r.grade):''}${r.title?'・'+escH(r.title):''}`).join('<br>')}</div>`,
-    [{label:'關閉',cls:'btn-secondary',fn:'closeModal()'},{label:'去場地管理',cls:'btn-primary',fn:"closeModal();showTab('venue')"}]);
+    {actions:`<button type="button" class="btn btn-secondary btn-sm" onclick="clearPageResult();showTab('venue')">去場地管理</button>`});
 }
 // ── 總覽：今天要處理＋本週使用率 ─────────────────────────
 function teacherUseCount(name){
@@ -2456,7 +2456,7 @@ function renderLabUse(){
     const tag=labUse.off===0?((new Date().getDay()%6===0)?'下週':'本週'):wi?`第 ${wi.week} 週`:'';
     if(tt)tt.textContent='實驗室使用';
     const total=LABS.reduce((a,[v])=>a+(n[v]||0),0);
-    box.innerHTML=`<div class="lu-nav"><button type="button" class="btn btn-secondary btn-sm" onclick="labUseWeek(-1)" aria-label="上一週">‹</button><b>${md(mon)}～${md(fri)}</b><span class="lu-tag">${escH(tag)}${wi&&labUse.off===0?`・第 ${wi.week} 週`:''}${wi&&wi.type&&wi.type!=='開學週期'?`・${escH(wi.label||wi.type)}`:''}</span>${examLb?`<span class="lu-exam">${escH(examLb)}</span>`:''}<button type="button" class="btn btn-secondary btn-sm" onclick="labUseWeek(1)" aria-label="下一週">›</button>${labUse.off?'<button type="button" class="lu-back" onclick="labUse.off=0;renderLabUse()">回本週</button>':''}</div>`+
+    box.innerHTML=`<div class="lu-nav"><button type="button" class="btn btn-secondary btn-sm" onclick="labUseWeek(-1)" aria-label="上一週">‹</button><b>${wi?wkText(wi.week,mon):`${md(mon)}–${md(fri)}`}</b><span class="lu-tag">${labUse.off===0?escH(tag):''}${wi&&wi.type&&wi.type!=='開學週期'?`${labUse.off===0?'・':''}${escH(wi.label||wi.type)}`:''}</span>${examLb?`<span class="lu-exam">${escH(examLb)}</span>`:''}<button type="button" class="btn btn-secondary btn-sm" onclick="labUseWeek(1)" aria-label="下一週">›</button>${labUse.off?'<button type="button" class="lu-back" onclick="labUse.off=0;renderLabUse()">回本週</button>':''}</div>`+
       LABS.map(([v,c])=>{const k=n[v]||0,pc=slots?Math.min(100,Math.round(k/slots*100)):0;return `<div class="ov-bar${examLb?' lu-exam-bar':''}"><span class="ov-bar-name">${v}</span><span class="ov-bar-track"><span style="width:${examLb?Math.min(100,Math.round(k/40*100)):pc}%;background:${c}"></span></span><span class="ov-bar-num">${k} 節</span><span class="lu-pc">${slots&&!examLb?pc+'%':'─'}</span></div>`;}).join('')+
       `<div class="lu-sum">這週上課 <b>${open}</b> 天${offDays.length?`（${escH(offDays.join('、'))}）`:''}・合計 <b>${total}</b> 節・${examLb?'<b>定期評量週，不計入使用率</b>':`五間平均使用率 <b>${slots?Math.round(total/(slots*LABS.length)*100)+'%':'─'}</b>`}</div>`;
     if(hint)hint.textContent='使用率＝這間的節數 ÷（這週上課天數 × 8 節）；國定假日不算上課天；定期評量週不計使用率（週次在「學期設定 → 特殊週次標註」）；已拒絕的不算';
@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-19a';
+const ADMIN_VERSION='2026-11-30a';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small style="opacity:.7">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -2671,9 +2671,10 @@ function setTabBadge(id,count){
 
 function renderPurposeTabs(panel){
   const el=document.getElementById(panel+'PurposeTabs');if(!el)return;
-  el.innerHTML=PURPOSES.map(p=>`<button class="purpose-tab ${currentPurposeFilter[panel]===p?'active':''}" onclick="setPurposeFilter('${panel}','${p}')">${p}</button>`).join('');
+  // 篩選籤（2026-11-30）：都沒選＝全部，所以不放「全部」籤；再按一次選中的籤＝取消
+  el.innerHTML=PURPOSES.filter(p=>p!=='全部').map(p=>`<button type="button" class="purpose-tab ${currentPurposeFilter[panel]===p?'active':''}" aria-pressed="${currentPurposeFilter[panel]===p}" onclick="setPurposeFilter('${panel}','${p}')">${p}</button>`).join('');
 }
-function setPurposeFilter(panel,purpose){currentPurposeFilter[panel]=purpose;renderPurposeTabs(panel);renderWithFilter(panel);}
+function setPurposeFilter(panel,purpose){currentPurposeFilter[panel]=(currentPurposeFilter[panel]===purpose&&purpose!=='全部')?'全部':purpose;renderPurposeTabs(panel);renderWithFilter(panel);}
 // 全部紀錄的搜尋：單號、姓名、學號、目的、器材名稱都找得到
 function recordSearchText(r){
   const items=Array.isArray(r.items)?r.items.map(i=>i&&i.name||'').join(' '):'';
@@ -2769,7 +2770,7 @@ function srJumpWeek(wk,smooth){
 // 週次選單：這學期每一週；目前篩選下沒東西的週變灰（還是能選，會跳到下一個有東西的週）
 function srWselHtml(weeks,nowIdx){
   if(!weeks.length)return '';
-  return `<select class="sr-wsel" aria-label="跳到週次" onchange="srJumpWeek(this.value,1)">${weeks.map((w,i)=>`<option value="${escH(String(w.week))}">W${escH(String(w.week))}　${srMD(w.date)}${i===nowIdx?'・本週':''}</option>`).join('')}</select>`;
+  return `<select class="sr-wsel" aria-label="跳到週次" onchange="srJumpWeek(this.value,1)">${weeks.map((w,i)=>`<option value="${escH(String(w.week))}">${wkText(w.week,w.date)}${i===nowIdx?'・本週':''}</option>`).join('')}</select>`;
 }
 function srWselSync(){
   const have=new Set([...document.querySelectorAll('#srRoot .sr-wk')].map(x=>x.id.slice(4)));
@@ -3061,7 +3062,7 @@ function openPhotoViewer(url){
   if(typeof navPush==='function')navPush('photoViewer');
 }
 function closePhotoViewer(){const v=document.getElementById('photoViewer');if(v)v.classList.remove('show');}
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const ov=document.getElementById('modalOverlay');if(ov&&ov.classList.contains('show')){ov.classList.remove('show');return;}closePhotoViewer();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const ov=document.getElementById('modalOverlay');if(ov&&ov.classList.contains('show')){const m=document.querySelector('#modalActions .m-more-menu');if(m&&!m.hidden){modalMoreClose();return;}requestCloseModal();return;}closePhotoViewer();});
 function renderList(records,container,mode){
   if(!records||!records.length){container.innerHTML='<div class="empty"><p>目前沒有記錄</p></div>';return;}
   let bar='';
@@ -3098,7 +3099,7 @@ function recRowHtml(r,mode){
   const right=mode==='deposit'?`<span class="rr-dep">NT$${parseInt(r.depositAmount)||0}<small>${escH(r.depositStatus||'')}</small></span>`:`<span class="badge ${REC_BADGE[r.status]||'badge-pending'}">${escH(r.status)}</span>${od>0&&(r.status==='已核准'||r.status==='逾期')?`<small class="rr-od">逾期 ${od} 天</small>`:''}`;
   return `<div class="rec-row ${sel?'sel':''} ${bOn?'bsel-on':''} ${r.status==='逾期'?'overdue':''}" role="listitem" data-rid="${escH(r.id)}" onclick="recPick(event,${ja(mode)},this.dataset.rid)">
     <span class="rr-chk">${canBatch?`<label class="bsel" title="勾選後可一次核准"><input type="checkbox" data-rid="${escH(r.id)}" ${bOn?'checked':''} onchange="batchToggle(this.dataset.rid,this.checked)"></label>`:''}</span>
-    <span class="rr-who"><b>${escH(r.name)}</b><small>${escH(r.role||'學生')}${r.studentId?'・'+escH(r.studentId):''}・<em>${escH(r.purpose||'')}</em></small></span>
+    <span class="rr-who"><b>${escH(r.name)}</b><small>${escH(roleTW(r.role))}${r.studentId?'・'+escH(r.studentId):''}・<em>${escH(r.purpose||'')}</em></small></span>
     <span class="rr-items">${itemTxt}</span>
     <span class="rr-date">${escH(mdShort(r.borrowDate)||'─')} → ${escH(mdShort(r.returnDate)||'─')}</span>
     <span class="rr-st">${right}</span>
@@ -3227,7 +3228,7 @@ function exportLoanList(){
   if(typeof XLSX==='undefined'){showToast('Excel 元件還沒載入，請稍後再試','error');return;}
   const sem=semesterRange();
   const rows=allRecords.filter(r=>r.status==='已核准'||r.status==='逾期').map(r=>({
-    '單號':r.id,'姓名':r.name,'身分':r.role||'','學號':r.studentId||'','目的':r.purpose||'',
+    '單號':r.id,'姓名':r.name,'身分':roleTW(r.role),'學號':r.studentId||'','目的':r.purpose||'',
     '借出日':r.borrowDate||'','應還日':r.returnDate||'','狀態':r.status,
     '跨學期':sem&&r.borrowDate&&r.borrowDate<sem.start?'是':'',
     '器材':(r.items||[]).map(i=>`${i.name}×${parseInt(i.quantity)||0}`).join('、'),
@@ -3297,7 +3298,7 @@ async function doBatchApprove(){
     showModal('批次核准完成',`<p style="font-size:14px">已核准 <strong>${ok}</strong> 筆。</p>
       ${skipped.length?`<p style="font-size:13px;margin-top:8px">庫存不足、留在待審核（請單獨按核准，會顯示缺哪些）：</p><div style="font-size:13px;line-height:1.8">${skipped.map(r=>'・'+escH(r.name)+'【'+escH(r.purpose)+'】').join('<br>')}</div>`:''}
       ${failed.length?`<p style="font-size:13px;margin-top:8px;color:var(--danger)">這幾筆沒有成功，請重新整理後再試：${failed.map(r=>escH(r.name)).join('、')}</p>`:''}`,
-      [{label:'知道了',cls:'btn-primary',fn:'closeModal()'}]);
+      [{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
   }else showToast(`已核准 ${ok} 筆`,'success');
 }
 // ── 「⋯ 更多」選單：點外面就關起來，一次只開一個 ──
@@ -3376,7 +3377,7 @@ function recCardHtml(r,mode,inPane,o){
     <div class="record-header">
       <div>${canBatch&&!inPane?`<label class="bsel" title="勾選後可一次核准"><input type="checkbox" data-rid="${escH(r.id)}" ${bOn?'checked':''} onchange="batchToggle(this.dataset.rid,this.checked)"></label>`:''}<span class="record-id">${escH(r.id)}</span>
         <div class="rc-name" style="font-weight:700">${escH(r.name)} <span style="font-size:12px;font-weight:400;color:var(--accent)">【${escH(r.purpose)}】</span></div>
-        <div style="font-size:12px;color:var(--text2)">${escH(r.role||'學生')}${r.studentId?' ・ '+escH(r.studentId):''}</div>
+        <div style="font-size:12px;color:var(--text2)">${escH(roleTW(r.role))}${r.studentId?' ・ '+escH(r.studentId):''}</div>
         ${isProxyRecord(r)?'<span class="proxy-badge">老師代借：學生需另填表單＋繳保證金</span>':''}</div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
         <span class="badge ${sc}">${escH(r.status)}</span>
@@ -3499,9 +3500,10 @@ async function saveTeacher(){
   }catch(e){showToast('儲存失敗：'+e.message,'error');}
 }
 function deleteTeacher(id){
-  showModal('確認刪除',`<p>確定刪除這位老師的科目設定嗎？（不會刪除他過去的場地預約記錄）</p>`,[
+  const nm=delName(typeof allTeachers!=='undefined'?allTeachers:[],id,['name'],'這位老師');
+  showModal(`刪除「${nm}」的科目設定？`,`<p>過去的場地預約記錄不會被刪。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認刪除',cls:'btn-danger',fn:`doDeleteTeacher(${ja(id)})`}
+    {label:'刪除老師',cls:'btn-danger',fn:`doDeleteTeacher(${ja(id)})`}
   ]);
 }
 async function doDeleteTeacher(id){
@@ -3555,7 +3557,7 @@ function renderVenuePending(){
       <div class="vq-head">
         <div>
           <div class="vq-name" title="${escH(b.id)}">${escH(b.borrower_name)} <span class="vq-tag">【${b.grade?escH(b.grade)+'・':''}${escH(b.purpose)}】</span></div>
-          <div class="vq-who">${escH(b.role||'學生')}${b.student_id?' ・ '+escH(b.student_id):''}</div>
+          <div class="vq-who">${escH(roleTW(b.role))}${b.student_id?' ・ '+escH(b.student_id):''}</div>
         </div>
         <button type="button" class="vq-link vp-show" onclick="venueShowOnCal(${bid})">在週曆上看</button>
       </div>
@@ -3714,7 +3716,7 @@ function getSemesterWeeks(semester){
 }
 function weekBadgeText(info){
   if(!info)return '';
-  const base=info.type==='開學週期'?`第${info.week}週`:`${info.label}（第${info.week}週）`;
+  const base=info.type==='開學週期'?`第 ${info.week} 週`:`第 ${info.week} 週・${info.label}`;
   const exam=examLabelForWeek(info.week);
   return exam?`${base}〔${exam}〕`:base;
 }
@@ -3773,7 +3775,7 @@ async function loadAdminVenue(){
   const inSel=!!(weekInfo&&weekSel&&[...weekSel.options].some(o=>o.value===String(weekInfo.week)));
   if(inSel)weekSel.value=weekInfo.week;
   if(weekWrap&&activeSemester&&weekSel&&weekSel.options.length)weekWrap.style.display=inSel?'inline-flex':'none';
-  if(label){label.textContent=`${fmtDateTW(dates[0])} ～ ${fmtDateTW(dates[6])}`;label.hidden=inSel;}
+  if(label){label.textContent=`${fmtDateTW(dates[0])}–${fmtDateTW(dates[4])}`;label.hidden=inSel;}
   if(todayBtn)todayBtn.hidden=adminWeekOffset===0;
   renderCatLegend();
   try{
@@ -3922,12 +3924,15 @@ function examLabelForWeek(week){
   const found=activeSemester.exam_weeks.find(e=>e.week===week);
   return found?found.label:'';
 }
+// 週次全站一種寫法（2026-11-30）：「第 13 週　11/23–11/27」（週一到週五）；後面要加的（本週、考試週…）用「・」接
+function wkText(week,monday){
+  const m=typeof monday==='string'?new Date(monday+'T00:00:00'):new Date(monday);
+  const f=new Date(m);f.setDate(m.getDate()+4);
+  const md=d=>`${d.getMonth()+1}/${d.getDate()}`;
+  return `第 ${week} 週　${md(m)}–${md(f)}`;
+}
 function weekDisplayLabel(w){
-  let label=`第${w.week}週${w.type!=='開學週期'?'（'+w.label+'）':''}`;
-  const monday=new Date(w.date);
-  const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
-  const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`;
-  label+=`　${fmt(monday)}～${fmt(sunday)}`;
+  let label=wkText(w.week,w.date)+(w.type!=='開學週期'&&w.label?'・'+w.label:'');
   const exam=examLabelForWeek(w.week);
   if(exam)label+=`〔${exam}〕`;
   return label;
@@ -4029,9 +4034,10 @@ async function saveHoliday(){
   }catch(e){showToast('儲存失敗：'+e.message,'error');}
 }
 function deleteHoliday(id){
-  showModal('確認刪除',`<p>確定刪除這筆假期設定嗎？</p>`,[
+  const nm=delName(typeof allHolidays!=='undefined'?allHolidays:[],id,['name','label','date'],'這筆假期');
+  showModal(`刪除假期「${nm}」？`,`<p>課表上這天會回到一般上課日。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認刪除',cls:'btn-danger',fn:`doDeleteHoliday(${ja(id)})`}
+    {label:'刪除假期',cls:'btn-danger',fn:`doDeleteHoliday(${ja(id)})`}
   ]);
 }
 async function doDeleteHoliday(id){
@@ -4108,9 +4114,10 @@ async function activateSemester(id){
 }
 
 function deleteSemester(id){
-  showModal('確認刪除',`<p>確定刪除這個學期設定嗎？</p>`,[
+  const nm=delName(typeof allSemesters!=='undefined'?allSemesters:[],id,['name'],'這個學期');
+  showModal(`刪除學期設定「${nm}」？`,`<p>週次會改用估計的日期，直到重新設定。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認刪除',cls:'btn-danger',fn:`doDeleteSemester(${ja(id)})`}
+    {label:'刪除學期設定',cls:'btn-danger',fn:`doDeleteSemester(${ja(id)})`}
   ]);
 }
 async function doDeleteSemester(id){
@@ -4219,38 +4226,68 @@ function vcellTap(e,date,period,venue){
   if(e.target!==e.currentTarget)return;
   openAdminAddVenue(date,period,venue);
 }
+// 刪除確認的標題要寫出「刪哪一個」：從清單裡找名字，找不到就用預設詞
+function delName(list,id,keys,dflt){const x=(Array.isArray(list)?list:[]).find(o=>String(o.id)===String(id));if(x)for(const k of keys){if(x[k])return String(x[k]);}return dflt;}
+// 身分：資料庫存英文（teacher／student），畫面一律顯示中文
+function roleTW(r){return({teacher:'老師',student:'學生',admin:'管理員'})[String(r||'').toLowerCase()]||r||'學生';}
+// 場地預約詳情（2026-11-30 改抽屜）：1 顆主要＋最多 2 顆次要，其他收進「⋯」；刪除時再問只刪這節或整個系列
 function clickAdminBooking(bookingId,date,period,venue){
   const booking=allVenueBookings.find(b=>b.id===bookingId);
   if(!booking){showToast('找不到資料','error');return;}
   const periods=booking.periods||[];
   const target=periods.find(p=>p.date===date&&p.period===period&&p.venue===venue);
   const rec=booking.recurrence;
-  showModal(`場地預約 — ${date} ${period}`,`
-    <div style="font-size:14px;margin-bottom:6px"><strong>${escH(booking.borrower_name)}</strong> 【${booking.grade?escH(booking.grade)+'・':''}${escH(booking.purpose)}】</div>
-    <div style="font-size:13px;color:var(--text2);margin-bottom:4px">${escH(booking.role||'')}${booking.student_id?' ・ '+escH(booking.student_id):''}</div>
-    <div style="font-size:13px;margin-bottom:10px">${escH(venue)}　${escH(period)}　狀態：<strong>${escH(target?.status||booking.status)}</strong></div>
-    ${booking.note?`<div style="font-size:13px;color:var(--text2)">${escH(booking.note)}</div>`:''}
-    ${rec?`<div style="font-size:12px;color:var(--accent);margin-top:6px">固定課程：第${parseInt(rec.week_start)||'?'}～${parseInt(rec.week_end)||'?'}週・每週${escH(DAYS[rec.day_of_week-1]||'')}（共 ${periods.length} 個時段）</div>`:''}
-    <div style="font-size:12px;color:var(--text2);margin-top:8px">此預約單共 ${periods.length} 個時段，「刪除此時段」僅移除這一筆。</div>
+  const st=target?.status||booking.status||'';
+  const stc=st==='待審核'?'pend':st==='已核准'?'ok':st==='已拒絕'?'no':'';
+  const args=`${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)}`;
+  const md=String(date||'').slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
+  showModal(`場地預約・${md} ${period}`,`
+    <div class="dt-who">${escH(booking.borrower_name||'')}</div>
+    <div class="dt-sub">${escH(roleTW(booking.role))}${booking.student_id?'・'+escH(booking.student_id):''}${booking.purpose?'・'+escH(booking.purpose):''}</div>
+    <dl class="dt-rows">
+      <dt>狀態</dt><dd><span class="dt-st ${stc}">${escH(st||'—')}</span></dd>
+      <dt>地點</dt><dd>${escH(venue)}</dd>
+      <dt>時間</dt><dd>${escH(date)}（${escH(DAYS[(new Date(date+'T00:00:00').getDay()+6)%7]||'')}）${escH(period)}</dd>
+      <dt>年級班級</dt><dd>${booking.grade?escH(booking.grade):'<span style="color:var(--text2)">沒填</span>'}${booking.subject?'・'+escH(booking.subject):''}</dd>
+      ${rec?`<dt>固定課程</dt><dd>第 ${parseInt(rec.week_start)||'?'}～${parseInt(rec.week_end)||'?'} 週・每週${escH(DAYS[rec.day_of_week-1]||'')}（共 ${periods.length} 節）</dd>`:(periods.length>1?`<dt>這張單</dt><dd>共 ${periods.length} 節</dd>`:'')}
+    </dl>
+    ${booking.note?`<div class="dt-note">${escH(booking.note)}</div>`:''}
   `,[
     {label:'關閉',cls:'btn-secondary',fn:'closeModal()'},
-    ...((target?.status||booking.status)==='待審核'?[
-      {label:'核准此時段',cls:'btn-primary',fn:`setPeriodStatus(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)},'已核准')`},
-      {label:'拒絕此時段',cls:'btn-danger',fn:`setPeriodStatus(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)},'已拒絕')`}
-    ]:[]),
-    {label:'＋ 這節再加一筆',cls:'btn-secondary',fn:`closeModal();openAdminAddVenue(${ja(date)},${ja(period)},${ja(venue)})`},
-    {label:'編輯年級／科目',cls:'btn-secondary',fn:`openEditGradeSubjectModal(${ja(bookingId)})`},
-    ...(rec?[
-      {label:'編輯整學期排程',cls:'btn-secondary',fn:`openEditRecurrenceModal(${ja(bookingId)})`},
-      {label:'刪除整個系列',cls:'btn-danger',fn:`deleteWholeSeries(${ja(bookingId)})`}
-    ]:[]),
-    {label:'刪除此時段',cls:'btn-danger',fn:`deletePeriod(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`}
-  ]);
+    {label:'編輯年級／科目',cls:'btn-secondary',fn:`openEditGradeSubjectModal(${args})`},
+    ...(st==='待審核'
+      ?[{label:'核准這節',cls:'btn-primary',fn:`setPeriodStatus(${args},'已核准')`},
+        {label:'拒絕這節',cls:'',fn:`setPeriodStatus(${args},'已拒絕')`,more:true}]
+      :[{label:'這節再加一筆',cls:'btn-secondary',fn:`closeModal();openAdminAddVenue(${ja(date)},${ja(period)},${ja(venue)})`}]),
+    ...(st==='待審核'?[{label:'這節再加一筆',cls:'',fn:`closeModal();openAdminAddVenue(${ja(date)},${ja(period)},${ja(venue)})`,more:true}]:[]),
+    ...(rec?[{label:'改整學期週次…',cls:'',fn:`openEditRecurrenceModal(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`,more:true}]:[]),
+    {label:'刪除…',cls:'btn-danger',fn:`askDeleteVenue(${args})`,more:true}
+  ],{kind:'drawer'});
+}
+// 刪除：固定課程先問「只刪這節／整個系列」；單節就問一次
+function askDeleteVenue(bookingId,date,period,venue){
+  const booking=allVenueBookings.find(b=>b.id===bookingId);if(!booking)return;
+  const n=(booking.periods||[]).length,who=booking.borrower_name||'這筆預約';
+  const args=`${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)}`;
+  const back={label:'場地預約',fn:`clickAdminBooking(${args})`};
+  if(n>1){
+    showModal(`刪除「${who}」的預約？`,`<p>這張單共 ${n} 節。只刪 ${escH(date)} ${escH(period)} 這一節，其他節不動；或整張單 ${n} 節全部刪掉。刪掉後不能復原。</p>`,[
+      {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
+      {label:`整張單 ${n} 節`,cls:'btn-secondary',fn:`deleteWholeSeries(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`},
+      {label:'只刪這一節',cls:'btn-danger',fn:`deletePeriod(${args})`}
+    ],{kind:'confirm',back});
+  }else{
+    showModal(`刪除「${who}」${date} ${period} 的預約？`,`<p>刪掉後不能復原。</p>`,[
+      {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
+      {label:'刪除這節預約',cls:'btn-danger',fn:`deletePeriod(${args})`}
+    ],{kind:'confirm',back});
+  }
 }
 
 // 編輯單筆場地預約的「年級」與「科目（顏色）」
-function openEditGradeSubjectModal(bookingId){
+function openEditGradeSubjectModal(bookingId,date,period,venue){
   const booking=allVenueBookings.find(b=>b.id===bookingId);if(!booking)return;
+  const back=date?{label:'場地預約',fn:`clickAdminBooking(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`}:null;
   showModal('編輯年級／科目',`
     <div class="form-group"><label>年級／班級（例如：高一戊）</label><input type="text" id="egs-grade" value="${escH(booking.grade||'')}" placeholder="例如：高一戊、高二選"></div>
     <div class="form-group"><label>科目（顏色分類，留空則依「教師管理」的老師姓名自動判斷）</label>
@@ -4262,7 +4299,7 @@ function openEditGradeSubjectModal(bookingId){
   `,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
     {label:'儲存',cls:'btn-primary',fn:`saveGradeSubject(${ja(bookingId)})`}
-  ]);
+  ],back?{kind:'drawer',back}:null);
 }
 async function saveGradeSubject(bookingId){
   const grade=document.getElementById('egs-grade').value.trim();
@@ -4350,7 +4387,7 @@ function openAdminAddVenue(date,period,presetVenue){
     <div class="form-group"><label>備註</label><textarea id="avf-note" rows="2"></textarea></div>
   `,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認新增',cls:'btn-primary',fn:`adminAddVenue(${ja(date)},${ja(period)},${dow})`}
+    {label:'新增預約',cls:'btn-primary',fn:`adminAddVenue(${ja(date)},${ja(period)},${dow})`}
   ]);
   document.getElementById('avf-fixed').addEventListener('change',function(){document.getElementById('weekRangeWrap').style.display=this.checked?'block':'none';});
   if(hasWeeks){
@@ -4426,7 +4463,7 @@ async function doAdminAddVenue(opts){
 }
 
 // ── 固定課程系列管理 ──────────────────────────────────────
-function openEditRecurrenceModal(bookingId){
+function openEditRecurrenceModal(bookingId,date,period,venue){
   const booking=allVenueBookings.find(b=>b.id===bookingId);if(!booking||!booking.recurrence)return;
   const rec=booking.recurrence;
   const weeks=getSemesterWeeks(activeSemester);
@@ -4442,7 +4479,7 @@ function openEditRecurrenceModal(bookingId){
   `,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
     {label:'預覽變更',cls:'btn-primary',fn:`previewRecurrenceEdit(${ja(bookingId)})`}
-  ]);
+  ],date?{kind:'drawer',back:{label:'場地預約',fn:`clickAdminBooking(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`}}:null);
   document.getElementById('erc-week-start').value=rec.week_start;
   document.getElementById('erc-week-end').value=rec.week_end;
 }
@@ -4469,7 +4506,7 @@ function previewRecurrenceEdit(bookingId){
     ${addConflicts.length?`<div style="font-size:13px;color:var(--danger);margin-top:6px">新增的日期中有 ${addConflicts.length} 筆與既有核准／固定預約衝突，新增後請至週曆檢查。</div>`:''}
   `,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認套用',cls:'btn-primary',fn:'applyRecurrenceEdit()'}
+    {label:'套用新週次',cls:'btn-primary',fn:'applyRecurrenceEdit()'}
   ]);
 }
 
@@ -4489,11 +4526,12 @@ async function applyRecurrenceEdit(){
   }catch(e){showToast('更新失敗：'+e.message,'error');}
 }
 
-function deleteWholeSeries(bookingId){
-  showModal('確認刪除整個系列',`<p>確定要刪除整個固定課程系列嗎？這會移除此預約單的所有時段，無法復原。</p>`,[
+function deleteWholeSeries(bookingId,date,period,venue){
+  const b=allVenueBookings.find(x=>x.id===bookingId),n=(b&&b.periods||[]).length,who=(b&&b.borrower_name)||'這張預約單';
+  showModal(`刪除「${who}」整張單 ${n} 節？`,`<p>這張單的每一節都會從課表上移除，不能復原。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認刪除',cls:'btn-danger',fn:`doDeleteWholeSeries(${ja(bookingId)})`}
-  ]);
+    {label:`刪除 ${n} 節`,cls:'btn-danger',fn:`doDeleteWholeSeries(${ja(bookingId)})`}
+  ],date?{kind:'confirm',back:{label:'刪除選項',fn:`askDeleteVenue(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`}}:null);
 }
 async function doDeleteWholeSeries(bookingId){
   closeModal();
@@ -4506,9 +4544,9 @@ async function doDeleteWholeSeries(bookingId){
 const approving=new Set();
 function approveRecord(id){if(approving.has(String(id)))return;doApprove(id);}
 const REJECT_REASONS=['數量不足，請減少數量或改日期','時段衝突，請改其他日期','請先詢問選修課負責老師','資料不完整，請補填後重新申請','器材維修中，暫停出借'];
-function rejectRecord(id){showModal('確認拒絕',`<p>確定拒絕 <strong>${escH(id)}</strong> 嗎？</p><div class="form-group" style="margin-top:10px"><label>拒絕原因（借用人查紀錄時看得到）</label>
+function rejectRecord(id){const nm=delName(allRecords,id,['name'],'');showModal(nm?`拒絕「${nm}」的申請？`:'拒絕這張申請？',`<p style="color:var(--text2)">單號 ${escH(id)}</p><div class="form-group" style="margin-top:10px"><label>拒絕原因（借用人查紀錄時看得到）</label>
   <div class="reason-chips">${REJECT_REASONS.map((t,i)=>`<button type="button" onclick="pickRejectReason(${i})">${escH(t)}</button>`).join('')}</div>
-  <textarea id="rejectNote" rows="2" maxlength="300" style="margin-top:8px" placeholder="點上面的常用原因，或自己寫"></textarea></div>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'確認拒絕',cls:'btn-danger',fn:`doReject(${ja(id)})`}]);}
+  <textarea id="rejectNote" rows="2" maxlength="300" style="margin-top:8px" placeholder="點上面的常用原因，或自己寫"></textarea></div>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'拒絕申請',cls:'btn-danger',fn:`doReject(${ja(id)})`}]);}
 function pickRejectReason(i){
   const t=REJECT_REASONS[i],ta=document.getElementById('rejectNote');if(!t||!ta)return;
   ta.value=ta.value.trim()?ta.value.trim()+'；'+t:t;ta.focus();
@@ -4908,9 +4946,10 @@ async function markSheetSigned(id,on){
 }
 // ── 借用記錄刪除 ──────────────────────────────────────────
 function deleteBorrowRecord(id){
-  showModal('確認刪除',`<p>確定要永久刪除這筆記錄嗎？</p><p style="font-size:13px;color:var(--text2);margin-top:6px">${id}</p><p style="font-size:13px;color:var(--danger);margin-top:6px">此操作無法復原。</p>`,[
+  const nm=delName(allRecords,id,['name'],'');
+  showModal(nm?`刪除「${nm}」的借用單？`:'刪除這張借用單？',`<p>單號 ${escH(id)}，刪掉後不能復原。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認刪除',cls:'btn-danger',fn:`doDeleteBorrowRecord(${ja(id)})`}
+    {label:'刪除借用單',cls:'btn-danger',fn:`doDeleteBorrowRecord(${ja(id)})`}
   ]);
 }
 async function doDeleteBorrowRecord(id){
@@ -4925,8 +4964,8 @@ function confirmReturn(id){
   const rec=allRecords.find(r=>r.id===id);
   // 套組：列出盒內清單讓你對照點收（只是對照用，不會擋）
   const kits=(rec&&rec.items||[]).map(it=>({it,e:allEquipment.find(e=>e.room===it.room&&e.name===it.name)})).filter(x=>x.e&&kitLines(x.e).length);
-  const kitHtml=kits.map(x=>`<div class="kit-check"><div style="font-size:13px;font-weight:700;margin-bottom:4px">${escH(x.it.name)} × ${parseInt(x.it.quantity)||1}：盒內點收</div>${kitLines(x.e).map(l=>`<label><input type="checkbox">${escH(l)}</label>`).join('')}</div>`).join('');
-  showModal('確認完整歸還',`<p>確認器材完整歸還？</p>${kitHtml}${kits.length?'<p class="hint" style="font-size:12px;color:var(--text2);margin-top:8px">盒內有缺的話，請改按「損壞歸還」記下來。</p>':''}`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'確認歸還',cls:'btn-primary',fn:`doReturn(${ja(id)},false,'',0)`}]);
+  const kitHtml=kits.map(x=>`<div class="kit-check" data-nodirty><div style="font-size:13px;font-weight:700;margin-bottom:4px">${escH(x.it.name)} × ${parseInt(x.it.quantity)||1}：盒內點收</div>${kitLines(x.e).map(l=>`<label><input type="checkbox">${escH(l)}</label>`).join('')}</div>`).join('');
+  showModal(`${rec&&rec.name?rec.name+'的器材':'器材'}都完整歸還了？`,`${kitHtml}${kits.length?'<p class="hint" style="font-size:12px;color:var(--text2);margin-top:8px">盒內有缺的話，請改按「損壞歸還」記下來。</p>':''}`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'完整歸還',cls:'btn-primary',fn:`doReturn(${ja(id)},false,'',0)`}]);
 }
 function openDamageModal(id){
   const record=allRecords.find(r=>r.id===id);const items=record?.items||[];
@@ -4941,7 +4980,7 @@ function openDamageModal(id){
         <div class="damage-line"><span>實際退還</span><span id="dmgRefund">NT$${record?.depositAmount||0}</span></div>
       </div>
     </div>
-  `,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'確認損壞歸還',cls:'btn-danger',fn:`doReturn(${ja(id)},true,document.getElementById('damageNoteInput').value,${record?.depositAmount||0})`}]);
+  `,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'記錄損壞並歸還',cls:'btn-primary',fn:`doReturn(${ja(id)},true,document.getElementById('damageNoteInput').value,${record?.depositAmount||0})`}]);
   window._dmgItems=items;window._dmgDeposit=record?.depositAmount||0;
 }
 function calcDamage(deposit){const items=window._dmgItems||[];let total=0;items.forEach((item,i)=>{const q=parseInt(document.getElementById('dmg_qty_'+i)?.value)||0,p=parseInt(document.getElementById('dmg_price_'+i)?.value)||0;total+=q*p;});const refund=Math.max(0,deposit-total);if(document.getElementById('dmgTotal'))document.getElementById('dmgTotal').textContent='NT$'+total;if(document.getElementById('dmgRefund'))document.getElementById('dmgRefund').textContent='NT$'+refund;}
@@ -4965,12 +5004,121 @@ async function doReturn(id,damaged,damageNote,depositAmount){
   }catch(e){showToast('更新失敗','error');}
 }
 async function updateDeposit(id,status){try{await sb('PATCH','borrow_records',{filter:'id=eq.'+id,body:{deposit_status:status},prefer:'return=minimal'});showToast('已更新','success');loadAll();}catch(e){showToast('失敗','error');}}
-function confirmRefund(id,amount){showModal('確認退還',`<p>確認退還 NT$<strong>${parseInt(amount)||0}</strong>？</p>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'確認已退還',cls:'btn-primary',fn:`updateDeposit(${ja(id)},'已退還')`}]);}
-function openDamageSettleModal(id,depositAmount){showModal('損壞賠償結算',`<div class="form-group"><label>損壞說明</label><textarea id="settleNote" rows="2">${escH(allRecords.find(r=>r.id===id)?.damageNote||'')}</textarea></div><div class="form-group"><label>賠償金額(NT$)</label><input type="number" id="settleComp" placeholder="0" oninput="calcSettle(${depositAmount})"></div><div class="damage-summary"><div class="damage-line"><span>保證金</span><span>NT$${depositAmount}</span></div><div class="damage-line"><span>賠償</span><span id="settleCompDisplay">NT$0</span></div><div class="damage-line"><span>退還</span><span id="settleRefund">NT$${depositAmount}</span></div></div>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'確認結算',cls:'btn-warn',fn:`doSettle(${ja(id)},${depositAmount})`}]);}
+function confirmRefund(id,amount){const nm=delName(allRecords,id,['name'],'');showModal(`${nm?nm+' 的':''}保證金 NT$${parseInt(amount)||0} 已退還？`,`<p>標成「已退還」後，這張單就不會再出現在待退還清單。</p>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:`已退還 NT$${parseInt(amount)||0}`,cls:'btn-primary',fn:`updateDeposit(${ja(id)},'已退還')`}]);}
+function openDamageSettleModal(id,depositAmount){showModal('損壞賠償結算',`<div class="form-group"><label>損壞說明</label><textarea id="settleNote" rows="2">${escH(allRecords.find(r=>r.id===id)?.damageNote||'')}</textarea></div><div class="form-group"><label>賠償金額(NT$)</label><input type="number" id="settleComp" placeholder="0" oninput="calcSettle(${depositAmount})"></div><div class="damage-summary"><div class="damage-line"><span>保證金</span><span>NT$${depositAmount}</span></div><div class="damage-line"><span>賠償</span><span id="settleCompDisplay">NT$0</span></div><div class="damage-line"><span>退還</span><span id="settleRefund">NT$${depositAmount}</span></div></div>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'結算',cls:'btn-warn',fn:`doSettle(${ja(id)},${depositAmount})`}]);}
 function calcSettle(deposit){const comp=parseInt(document.getElementById('settleComp')?.value)||0,refund=Math.max(0,deposit-comp);if(document.getElementById('settleCompDisplay'))document.getElementById('settleCompDisplay').textContent='NT$'+comp;if(document.getElementById('settleRefund'))document.getElementById('settleRefund').textContent='NT$'+refund;}
 async function doSettle(id,depositAmount){const comp=parseInt(document.getElementById('settleComp')?.value)||0,note=document.getElementById('settleNote')?.value||'',refund=Math.max(0,depositAmount-comp);closeModal();try{await sb('PATCH','borrow_records',{filter:'id=eq.'+id,body:{deposit_status:'已退還',damage_note:note,final_refund:refund},prefer:'return=minimal'});showToast(`結算完成，退還 NT$${refund}`,'success');loadAll();}catch(e){showToast('結算失敗：'+e.message,'error');}}
 
-function showModal(title,body,actions){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=body;document.getElementById('modalActions').innerHTML=actions.map(a=>`<button class="btn ${a.cls}" onclick="${a.fn}">${a.label}</button>`).join('');document.getElementById('modalOverlay').classList.add('show');}
+// ── 視窗四種（2026-11-30）──────────────────────────────────
+// 確認 400px｜表單 520（欄位多或有表格 720）｜抽屜 420（手機從底部升起）｜頁內結果（showPageResult，不再蓋住畫面）
+// opts：{kind:'confirm'|'form'|'wide'|'drawer', back:{label,fn}}；沒給 kind 就看內容自己判斷
+// 按鈕規則：fn 只有 closeModal() 的那顆＝「關掉」，有別的動作可做就叫「取消」，只能看就叫「關閉」；more:true 的收進「⋯」
+const MODAL={kind:'',touched:new Map(),guard:null};
+function showModal(title,body,actions,opts){
+  opts=opts||{};
+  const ov=document.getElementById('modalOverlay'),box=ov.querySelector('.modal');
+  modalGuardOff();modalMoreClose();
+  MODAL.touched=new Map();
+  document.getElementById('modalTitle').textContent=title;
+  const cr=document.getElementById('modalCrumb');
+  cr.innerHTML='';
+  if(opts.back){cr.innerHTML=`<button type="button" class="modal-crumb" onclick="${opts.back.fn}"></button>`;cr.firstChild.textContent='‹ '+opts.back.label;cr.hidden=false;}else cr.hidden=true;
+  const mb=document.getElementById('modalBody');mb.innerHTML=body;mb.scrollTop=0;
+  const isClose=a=>String(a.fn||'').replace(/\s/g,'')==='closeModal()';
+  const list=(actions||[]).filter(Boolean);
+  const hasAct=list.some(a=>!isClose(a));
+  const main=[],more=[];
+  const drawer=opts.kind==='drawer'&&!mb.querySelector('input:not([type=hidden]),select,textarea');
+  // 抽屜是「看」的：右上角 ✕ 就是關閉，底部不再放一顆
+  list.forEach(a=>{if(isClose(a)){if(!drawer)main.unshift({label:hasAct?'取消':'關閉',cls:'btn-secondary',fn:'closeModal()'});}else(a.more?more:main).push(a);});
+  let html=main.map(a=>`<button type="button" class="btn ${a.cls||'btn-secondary'}" onclick="${a.fn}">${a.label}</button>`).join('');
+  if(more.length)html=`<div class="m-more"><button type="button" class="btn btn-secondary m-more-btn" aria-haspopup="menu" aria-expanded="false" onclick="modalMoreToggle(event)" title="更多動作" aria-label="更多動作">⋯</button><div class="m-more-menu" role="menu" hidden>${more.map(a=>`<button type="button" role="menuitem"${/danger/.test(a.cls||'')?' class="danger"':''} onclick="modalMoreClose();${a.fn}">${a.label}</button>`).join('')}</div></div>`+html;
+  document.getElementById('modalActions').innerHTML=html;
+  let kind=opts.kind;
+  if(!kind){
+    const fields=mb.querySelectorAll('input:not([type=hidden]),select,textarea').length;
+    const txt=(mb.textContent||'').replace(/\s+/g,'').length;
+    if(!fields&&hasAct&&txt<320&&!mb.querySelector('table,ul,ol'))kind='confirm';
+    else if(fields>=8||mb.querySelector('table'))kind='wide';
+    else kind='form';
+  }
+  MODAL.kind=kind;
+  box.className='modal m-'+kind;
+  ov.classList.toggle('ov-drawer',kind==='drawer');
+  ov.classList.add('show');
+}
+// ── 改過才問：只記「人動過」的欄位，程式自己填的值不算 ──
+function mFieldVal(el){const t=(el.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return el.checked?'1':'0';if(t==='file')return el.files&&el.files.length?'f':'';if(el.multiple)return[...el.options].filter(o=>o.selected).map(o=>o.value).join('\u0001');return el.value;}
+function mSkip(el){const t=(el.type||'').toLowerCase();return !el.matches||!el.matches('input,select,textarea')||el.disabled||el.readOnly||['hidden','button','submit','reset','search','range','color'].includes(t)||!!el.closest('[data-nodirty]');}
+function mFieldName(el){
+  let l=null;
+  if(el.id)try{l=document.querySelector('#modalBody label[for="'+CSS.escape(el.id)+'"]');}catch(_){}
+  if(!l){const g=el.closest('.form-group');if(g)l=g.querySelector('label');}
+  if(!l)l=el.closest('label');
+  let s=(l&&l.textContent)||el.getAttribute('aria-label')||el.placeholder||'';
+  s=s.replace(/[（(].*$/,'').replace(/[：:]\s*$/,'').replace(/\s+/g,'').trim();
+  return s.slice(0,12)||'欄位';
+}
+function mMark(el){el.classList.toggle('f-dirty',MODAL.touched.has(el)&&MODAL.touched.get(el)!==mFieldVal(el));}
+function modalDirtyFields(){
+  const ov=document.getElementById('modalOverlay');if(!ov||!ov.classList.contains('show'))return [];
+  const names=[];
+  MODAL.touched.forEach((v,el)=>{if(el.isConnected&&mFieldVal(el)!==v){const n=mFieldName(el);if(!names.includes(n))names.push(n);}});
+  return names;
+}
+(function(){
+  const mb=document.getElementById('modalBody');if(!mb)return;
+  mb.addEventListener('focusin',e=>{const el=e.target;if(mSkip(el)||MODAL.touched.has(el))return;MODAL.touched.set(el,mFieldVal(el));});
+  ['input','change'].forEach(ev=>mb.addEventListener(ev,e=>{
+    const el=e.target;if(!e.isTrusted||mSkip(el))return;
+    if(!MODAL.touched.has(el)){const t=(el.type||'').toLowerCase();MODAL.touched.set(el,(t==='checkbox'||t==='radio')?(el.checked?'0':'1'):(el.tagName==='SELECT'?'\u0000':el.defaultValue));}
+    mMark(el);
+  }));
+})();
+// Esc、點外面、✕、手機返回鍵都走這裡：沒改過就關；改過就在底部列原地問
+function requestCloseModal(){
+  const ov=document.getElementById('modalOverlay');if(!ov||!ov.classList.contains('show'))return;
+  if(MODAL.guard!=null){modalGuardKeep();return;}   // 已經在問了，再按一次＝繼續編輯
+  const names=modalDirtyFields();
+  if(!names.length){closeModal();return;}
+  const acts=document.getElementById('modalActions');
+  MODAL.guard=acts.innerHTML;
+  acts.classList.add('m-guard');
+  const shown=names.slice(0,3).join('、')+(names.length>3?` 等 ${names.length} 項`:'');
+  acts.innerHTML=`<div class="m-guard-t" role="alert"><b></b> 還沒存</div><button type="button" class="btn btn-secondary" onclick="closeModal()">放棄修改</button><button type="button" class="btn btn-primary" onclick="modalGuardKeep()">繼續編輯</button>`;
+  acts.querySelector('.m-guard-t b').textContent=shown;
+  acts.querySelector('.btn-primary').focus();
+}
+function modalGuardOff(){const a=document.getElementById('modalActions');if(a)a.classList.remove('m-guard');MODAL.guard=null;}
+function modalGuardKeep(){
+  const a=document.getElementById('modalActions');if(MODAL.guard!=null)a.innerHTML=MODAL.guard;modalGuardOff();
+  const f=[...MODAL.touched.keys()].find(el=>el.isConnected&&el.classList.contains('f-dirty'));if(f)try{f.focus();}catch(_){}
+}
+function modalMoreToggle(e){
+  e.stopPropagation();
+  const m=document.querySelector('#modalActions .m-more-menu'),b=document.querySelector('#modalActions .m-more-btn');if(!m)return;
+  const open=m.hidden;m.hidden=!open;if(b)b.setAttribute('aria-expanded',String(open));
+  if(open){setTimeout(()=>document.addEventListener('click',modalMoreClose,{once:true}),0);const f=m.querySelector('button');if(f)f.focus();}
+}
+function modalMoreClose(){const m=document.querySelector('#modalActions .m-more-menu');if(m&&!m.hidden){m.hidden=true;const b=document.querySelector('#modalActions .m-more-btn');if(b)b.setAttribute('aria-expanded','false');}}
+// ── 頁內結果：檢查結果放在這一頁最上面，邊看邊改；「重新檢查」沒問題了就自己消失 ──
+function showPageResult(title,html,opts){
+  opts=opts||{};
+  const panel=document.querySelector('.panel.active');
+  if(!panel){showModal(title,html,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);return;}
+  clearPageResult();
+  const s=document.createElement('section');s.className='pg-result';s.setAttribute('aria-label',title);
+  s.innerHTML=`<div class="pgr-h"><b></b><span class="pgr-a">${opts.actions||''}${opts.rerun?'<button type="button" class="btn btn-secondary btn-sm" data-rerun>重新檢查</button>':''}<button type="button" class="pgr-x" aria-label="關閉結果" title="關閉">✕</button></span></div><div class="pgr-b">${html}</div>`;
+  s.querySelector('.pgr-h b').textContent=title;
+  s.querySelector('.pgr-x').onclick=()=>s.remove();
+  if(opts.rerun)s.querySelector('[data-rerun]').onclick=()=>opts.rerun();
+  const head=panel.querySelector(':scope > .pg-head');
+  if(head)head.after(s);else panel.prepend(s);
+  try{s.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(_){}
+}
+function clearPageResult(){document.querySelectorAll('.pg-result').forEach(x=>x.remove());}
+// 檢查完沒問題：拿掉上一次的結果，跳一句提示
+function pageResultOk(msg){clearPageResult();showToast(msg,'success');}
 // ── 頁內確認視窗（2026-10-22）：取代瀏覽器的 confirm()；第一行是問題，其餘是說明；按鈕寫明動作 ──
 function uiConfirm(msg,okLabel,danger){
   return new Promise(res=>{
@@ -4994,7 +5142,12 @@ function uiConfirm(msg,okLabel,danger){
     setTimeout(()=>ov.querySelector(danger?'[data-v="0"]':'[data-v="1"]').focus(),0);
   });
 }
-function closeModal(event){if(!event||event.target===document.getElementById('modalOverlay'))document.getElementById('modalOverlay').classList.remove('show');}
+// closeModal()＝直接關（存好、按取消、放棄修改）；closeModal(event)＝點到外面，先看有沒有改過
+function closeModal(event){
+  const ov=document.getElementById('modalOverlay');
+  if(event){if(event.target===ov)requestCloseModal();return;}
+  ov.classList.remove('show','ov-drawer');modalGuardOff();modalMoreClose();MODAL.touched=new Map();
+}
 
 /* ── 手機「返回鍵」支援 ──────────────────────────────
    後台只有一頁，切分頁、開視窗都不會產生瀏覽紀錄，按返回鍵會直接離開後台。
@@ -5018,22 +5171,7 @@ function navPush(ov){
   try{history.pushState({lab:1,page:navCurPage(),idx:NAV.idx,ov:ov||''},'');}catch(_){}
 }
 // 視窗裡有「改過但還沒送出」的欄位嗎？（按返回時用來決定要不要先問一聲）
-function navModalDirty(){
-  const box=document.getElementById('modalOverlay');if(!box)return false;
-  return [...box.querySelectorAll('input,textarea,select')].some(el=>{
-    if(el.disabled||el.readOnly)return false;
-    const t=(el.type||'').toLowerCase();
-    if(['hidden','button','submit','reset','search','range','color'].includes(t))return false;
-    if(t==='checkbox'||t==='radio')return el.checked!==el.defaultChecked;
-    if(t==='file')return !!(el.files&&el.files.length);
-    if(el.tagName==='SELECT'){
-      if(el.multiple)return [...el.options].some(o=>o.selected!==o.defaultSelected);
-      let d=[...el.options].findIndex(o=>o.defaultSelected);if(d<0)d=0;
-      return el.selectedIndex!==d;
-    }
-    return el.value!==el.defaultValue;
-  });
-}
+function navModalDirty(){return modalDirtyFields().length>0;}  // 2026-11-30：跟 Esc／點外面共用同一個判斷（只算人動過的欄位）
 function initBackButton(){
   if(!('pushState' in history))return;
   try{history.scrollRestoration='manual';}catch(_){}
@@ -5057,9 +5195,9 @@ function initBackButton(){
         if(top){
           // 表單填到一半按返回：先問，按「取消」就把剛剛退掉的紀錄補回去，視窗維持原樣
           if(top[0]==='modalOverlay'&&navModalDirty()){
-            // 先把返回補回去、視窗維持原樣，再用頁內確認問要不要關
+            // 先把返回補回去、視窗維持原樣，再跟 Esc／點外面一樣在底部列原地問（2026-11-30）
             setTimeout(()=>{NAV.busy=false;navPush('modalOverlay');},0);
-            uiConfirm('視窗裡填的內容還沒送出\n關掉的話，剛剛填的會不見。','關閉不存',true).then(ok=>{if(ok)closeModal();});
+            requestCloseModal();
             return;
           }
           top[2]();changed=true;
@@ -5349,7 +5487,7 @@ function openCourseTypes(){
   showModal('課程類型',`<div class="hint" style="margin-bottom:8px">前台的篩選、預約和登記實驗都用這份清單。不用的取消「使用中」就好，舊資料不會受影響。</div>
     <div class="ct-list">${rows||'<div class="hint">還沒有任何類型</div>'}</div>
     <div class="ct-add"><input type="text" id="ctNew" maxlength="12" placeholder="新增類型，例如：專題"><button type="button" class="btn btn-primary btn-sm" onclick="ctAdd()">＋ 新增</button></div>`,
-    [{label:'完成',cls:'btn-primary',fn:'closeModal();tplTypeOptions(document.getElementById(\'tpl-ctype\')?.value||\'\');renderTemplateList()'}]);
+    [{label:'關閉',cls:'btn-secondary',fn:'closeModal();tplTypeOptions(document.getElementById(\'tpl-ctype\')?.value||\'\');renderTemplateList()'}]);
 }
 async function ctDo(fn,okMsg){try{await fn();await loadCourseTypes();openCourseTypes();if(okMsg)showToast(okMsg,'success');}catch(e){showToast('儲存失敗：'+e.message,'error');}}
 function ctAdd(){
@@ -5751,11 +5889,14 @@ function renderTemplateList(){
   const noCls=t=>!TPL_SUBJ.includes(t.subject),classN=allTemplates.filter(noCls).length;
   // 篩選籤：全部／對不到器材（健檢）
   const fb=document.getElementById('tplFilter');
-  if(fb)fb.innerHTML=`<button type="button" class="${tplFilterMode==='all'?'on':''}" onclick="tplFilterMode='all';tplGroupSel=null;renderTemplateList()">全部 ${allTemplates.length}</button>`+
-    (tplEqIndex?`<button type="button" class="warn ${tplFilterMode==='bad'?'on':''}" onclick="tplFilterMode='bad';tplGroupSel=null;renderTemplateList()">⚠ 對不到器材 ${badN}</button>`:'')+
-    (dateN?`<button type="button" class="warn ${tplFilterMode==='date'?'on':''}" onclick="tplFilterMode='date';tplGroupSel=null;renderTemplateList()">日期待確認 ${dateN}</button>`:'')+
-    (nameN?`<button type="button" class="warn ${tplFilterMode==='name'?'on':''}" onclick="tplFilterMode='name';tplGroupSel=null;renderTemplateList()">同名／名稱很像 ${nameN}</button>`:'')+
-    (classN?`<button type="button" class="warn ${tplFilterMode==='cls'?'on':''}" onclick="tplFilterMode='cls';tplGroupSel=null;renderTemplateList()">沒填科目 ${classN}</button>`:'');
+  // 2026-11-30：不放「全部」籤（都沒選＝全部）；再按一次選中的籤＝取消；前面加一句說明這些籤是什麼
+  if(tplFilterMode!=='all'&&!({bad:tplEqIndex?badN:0,date:dateN,name:nameN,cls:classN})[tplFilterMode])tplFilterMode='all';  // 問題都處理完了，籤消失，自動回到全部
+  const tgf=(m,cls,txt)=>`<button type="button" class="${cls} ${tplFilterMode===m?'on':''}" aria-pressed="${tplFilterMode===m}" onclick="tplFilterMode=tplFilterMode==='${m}'?'all':'${m}';tplGroupSel=null;renderTemplateList()">${txt}</button>`;
+  if(fb)fb.innerHTML=((tplEqIndex&&badN)||dateN||nameN||classN?'<span class="tgf-lab">需要看一下</span>':'')+
+    (tplEqIndex&&badN?tgf('bad','warn',`對不到器材 <b class="tgf-c">${badN}</b>`):'')+
+    (dateN?tgf('date','warn',`日期待確認 <b class="tgf-c">${dateN}</b>`):'')+
+    (nameN?tgf('name','warn',`同名／名稱很像 <b class="tgf-c">${nameN}</b>`):'')+
+    (classN?tgf('cls','warn',`沒填科目 <b class="tgf-c">${classN}</b>`):'');
   const cnt=document.getElementById('tplCount');if(cnt)cnt.textContent=allTemplates.length?`共 ${allTemplates.length} 個`:'';
   if(!allTemplates.length){list.innerHTML='<div class="empty"><p>尚未建立任何課綱實驗</p><p style="font-size:13px;color:var(--text2)">按右上角「＋ 新增」，或從「⋯ 更多」上傳老師的實驗紀錄表</p></div>';return;}
   let items=withMiss.filter(({t,miss})=>{
@@ -5988,13 +6129,13 @@ async function deleteTemplate(id){
   // 實驗紀錄是用編號連到「這一版」的；刪掉的話那些紀錄會變成沒有實驗（2026-10-19）
   let runN=0;try{const rr=await sb('GET','experiment_runs',{select:'id',filter:'template_id=eq.'+encodeURIComponent(t.id)});runN=Array.isArray(rr)?rr.length:0;}catch(_){}
   const fam=tplFamilyOf(t);
-  showModal('確認刪除',`<p>確定刪除「${escH(t.name||'（未命名）')}」${fam.length>1?`的「${escH(tplVerName(t))}」這一版`:''}嗎？</p>
+  showModal(`刪除「${t.name||'（未命名）'}」？`,`<p>確定刪除「${escH(t.name||'（未命名）')}」${fam.length>1?`的「${escH(tplVerName(t))}」這一版`:''}嗎？</p>
     ${fam.length>1?`<p style="font-size:13px;color:var(--text2);margin-top:6px">其他 ${fam.length-1} 個版本會留著。</p>`:''}
     ${runN?`<p style="font-size:13px;color:var(--danger);margin-top:6px">有 <b>${runN}</b> 筆學期實驗紀錄用的是這一版，刪除後那些紀錄會變成「未填實驗」。舊版本建議留著當歷史。</p>`:''}
     ${used?`<p style="font-size:13px;color:var(--text2);margin-top:6px">目前載入的借用紀錄裡，有 <b>${used}</b> 筆用過這個課綱實驗（刪除不會影響那些紀錄，只是以後不能再套用）。</p>`:''}
     <p style="font-size:13px;color:var(--text2);margin-top:6px">建議先用「⋯ 更多 → 匯出全部」留一份備份。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認刪除',cls:'btn-danger',fn:`doDeleteTemplate(${ja(t.id)})`}
+    {label:fam.length>1?'刪除這一版':'刪除課綱實驗',cls:'btn-danger',fn:`doDeleteTemplate(${ja(t.id)})`}
   ]);
 }
 async function doDeleteTemplate(id){
@@ -7412,7 +7553,7 @@ function chemSimilarGroups(){
 let chemSimGroups=[];
 function checkChemSimilar(){
   chemSimGroups=chemSimilarGroups();
-  if(!chemSimGroups.length){showModal('相似名稱','<div class="empty"><p>沒有找到寫法相似的藥品</p></div>',[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);return;}
+  if(!chemSimGroups.length){pageResultOk('檢查完成：沒有寫法相似的藥品');return;}
   const body=chemSimGroups.map((g,gi)=>`
     <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px">
       <div style="font-size:12px;color:var(--text2);margin-bottom:6px">第 ${gi+1} 組・${escH(g.reasons.join('、')||'名稱相似')}</div>
@@ -7434,10 +7575,8 @@ function checkChemSimilar(){
         <button type="button" class="btn btn-secondary btn-sm" onclick="dismissSimilarGroup(${gi})">全部都不是同一種</button>
         <button type="button" class="btn btn-primary btn-sm" onclick="mergeSimilarGroup(${gi})">把勾「併入」的合併到「保留」那筆</button></div>
     </div>`).join('');
-  showModal(`找到 ${chemSimGroups.length} 組寫法相似的藥品`,`<div class="hint" style="margin-bottom:10px">一組裡不一定全部都是同一種。<b>只有部分相同</b>：選一筆「保留」，把相同的勾「併入」，再按合併；不相同的按「移出這組」，之後就不會再跟它們配在一起。<b>合併</b>會把併入那幾筆的藥品櫃位置和瓶數搬到保留那筆，再刪掉它們。</div>${body}`,[
-    {label:'匯出成 Excel',cls:'btn-secondary',fn:'exportChemSimilar()'},
-    {label:'關閉',cls:'btn-secondary',fn:'closeModal()'}
-  ]);
+  showPageResult(`找到 ${chemSimGroups.length} 組寫法相似的藥品`,`<div class="hint" style="margin-bottom:10px">一組裡不一定全部都是同一種。<b>只有部分相同</b>：選一筆「保留」，把相同的勾「併入」，再按合併；不相同的按「移出這組」，之後就不會再跟它們配在一起。<b>合併</b>會把併入那幾筆的藥品櫃位置和瓶數搬到保留那筆，再刪掉它們。</div>${body}`,
+    {actions:'<button type="button" class="btn btn-secondary btn-sm" onclick="exportChemSimilar()">匯出成 Excel</button>',rerun:checkChemSimilarFiltered});
 }
 // 「不是同一種」記在這台電腦，下次不再列出
 function simGroupKey(g){return g.items.map(c=>String(c.id)).sort().join(',');}
@@ -7912,7 +8051,7 @@ function deleteCatRow(i){
   showModal(`刪除「${c.name}」`,`<p style="font-size:14px">這一類目前有 <b>${n}</b> 種藥品，要改到哪一類？</p>
     <div class="form-group" style="margin-top:8px"><select id="catMoveTo">${others.map(x=>`<option value="${escH(x.name)}">${escH(x.name)}</option>`).join('')}</select></div>
     <p class="hint" style="font-size:13px">按「儲存大類」之後才會真的改。</p>`,
-    [{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'確定',cls:'btn-danger',fn:'confirmCatDelete()'}]);
+    [{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:`刪除「${escH(c.name)}」`,cls:'btn-danger',fn:'confirmCatDelete()'}]);
 }
 function confirmCatDelete(){const c=catDraft[window._catDelIdx];if(!c)return;c._del=true;c._moveTo=document.getElementById('catMoveTo')?.value||'';closeModal();renderCatManager();}
 async function saveCats(){
@@ -8183,9 +8322,10 @@ async function saveChem() {
 
 function deleteChem(id) {
   const n=chemLocsOf(id).length;
-  showModal('確認刪除', `<p>確定刪除這筆藥品資料嗎？</p>${n?`<p style="font-size:13px;color:var(--danger);margin-top:6px">它在藥品櫃有 ${n} 個位置，會一起刪掉。</p>`:''}`, [
+  const nm=delName(allAdminChems,id,['name_zh'],'這筆藥品');
+  showModal(`刪除「${nm}」？`, `<p>刪掉後不能復原。${n?`它在藥品櫃的 ${n} 個位置會一起刪掉。`:''}</p>`, [
     { label: '取消', cls: 'btn-secondary', fn: 'closeModal()' },
-    { label: '確認刪除', cls: 'btn-danger', fn: `doDeleteChem(${ja(id)})` }
+    { label: '刪除藥品', cls: 'btn-danger', fn: `doDeleteChem(${ja(id)})` }
   ]);
 }
 async function doDeleteChem(id) {
@@ -8216,9 +8356,7 @@ async function doDeleteChem(id) {
   const dupGroups = Object.values(keyMap).filter(g => g.length > 1);
 
   if (!dupGroups.length) {
-    showModal('檢查重複', '<div class="empty"><p>目前沒有重複的藥品</p></div>', [
-      { label: '關閉', cls: 'btn-secondary', fn: 'closeModal()' }
-    ]);
+    pageResultOk('檢查完成：沒有重複的藥品');
     return;
   }
 
@@ -8534,9 +8672,7 @@ function clearEquipForm(){
 function checkEquipLocationMismatch(){
   const flagged=allAdminEquipment.map(e=>({e,bad:equipLocationMismatches(e)})).filter(x=>x.bad.length);
   if(!flagged.length){
-    showModal('檢查位置代碼開頭',`<div class="empty"><p>沒有發現位置代碼開頭跟房間對不上的器材</p></div>`,[
-      {label:'關閉',cls:'btn-secondary',fn:'closeModal()'}
-    ]);
+    pageResultOk('檢查完成：位置代碼開頭都跟房間對得上');
     return;
   }
   const rows=flagged.map(({e,bad})=>`
@@ -8544,9 +8680,9 @@ function checkEquipLocationMismatch(){
       <strong>${escH(e.name)}</strong> <span style="color:var(--text2);font-size:12px">${escH(rn(e.room))}（應該是「${ROOM_EXPECTED_PREFIX[e.room]}」開頭）</span>
       <div style="color:var(--danger);margin-top:2px">目前位置代碼：${escH(e.location)}　→　可疑：${escH(bad.join('、'))}</div>
     </div>`).join('');
-  showModal(`發現 ${flagged.length} 筆位置代碼開頭可能不對`,
+  showPageResult(`${flagged.length} 筆器材的位置代碼開頭跟房間對不上`,
     `<div style="font-size:13px;color:var(--text2);margin-bottom:10px">對照表：T=教具室、PC=理化、C=化學、B=生物、P=物理、G=地科（物理室自己的 PC 開頭櫃子已經自動排除，不會誤判）。</div>${rows}`,
-    [{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]
+    {rerun:checkEquipLocationMismatch}
   );
 }
 // ── 模板健檢：找出模板裡對不到器材庫存名稱的項目（老師套用時會變成「查無相符品名」）──
@@ -8560,14 +8696,14 @@ async function checkTemplateHealth(){
     const bad=(Array.isArray(tpls)?tpls:[]).map(t=>({t,miss:(Array.isArray(t.equipment_items)?t.equipment_items:[]).filter(it=>!matches(it))})).filter(x=>x.miss.length);
     const total=(Array.isArray(tpls)?tpls:[]).length;
     if(!bad.length){
-      showModal('課綱實驗健檢',`<div class="empty"><p>全部 ${total} 個課綱實驗的器材都對得到庫存品名</p></div>`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
+      pageResultOk(`檢查完成：${total} 個課綱實驗的器材都對得到`);
       return;
     }
     const rows=bad.map(({t,miss})=>`<div style="padding:8px 10px;border-radius:6px;background:#fff7ed;margin-bottom:6px;font-size:13px">
       <strong>${escH(t.name||'（未命名）')}</strong>${t.grade?` <span style="color:var(--text2);font-size:12px">${escH(t.grade)}</span>`:''}
       <div style="color:#b45309;margin-top:3px">對不到：${miss.map(it=>escH(it.name)+(it.spec?'（'+escH(it.spec)+'）':'')).join('、')}</div>
     </div>`).join('');
-    showModal(`${bad.length}／${total} 個課綱實驗有對不到的器材`,`<div style="font-size:13px;color:var(--text2);margin-bottom:10px">這些品名在器材庫存找不到，老師套用模板時會被列成「查無相符品名」，容易誤以為系統沒有這個東西。處理方式二選一：①到器材管理把庫存品名改成一致、或在「別名」加上模板用的名稱；②修改模板裡的品名。真的沒有的器材則考慮採購或補登。</div>${rows}`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
+    showPageResult(`${bad.length}／${total} 個課綱實驗有對不到的器材`,`<div style="font-size:13px;color:var(--text2);margin-bottom:10px">這些品名在器材庫存找不到，老師套用模板時會被列成「查無相符品名」，容易誤以為系統沒有這個東西。處理方式二選一：①到器材管理把庫存品名改成一致、或在「別名」加上模板用的名稱；②修改模板裡的品名。真的沒有的器材則考慮採購或補登。</div>${rows}`,{rerun:checkTemplateHealth});
   }catch(e){showToast('健檢失敗：'+e.message,'error');}
 }
 function toggleInlineEditEquip(id){
@@ -8718,12 +8854,12 @@ function deleteEquip(id){
   if(refs.length){
     showModal('這項器材還在借用中',`<p style="font-size:14px;line-height:1.7">「${escH(e.name)}」還有 <strong>${refs.length}</strong> 筆申請中或借出中的單，現在刪除，那些單會找不到這項器材。</p>
       <p style="font-size:13px;line-height:1.7;margin-top:8px">建議等歸還後再刪；不想讓人再借的話，可以先到「編輯」取消勾選「開放借用」。</p>`,
-      [{label:'知道了',cls:'btn-primary',fn:'closeModal()'}]);
+      [{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
     return;
   }
-  showModal('確認刪除',`<p>確定刪除這筆器材資料嗎？此操作無法復原。</p>`,[
+  showModal(`刪除「${e?e.name:'這項器材'}」？`,`<p>${e?escH(rn(e.room)):''}${e&&e.location?'・'+escH(e.location):''}${e?'，':''}刪掉後不能復原。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認刪除',cls:'btn-danger',fn:`doDeleteEquip(${ja(id)})`}
+    {label:'刪除器材',cls:'btn-danger',fn:`doDeleteEquip(${ja(id)})`}
   ]);
 }
 // ── 器材轉成藥品：例如其他教室冰箱裡的試劑被登記成器材 ──
@@ -9140,9 +9276,9 @@ function setPurposeField(i,f,v){if(!purposeRows[i])return;purposeRows[i][f]=f===
 function movePurpose(i,d){const j=i+d;if(j<0||j>=purposeRows.length)return;[purposeRows[i],purposeRows[j]]=[purposeRows[j],purposeRows[i]];renderPurposeRows();}
 function deletePurposeRow(i){
   const r=purposeRows[i];if(!r)return;
-  showModal('刪除借用目的',`<p>確定刪除「${escH(r.name)}」？</p><p style="margin-top:8px;font-size:13px;color:var(--text2)">已送出的申請不受影響。只是暫時不用的話，建議取消「啟用」就好，之後還能再打開。</p>`,[
+  showModal(`刪除借用目的「${r.name}」？`,`<p>按頁面下方「儲存」後才會真的刪掉；已送出的申請不受影響。</p><p style="margin-top:8px;font-size:13px;color:var(--text2)">只是暫時不用的話，取消「啟用」就好，之後還能再打開。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'刪除（按儲存後生效）',cls:'btn-danger',fn:`confirmDeletePurpose(${i})`}
+    {label:`刪除「${escH(r.name)}」`,cls:'btn-danger',fn:`confirmDeletePurpose(${i})`}
   ]);
 }
 function confirmDeletePurpose(i){const r=purposeRows[i];if(r&&r.id)purposeDeleted.push(r.id);purposeRows.splice(i,1);closeModal();renderPurposeRows();}
@@ -9261,7 +9397,7 @@ async function createStkLink(){
   document.getElementById('sl-name').value='';
   loadStkLinks();
 }
-function copyStkUrl(){const u=window._lastStkUrl;if(!u)return;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>showToast('已複製','success')).catch(()=>{prompt('請長按複製：',u);});}
+function copyStkUrl(){const u=window._lastStkUrl;if(!u)return;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>showToast('已複製','success')).catch(()=>{showModal('複製連結',`<p style="margin-bottom:8px">瀏覽器不讓網頁直接複製，請長按下面的網址選「拷貝」。</p><input type="text" readonly value="${escH(u)}" onfocus="this.select()" style="width:100%">`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);});}
 function shareStkUrl(){const u=window._lastStkUrl;if(u&&navigator.share)navigator.share({title:'器材盤點連結',url:u}).catch(()=>{});}
 async function revokeStkLink(id){
   if(!await uiConfirm('作廢這個連結？對方之後就不能再用了（已經存好的盤點結果不會被刪掉）。','作廢連結',true))return;
@@ -9623,7 +9759,7 @@ function showEquipDiffModal(added,removed,changed){
   `;
   showModal('與現有器材的差異',body,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認執行',cls:'btn-primary',fn:'doApplyEquipDiff()'}
+    {label:'套用這些變更',cls:'btn-primary',fn:'doApplyEquipDiff()'}
   ]);
 }
 async function doApplyEquipDiff(){
@@ -9671,7 +9807,7 @@ function openWriteoffModal(id){
     <div class="form-group"><label>備註（選填）</label><textarea id="wo-note" rows="2" placeholder="例如：110年度報廢單編號、細節說明…"></textarea></div>
   `,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認報廢',cls:'btn-danger',fn:`doWriteoff(${ja(id)})`}
+    {label:'報廢',cls:'btn-danger',fn:`doWriteoff(${ja(id)})`}
   ]);
 }
 async function doWriteoff(id){
@@ -9831,9 +9967,9 @@ async function openCalibLocEditor(hotspotId){
   const ja=v=>escH(JSON.stringify(String(v??'')));
   showModal(`${h.code}（${rn(room)}）`,
     `<div style="margin-bottom:10px">${rows}</div>
-     <button class="btn btn-primary btn-sm" onclick="openQuickAddToLocation(${ja(room)},${ja(h.code)},${ja(h.id)})">新增器材到這裡</button>`,
-    [{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]
-  );
+`,
+    [{label:'關閉',cls:'btn-secondary',fn:'closeModal()'},{label:'＋ 新增器材到這裡',cls:'btn-primary',fn:`openQuickAddToLocation(${ja(room)},${ja(h.code)},${ja(h.id)})`}],
+    {kind:'drawer'});
 }
 function jumpEditEquipFromCalib(id){
   showTab('equipment');
@@ -9957,9 +10093,10 @@ async function updateCalibHotspot(id,field,value){
   }catch(e){showToast('更新失敗：'+e.message,'error');}
 }
 function deleteCalibHotspot(id){
-  showModal('確認刪除',`<p>確定刪除這個熱區嗎？</p>`,[
+  const nm=delName(typeof allCalibHotspots!=='undefined'?allCalibHotspots:[],id,['code','label'],'');
+  showModal(nm?`刪除熱區「${nm}」？`:'刪除這個熱區？',`<p>平面圖上這一格會拿掉，裡面的器材不受影響。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認刪除',cls:'btn-danger',fn:`doDeleteCalibHotspot(${id})`}
+    {label:'刪除熱區',cls:'btn-danger',fn:`doDeleteCalibHotspot(${id})`}
   ]);
 }
 async function doDeleteCalibHotspot(id){
@@ -10098,9 +10235,7 @@ async function checkCalibDuplicates(){
     });
     const dupGroups=Object.values(groups).filter(g=>g.length>1);
     if(!dupGroups.length){
-      showModal('檢查重複代碼','<div class="empty"><p>目前沒有重複的熱區代碼</p></div>',[
-        {label:'關閉',cls:'btn-secondary',fn:'closeModal()'}
-      ]);
+      pageResultOk('檢查完成：沒有重複的熱區代碼');
       return;
     }
     const roomLabel=r=>({'Biology':'生物','Chemistry':'化學','Geoscience':'地科','Physics Chemistry':'理化','Physics':'物理','TeachingMaterialRoom':'教具室'}[r]||r);
@@ -10145,9 +10280,7 @@ async function checkCalibOversized(){
     const all=Array.isArray(rows)?rows:[];
     const bad=all.filter(h=>parseFloat(h.width_pct)>CALIB_OVERSIZE_LIMIT||parseFloat(h.height_pct)>CALIB_OVERSIZE_LIMIT);
     if(!bad.length){
-      showModal('檢查異常尺寸',`<div class="empty"><p>沒有發現寬或高超過 ${CALIB_OVERSIZE_LIMIT}% 的異常熱區</p></div>`,[
-        {label:'關閉',cls:'btn-secondary',fn:'closeModal()'}
-      ]);
+      pageResultOk(`檢查完成：沒有寬或高超過 ${CALIB_OVERSIZE_LIMIT}% 的熱區`);
       return;
     }
     const roomLabel=r=>({'Biology':'生物','Chemistry':'化學','Geoscience':'地科','Physics Chemistry':'理化','Physics':'物理','TeachingMaterialRoom':'教具室'}[r]||r);
@@ -10180,9 +10313,9 @@ async function doDeleteCalibOversized(){
 }
 function clearRoomHotspots(){
   const roomLabel={'bio':'生物','chem':'化學','geo':'地科','pc':'理化','phy':'物理','tmt':'教具室'}[calibRoom]||calibRoom;
-  showModal('確認清空',`<p>確定要刪除「${roomLabel}」這個房間目前<strong>全部 ${allCalibHotspots.length} 筆</strong>熱區資料嗎？</p><p style="margin-top:8px;font-size:13px;color:var(--danger)">此操作無法復原，其他房間不受影響。清空後可以重新一個一個乾淨地拖拉畫框。</p>`,[
+  showModal(`清空「${roomLabel}」全部 ${allCalibHotspots.length} 個熱區？`,`<p>確定要刪除「${roomLabel}」這個房間目前<strong>全部 ${allCalibHotspots.length} 筆</strong>熱區資料嗎？</p><p style="margin-top:8px;font-size:13px;color:var(--danger)">此操作無法復原，其他房間不受影響。清空後可以重新一個一個乾淨地拖拉畫框。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認清空',cls:'btn-danger',fn:'doClearRoomHotspots()'}
+    {label:`清空 ${allCalibHotspots.length} 個熱區`,cls:'btn-danger',fn:'doClearRoomHotspots()'}
   ]);
 }
 async function doClearRoomHotspots(){
@@ -10288,9 +10421,9 @@ async function toggleHighlightPublic(id,checked){
   }catch(e){showToast('更新失敗：'+e.message,'error');}
 }
 function deleteHighlight(id){
-  showModal('確認刪除',`<p>確定刪除這筆精彩時刻嗎？</p>`,[
+  showModal('刪除這則精彩時刻？',`<p>刪掉後不能復原。</p>`,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'確認刪除',cls:'btn-danger',fn:`doDeleteHighlight(${ja(id)})`}
+    {label:'刪除精彩時刻',cls:'btn-danger',fn:`doDeleteHighlight(${ja(id)})`}
   ]);
 }
 async function doDeleteHighlight(id){
@@ -10795,7 +10928,7 @@ function srBarHtml(nowIdx,weeks){
       <div class="sr-seg">${[1,2].map(n=>`<button type="button" class="${srTerm===n?'on':''}" onclick="srTerm=${n};srRender()">${n===1?'上學期':'下學期'}</button>`).join('')}</div>
       <div class="sr-seg" title="卡片：同一週、同年段、同科目合成一張；清單：一節一列；年級表／週次表：整學期一張，印成 A3 紙本保存">${[['card','卡片'],['list','清單'],['grade','年級表'],['wk','週次表']].map(([k,l])=>`<button type="button" class="${srView===k?'on':''}" onclick="srView='${k}';srSelClear();srRender()">${l}</button>`).join('')}</div>
       <select onchange="srSubj=this.value;srRender()" aria-label="科目">${['全部',...SR_SUBJ].map(s=>`<option value="${s}"${s===srSubj?' selected':''}>${s==='全部'?'全部科目':s}</option>`).join('')}</select>
-      ${srIsPlan()?'':`<div class="sr-seg">${[['all','全部'],['empty','沒填實驗'],['run','已填']].map(([k,l])=>`<button type="button" class="${srMode===k?'on':''}" onclick="srMode='${k}';srRender()">${l}</button>`).join('')}</div>`}
+      ${srIsPlan()?'':`<div class="sr-seg sr-tabs">${[['all','全部'],['empty','沒填實驗'],['run','已填']].map(([k,l])=>`<button type="button" class="${srMode===k?'on':''}" onclick="srMode='${k}';srRender()">${l}</button>`).join('')}</div>`}
       ${srIsPlan()?'':srWselHtml(weeks,nowIdx)}
       ${nowIdx>=0&&!srIsPlan()?`<button type="button" class="sr-jump" onclick="srJumpWeek(${weeks[nowIdx].week},1)">跳到本週</button>`:''}
       <button type="button" class="btn btn-primary btn-sm sr-add" onclick="srEdit()">＋ 新增實驗紀錄</button>
@@ -10809,7 +10942,7 @@ function srRender(){
   let total=0,empty=0;srGroupArr=[];
   if(srIsPlan())return srPlanRender(box,cal);
   const body=weeks.map((w,i)=>{
-    const head=`<h4>W${w.week}<span>${srMD(w.date)} 起</span>${i===nowIdx?'<em>本週</em>':''}</h4>`;
+    const head=`<h4>${wkText(w.week,w.date)}<span></span>${i===nowIdx?'<em>本週</em>':''}</h4>`;
     if(srView==='card'){
       const gs=srWeekGroups(w);gs.forEach(g=>{total+=g.runs.length;empty+=g.todo.length;});
       const shown=gs.filter(g=>srMode==='all'||(srMode==='empty'?g.todo.length:g.runs.length));
@@ -11081,7 +11214,7 @@ function srGroupHtml(g){
 function srGOpen(gi){
   const g=srGroupArr[gi];if(!g)return;
   const rows=[...new Set(g.items.map(it=>it.row))];
-  showModal(srGName(g),`<div class="srg-detail">${rows.map(srRowHtml).join('')}</div>`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
+  showModal(srGName(g),`<div class="srg-detail">${rows.map(srRowHtml).join('')}</div>`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}],{kind:'drawer'});
 }
 // 一起填／換實驗：沒填的節次新增紀錄；已填的可以一起改成這個實驗
 function srGFill(gi){
@@ -11984,7 +12117,7 @@ async function srSave(){
       <p>要改 <b>${moves.length}</b> 節：</p><ul>${show}</ul>
       ${cfs.length?`<p class="vmv-cf" style="margin-top:8px"><b>${cfs.length} 節撞到別人已核准或固定課：</b></p><ul class="vmv-cf">${cfs.slice(0,6).map(x=>`<li>${escH(x)}</li>`).join('')}${cfs.length>6?`<li>…還有 ${cfs.length-6} 節</li>`:''}</ul><p class="hint">仍要改的話，那一格會有兩筆預約，記得去週曆處理。</p>`:''}
       ${hol.length?`<p class="hint" style="margin-top:6px;color:#8a5a00">${hol.map(escH).join('、')}</p>`:''}
-    </div>`,[{label:'返回修改',cls:'btn-secondary',fn:`vmvOpen(${st.i},window._vmvBack)`},{label:cfs.length?'仍要改':'確定改',cls:cfs.length?'btn-warn':'btn-primary',fn:'vmvApply()'}]);
+    </div>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:cfs.length?'仍要改':'確定改',cls:cfs.length?'btn-warn':'btn-primary',fn:'vmvApply()'}],{back:{label:'換教室／時間',fn:`vmvOpen(${st.i},window._vmvBack)`}});
     window._vmvBack=st.back;
   };
   window.vmvApply=async function(){
@@ -12057,7 +12190,10 @@ async function srSave(){
       if(b&&acts){
         const box=document.createElement('span');
         box.innerHTML=vmvBtn([{bid:b.id,date,period,venue}],'換教室／時間','btn btn-secondary');
-        const btn=box.firstElementChild;if(btn)acts.insertBefore(btn,acts.children[1]||null);
+        const btn=box.firstElementChild,menu=acts.querySelector('.m-more-menu');
+        // 2026-11-30：詳情改抽屜後，次要動作收進「⋯」最上面
+        if(btn&&menu){btn.className='vmv-btn';btn.setAttribute('role','menuitem');btn.removeAttribute('title');btn.setAttribute('onclick','modalMoreClose();'+btn.getAttribute('onclick'));menu.insertBefore(btn,menu.firstChild);}
+        else if(btn)acts.insertBefore(btn,acts.children[1]||null);
       }
       return r;
     };
@@ -12211,8 +12347,8 @@ async function srSave(){
     const ja=v=>escH(JSON.stringify(String(v??'')));
     showModal(`${h.code}（${rn(room)}）・${items.length} 項`,
       `<div class="qe-list" style="margin-bottom:10px">${rows}</div>
-       <button class="btn btn-primary btn-sm" onclick="openQuickAddToLocation(${ja(room)},${ja(h.code)},${ja(h.id)})">＋ 新增器材到這裡</button>`,
-      [{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
+`,
+      [{label:'關閉',cls:'btn-secondary',fn:'closeModal()'},{label:'＋ 新增器材到這裡',cls:'btn-primary',fn:`openQuickAddToLocation(${ja(room)},${ja(h.code)},${ja(h.id)})`}],{kind:'drawer'});
   };
   // 編輯一項
   window.qeOpen=function(i){
@@ -12236,9 +12372,9 @@ async function srSave(){
       <label class="full" style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="qe-avail" style="width:auto"${e.is_available!==false?' checked':''}> 開放借用</label>
       <div class="full" style="font-size:13px"><a href="#" onclick="event.preventDefault();closeModal();jumpEditEquipFromCalib(${escH(JSON.stringify(String(e.id)))})">別名、財產編號、套組內容… 到「完整編輯」</a></div>
     </div>`,[
-      {label:'回櫃位',cls:'btn-secondary',fn:`openCalibLocEditor(${escH(JSON.stringify(String(ctx.hotspotId)))})`},
+      {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
       ...(last?[]:[{label:'存好，下一項',cls:'btn-secondary',fn:'qeSave(1)'}]),
-      {label:'儲存',cls:'btn-primary',fn:'qeSave(0)'}]);
+      {label:'儲存',cls:'btn-primary',fn:'qeSave(0)'}],{back:{label:'櫃位',fn:`openCalibLocEditor(${escH(JSON.stringify(String(ctx.hotspotId)))})`}});
     qePos();
   };
   window.qeStep=function(d){const el=document.getElementById('qe-shelf');if(!el)return;el.value=Math.max(0,Math.min(100000,(parseInt(el.value)||0)+d));};
@@ -12450,8 +12586,8 @@ div:has(>.la)+.qe-pos{display:none}
       showModal('併進現有的器材？',`<p style="font-size:14px;line-height:1.7">這個房間已經有「<b>${escH(name)}</b>」，總數 ${escH(String(dup.total??0))}。</p>
         <p style="font-size:14px;line-height:1.7;margin-top:6px">併進去以後：總數 <b>${window._laMerge.body.total}</b>，櫃位 <code style="font-family:'DM Mono',monospace">${escH(window._laMerge.body.location)}</code></p>
         ${same?`<p class="hint" style="color:#9a3412;margin-top:6px">原本就有寫 ${escH(loc)}，併進去會變成同一處寫兩次，建議改用「改」調整那一處的數量。</p>`:''}`,
-        [{label:'返回',cls:'btn-secondary',fn:`openQuickAddToLocation(${escH(JSON.stringify(String(quickAddCtx.room)))},${escH(JSON.stringify(String(quickAddCtx.code)))},${escH(JSON.stringify(String(quickAddCtx.hotspotId??'')))})`},
-         {label:'併進去',cls:'btn-primary',fn:'laMergeDo()'}]);
+        [{label:'取消',cls:'btn-secondary',fn:'closeModal()'},
+         {label:'併進去',cls:'btn-primary',fn:'laMergeDo()'}],{back:{label:'新增器材',fn:`openQuickAddToLocation(${escH(JSON.stringify(String(quickAddCtx.room)))},${escH(JSON.stringify(String(quickAddCtx.code)))},${escH(JSON.stringify(String(quickAddCtx.hotspotId??'')))})`}});
     };
   }
   window.laMergeDo=async function(){
@@ -12955,7 +13091,7 @@ div:has(>.la)+.qe-pos{display:none}
 .ws-bar .ws-d{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
 .ws-wk{display:flex;align-items:center;gap:4px}
 .ws-wk button{border:1.5px solid var(--border);background:var(--surface);border-radius:8px;width:30px;height:32px;cursor:pointer;font-size:16px;line-height:1}
-.ws-wk select{height:34px;max-width:200px}
+.ws-wk select{height:34px;max-width:290px}
 .ws-prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);white-space:nowrap}
 .ws-pb{width:110px;height:8px;border-radius:4px;background:var(--border);overflow:hidden;display:inline-block}
 .ws-pb i{display:block;height:100%;background:var(--accent)}
@@ -13149,14 +13285,14 @@ div:has(>.la)+.qe-pos{display:none}
   // ── 畫面 ──
   function barHtml(weeks,nowIdx,wi,cnt){
     const w=weeks[wi],[a,e]=wkRange(w);
-    const seg=(list,curv,fn)=>`<div class="sr-seg">${list.map(([k,l])=>`<button type="button" class="${curv===k?'on':''}" onclick="${fn(k)}">${l}</button>`).join('')}</div>`;
+    const seg=(list,curv,fn,cls)=>`<div class="sr-seg${cls?' '+cls:''}" role="group">${list.map(([k,l])=>`<button type="button" class="${curv===k?'on':''}" onclick="${fn(k)}">${l}</button>`).join('')}</div>`;
     const term=seg([[1,'上學期'],[2,'下學期']],srTerm,k=>`srTerm=${k};srRender()`);
     const view=seg([['ws','工作台'],['card','卡片'],['list','清單'],['grade','年級表'],['wk','週次表']],srView,k=>`srView='${k}';srSelClear();srRender()`);
     const subj=`<select onchange="srSubj=this.value;srRender()" aria-label="科目">${['全部',...SR_SUBJ].map(s=>`<option value="${s}"${s===srSubj?' selected':''}>${s==='全部'?'全部科目':s}</option>`).join('')}</select>`;
-    const wsel=`<div class="ws-wk"><button type="button" data-act="wk" data-d="-1" aria-label="上一週"${wi<=0?' disabled':''}>‹</button><select id="wsWk" aria-label="週次">${weeks.map((x,i)=>{const c=cnt[i];return `<option value="${x.week}"${i===wi?' selected':''}>W${x.week}　${srMD(x.date)}${i===nowIdx?'・本週':''}${c&&c.todo?`・還沒填 ${c.todo}`:''}</option>`;}).join('')}</select><button type="button" data-act="wk" data-d="1" aria-label="下一週"${wi>=weeks.length-1?' disabled':''}>›</button></div>`;
+    const wsel=`<div class="ws-wk"><button type="button" data-act="wk" data-d="-1" aria-label="上一週"${wi<=0?' disabled':''}>‹</button><select id="wsWk" aria-label="週次">${weeks.map((x,i)=>{const c=cnt[i];return `<option value="${x.week}"${i===wi?' selected':''}>${wkText(x.week,x.date)}${i===nowIdx?'・本週':''}${c&&c.todo?`・還沒填 ${c.todo}`:''}</option>`;}).join('')}</select><button type="button" data-act="wk" data-d="1" aria-label="下一週"${wi>=weeks.length-1?' disabled':''}>›</button></div>`;
     const back=nowIdx>=0&&wi!==nowIdx?`<button type="button" class="sr-jump" data-act="wk" data-d="0">回本週</button>`:'';
     const n=cnt[wi]||{tot:0,todo:0},done=n.tot-n.todo,pc=n.tot?Math.round(done/n.tot*100):0;
-    const flt=seg([['todo',`還沒填 ${n.todo}`],['all','全部'],['done','已填']],wsFilter,k=>`wsFlt('${k}')`);
+    const flt=seg([['todo',`還沒填 ${n.todo}`],['all','全部'],['done','已填']],wsFilter,k=>`wsFlt('${k}')`,'sr-tabs');
     const prog=`<div class="ws-prog"><span class="ws-pb"><i style="width:${pc}%"></i></span>已填 ${done}／${n.tot} 節</div>`;
     const msel=(opts,curv,fn,lab)=>`<select aria-label="${lab}" onchange="${fn}">${opts.map(([k,l])=>`<option value="${k}"${String(k)===String(curv)?' selected':''}>${l}</option>`).join('')}</select>`;
     const mob=`<div class="srm">
@@ -13629,5 +13765,88 @@ div:has(>.la)+.qe-pos{display:none}
 </script>
 <!-- ═══ sla-1119 結束 ═══ -->
 
+<style id="dlg-1130">
+/* ── 視窗四種（2026-11-30）：寬度只看用途，不看內容多少 ── */
+#modalOverlay .modal.m-confirm{max-width:400px}
+#modalOverlay .modal.m-form{max-width:520px}
+#modalOverlay .modal.m-wide{max-width:720px}
+#modalOverlay .modal.m-drawer{max-width:420px}
+#modalOverlay .modal.m-confirm .modal-title{font-size:16px;line-height:1.5;margin-bottom:6px}
+#modalOverlay .modal.m-confirm #modalBody{font-size:14px;line-height:1.6;color:var(--text)}
+#modalOverlay .modal.m-confirm .modal-actions{border-top:0;padding-top:8px}
+/* 按鈕一種高度：視窗、頁內確認都是 36 */
+#modalActions .btn,.uic-a .btn{min-height:36px;padding:0 16px;font-size:14px;justify-content:center}
+.uic-box{max-width:400px;padding:22px 22px 18px}
+.uic-a{margin-top:16px}
+/* 子步驟：上面一行「‹ 上一層」，取消不會整個關掉 */
+.modal-crumb-wrap{padding:0 52px 0 22px;margin:-8px 0 4px}
+.modal-crumb{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--accent);padding:4px 0;cursor:pointer}
+.modal-crumb:hover{text-decoration:underline}
+/* 抽屜：電腦版靠右整條、手機從底部升起；後面的頁面還看得到 */
+#modalOverlay.ov-drawer{justify-content:flex-end;align-items:stretch;padding:0;background:rgba(20,22,24,.28)}
+#modalOverlay.ov-drawer .modal{height:100%;max-height:none;border-radius:14px 0 0 14px;box-shadow:-12px 0 40px rgba(0,0,0,.18)}
+@media(max-width:700px){
+  #modalOverlay.ov-drawer{align-items:flex-end}
+  #modalOverlay.ov-drawer .modal{max-width:none;height:auto;max-height:calc(var(--vvh,100dvh) - 48px);border-radius:16px 16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+}
+/* 改過才問：底部列原地變黃 */
+#modalActions.m-guard{background:#fdf3c8;border-top-color:#e8cf3a;align-items:center}
+.m-guard-t{margin-right:auto;font-size:14px;color:#5c4500;min-width:0}
+.m-guard-t b{font-weight:700}
+#modalBody .f-dirty:not([type=checkbox]):not([type=radio]){background:#fff8dc!important;border-color:#d9b84a!important}
+/* 「⋯」更多動作 */
+.m-more{position:relative;margin-right:auto}
+#modalActions .m-more-btn{width:36px;padding:0;font-size:18px;letter-spacing:1px}
+.m-more-menu{position:absolute;bottom:calc(100% + 6px);left:0;min-width:190px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;z-index:5}
+.m-more-menu button{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:14px;padding:9px 12px;border-radius:7px;cursor:pointer;color:var(--text)}
+.m-more-menu button:hover,.m-more-menu button:focus-visible{background:var(--surface2);outline:none}
+.m-more-menu button.danger{color:var(--danger)}
+/* 詳情抽屜的內容排版（取代原本的行內 style） */
+.dt-who{font-size:16px;font-weight:700;margin-bottom:2px}
+.dt-sub{font-size:13px;color:var(--text2);margin-bottom:12px}
+.dt-rows{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 10px;font-size:14px;margin:0 0 12px}
+.dt-rows dt{color:var(--text2)}.dt-rows dd{margin:0}
+.dt-note{font-size:13px;color:var(--text2);background:var(--surface2);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.dt-st{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:1px 7px;background:var(--surface2)}
+.dt-st.pend{background:#fbf1dc;color:#8a5a00}.dt-st.ok{background:#e3efe6;color:#1f5b4c}.dt-st.no{background:#f6e1de;color:#a5301f}
+/* 頁內結果：放在頁首下面 */
+.pg-result{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px;margin:0 0 14px;padding:10px 12px 10px 14px}
+.pgr-h{display:flex;align-items:center;gap:8px;font-size:14px;min-height:32px}
+.pgr-h b{flex:1;min-width:0}
+.pgr-a{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pgr-x{border:0;background:none;width:32px;height:32px;border-radius:50%;cursor:pointer;color:var(--text2);font:inherit;font-size:14px}
+.pgr-x:hover{background:var(--surface2);color:var(--text)}
+.pgr-b{max-height:45vh;overflow:auto;margin-top:8px;font-size:13px;overscroll-behavior:contain}
+</style>
+<style id="layer2-1130">
+/* ── 第二層四個零件（2026-11-30）：按下去是「換一堆」「少幾筆」還是「換排法」，長相就跟著定 ──
+   分頁＝底線＋數字｜篩選籤＝淡綠底＋✓，都沒選＝全部｜顯示方式＝灰槽白塊｜綠色實心只留給主按鈕，不再用墨黑實心 */
+:root{--chip-on:#e3efe6;--chip-on-b:#9cc3b1}
+/* 1 分頁（底線）：場地的實驗室、平面圖的房間、藥品頁的大分頁、學期實驗紀錄的「還沒填／全部／已填」 */
+#adminVenueLabTabs,#calibRoomTabs,.chem-tabs .ct-row:not(.ct-sub),.sr-seg.sr-tabs{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border:0;border-bottom:1px solid var(--border);border-radius:0;background:none;padding:0}
+#adminVenueLabTabs::-webkit-scrollbar,#calibRoomTabs::-webkit-scrollbar{display:none}
+#adminVenueLabTabs .purpose-tab,#calibRoomTabs .purpose-tab,.chem-tabs .ct-row:not(.ct-sub) button,.sr-seg.sr-tabs button{flex:0 0 auto;height:auto;border:0;border-bottom:2.5px solid transparent;margin-bottom:-1px;border-radius:0;background:none;color:var(--text2);font:inherit;font-size:14px;font-weight:600;padding:7px 12px 8px;cursor:pointer;box-shadow:none}
+#adminVenueLabTabs .purpose-tab:hover,#calibRoomTabs .purpose-tab:hover,.chem-tabs .ct-row:not(.ct-sub) button:hover,.sr-seg.sr-tabs button:hover{color:var(--text)}
+#adminVenueLabTabs .purpose-tab.active,#calibRoomTabs .purpose-tab.active,.chem-tabs .ct-row:not(.ct-sub) button.on,.chem-tabs .ct-row:not(.ct-sub) button.grp-on,.sr-seg.sr-tabs button.on{background:none;color:var(--text);border-bottom-color:var(--accent);font-weight:700}
+@media(max-width:1099px){.chem-tabs .ct-row:not(.ct-sub){display:flex}.chem-tabs .ct-row:not(.ct-sub) button{padding:7px 9px 8px;white-space:nowrap}}
+/* 2 篩選籤（淡綠＋✓）：借用目的、課綱「需要看一下」、科目籤 */
+.purpose-tab,.tpl-filter button{height:30px;display:inline-flex;align-items:center;gap:4px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font:inherit;font-size:13px;font-weight:500;cursor:pointer;line-height:1}
+.purpose-tab:hover,.tpl-filter button:hover{border-color:#bdb4a2;color:var(--text)}
+.purpose-tab.active,.tpl-filter button.on,.tpl-filter button.warn.on{background:var(--chip-on);border-color:var(--chip-on-b);color:var(--accent);font-weight:700}
+.purpose-tab.active::before,.tpl-filter button.on::before{content:'✓';font-weight:700;margin-right:1px}
+.tpl-filter button.tgf-s.on{background:color-mix(in srgb,var(--sc) 14%,#fff);border-color:color-mix(in srgb,var(--sc) 45%,var(--border));color:color-mix(in srgb,var(--sc) 80%,#000)}
+.tpl-filter button.tgf-s.on::before{content:'✓';width:auto;height:auto;background:none;border-radius:0;margin-right:1px;vertical-align:0}
+.tpl-filter .tgf-c{font-weight:700;color:#b3261e;margin-left:2px}
+.tpl-filter .tgf-lab{font-size:12px;color:var(--text2);align-self:center;margin-right:2px}
+#adminVenueLabTabs .purpose-tab::before,#calibRoomTabs .purpose-tab::before{content:none}
+/* 3 顯示方式（灰槽白塊）：學期／檢視方式、總覽週／學期、藥品櫃第幾櫃、藥品待整理的小分頁 */
+.sr-seg:not(.sr-tabs),.lu-seg,.cab-tabs,.chem-tabs .ct-sub{display:inline-flex;gap:2px;padding:2px;border:0;border-radius:9px;background:var(--surface2);overflow:visible}
+.cab-tabs{display:grid}
+.sr-seg:not(.sr-tabs) button,.lu-seg button,.cab-tabs button,.chem-tabs .ct-sub button{height:30px;border:0;border-radius:7px;background:none;color:var(--text2);font:inherit;font-size:13px;font-weight:600;padding:0 12px;cursor:pointer;box-shadow:none}
+.sr-seg:not(.sr-tabs) button.on,.lu-seg button[aria-pressed="true"],.cab-tabs button.on,.chem-tabs .ct-sub button.on{background:var(--surface);color:var(--text);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.cab-tabs button.on .qn{background:#1f5b4c;color:#fff}
+/* 4 搜尋框：一種高度、一種底色 */
+.panel input[type=search],.panel input[type=text][placeholder*="搜尋"],.panel input[type=text][placeholder^="找"],.panel input[type=text][placeholder^="搜"]{height:36px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:14px;padding-top:0;padding-bottom:0;box-sizing:border-box}
+</style>
 </body>
 </html>
