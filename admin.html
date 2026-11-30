@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-30h';
+const ADMIN_VERSION='2026-11-30i';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -9273,7 +9273,7 @@ function filterAdminEquip(){
   list.innerHTML=pager+'<div class="record-list">'+pageItems.map(e=>{
     // 依櫃位排序時，每換一個櫃子插一個小標題（櫃型・房間・幾項），每一列就不用再重複寫櫃位、房間
     let head='';
-    if(stkSort==='loc'){const cab=stkCabinet(e);if(cab!==prevCab){const t=eqCabType(cab);head=`${prevCab===null?'':'</div>'}<div class="eq-grp"><div class="stk-loc-head"><b>${cab?escH(cab):'未填櫃位'}</b><small>${[t,rn(e.room)].filter(Boolean).map(escH).join('・')}・${cabN[cab]} 項</small></div>`;prevCab=cab;}}
+    if(stkSort==='loc'){const cab=stkCabinet(e);if(cab!==prevCab){const t=eqCabType(cab);head=`${prevCab===null?'':'</div>'}<div class="eq-grp${cabN[cab]>=6?' big':''}"><div class="stk-loc-head"><b>${cab?escH(cab):'未填櫃位'}</b><small>${[t,rn(e.room)].filter(Boolean).map(escH).join('・')}・${cabN[cab]} 項</small></div>`;prevCab=cab;}}
     return head+renderAdminEquipCard(e);
   }).join('')+(stkSort==='loc'&&pageItems.length?'</div>':'')+'</div>'+pager;
   renderFeaturedList();
@@ -13269,6 +13269,10 @@ div:has(>.la)+.qe-pos{display:none}
   body #panel-equipment[data-eqm="list"] .eq-ws:has(.eq-pane-empty) #adminEquipList .record-list:not(:has(.eq-grp))>.eq-item:nth-child(odd of .eq-item){border-right:1px solid var(--border)}
   body #panel-equipment[data-eqm="list"] .eq-ws:has(.eq-pane-empty) #adminEquipList .record-list:has(.eq-grp){display:block;columns:2;column-gap:0;column-rule:1px solid var(--border)}
   body #panel-equipment[data-eqm="list"] .eq-ws #adminEquipList .eq-grp{break-inside:avoid}
+  /* 6 項以上的櫃子：橫跨兩欄，櫃子裡面自己排兩欄（不會一邊塞滿、一邊空著） */
+  body #panel-equipment[data-eqm="list"] .eq-ws:has(.eq-pane-empty) #adminEquipList .eq-grp.big{column-span:all;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  body #panel-equipment[data-eqm="list"] .eq-ws:has(.eq-pane-empty) #adminEquipList .eq-grp.big>.stk-loc-head{grid-column:1/-1}
+  body #panel-equipment[data-eqm="list"] .eq-ws:has(.eq-pane-empty) #adminEquipList .eq-grp.big>.eq-item:nth-child(even){border-right:1px solid var(--border)}
   body #panel-equipment[data-eqm="list"] .eq-ws #adminEquipList .eq-grp .eq-item:last-child{border-bottom:1px solid var(--border)}
   body #panel-equipment[data-eqm="list"] .eq-ws #adminEquipList .stk-loc-head{grid-column:1/-1;display:flex;align-items:baseline;gap:10px}
   body #panel-equipment[data-eqm="list"] .eq-ws #adminEquipList .stk-loc-head b{font-weight:700}
