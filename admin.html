@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-30d';
+const ADMIN_VERSION='2026-11-30e';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small style="opacity:.7">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -8336,12 +8336,12 @@ function makeShelfList(o){
       // 第一次：跟著櫃子的那一櫃；目前這一櫃找不到、別櫃有，就自動換過去
       if(S.cab==null)S.cab=(o.startCab&&o.startCab())||1;
       if(best)S.toTop=true;
-      if(best){const k=[4,3,2,1,'none'].reduce((m,k)=>n[k]>n[m]?k:m,S.cab);if(k!==S.cab){S.cab=k;S.open=null;if(o.onCab&&k!=='none')o.onCab(k);}}
-      if(!n[S.cab]){const f=[4,3,2,1,'none'].find(k=>n[k]);if(f!=null&&f!==S.cab){S.cab=f;if(o.onCab&&f!=='none')o.onCab(f);}}
-      const tabs=[4,3,2,1].map(k=>`<button type="button" role="tab" aria-selected="${S.cab===k}" class="${S.cab===k?'on':''}" data-cab="${k}">第${CN[k]}櫃<small>${n[k]}</small></button>`).join('')
+      if(best){const k=[1,2,3,4,'none'].reduce((m,k)=>n[k]>n[m]?k:m,S.cab);if(k!==S.cab){S.cab=k;S.open=null;if(o.onCab&&k!=='none')o.onCab(k);}}
+      if(!n[S.cab]){const f=[1,2,3,4,'none'].find(k=>n[k]);if(f!=null&&f!==S.cab){S.cab=f;if(o.onCab&&f!=='none')o.onCab(f);}}
+      const tabs=[1,2,3,4].map(k=>`<button type="button" role="tab" aria-selected="${S.cab===k}" class="${S.cab===k?'on':''}" data-cab="${k}">第${CN[k]}櫃<small>${n[k]}</small></button>`).join('')
         +`<button type="button" role="tab" aria-selected="${S.cab==='none'}" class="${S.cab==='none'?'on':''}" data-cab="none">沒位置<small>${n.none}</small></button>`;
       const layers=S.cab==='none'?[]:[1,2,3,4,5].filter(L=>d.rows.some(r=>r.l.cab===S.cab&&r.l.layer===L));
-      const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n櫃子順序跟藥品櫃一樣：站在門口看，第一櫃在最右邊\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
+      const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n清單照 1→4 由左往右看；藥品櫃照實際位置（站在門口看，第一櫃在最右邊）\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
       // 骨架只建一次：上面那條（搜尋＋櫃子＋跳層）會黏在畫面頂端，往下滑也能換櫃、換層、搜尋
       let wrap=box.querySelector(':scope>.csl');
       if(!wrap){
