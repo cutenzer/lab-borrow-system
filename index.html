@@ -1390,6 +1390,7 @@
 .eq-toolbar select{width:auto;min-width:150px;margin:0}
 /* 房間選單放在搜尋框右邊（2026-11-30）：跟搜尋框同一條，用一條細線隔開 */
 .hero2-search .hero2-room{flex:none;width:auto;max-width:38%;min-width:0;height:34px;margin:0 4px 0 0;padding:0 28px 0 12px;border:0;border-left:1px solid #d6ceba;border-radius:0;background-color:transparent;font:inherit;font-size:15px;font-weight:600;color:var(--text);box-shadow:none;cursor:pointer}
+.hero2-search .hero2-room{display:none!important}
 .hero2-search .hero2-room:focus{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 @media(max-width:700px){.hero2-search .hero2-room{font-size:14px;padding:0 22px 0 8px;max-width:36%}}
 button.home-eq-more{border:0;background:none;padding:0;width:100%;font-family:inherit}
@@ -2106,7 +2107,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30q · 手機櫃位下拉合併</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30r · 玻片櫃清單鈕、拿掉重複房間選單</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -5762,13 +5763,20 @@ function eqtTile(e,i,dup){
   const img=safeUrl(e.image_url)?`<img src="${escH(safeUrl(e.image_url))}" alt="" loading="lazy" decoding="async">`:`<span class="eqt-ph">${EQT_PH}</span>`;
   return `<button type="button" class="eqt${avail<=0?' out':''}${qty>0?' on':''}" data-eqt="${i}" aria-label="${escH(e.name)}${qty>0?`，已選 ${qty}`:''}${avail<=0?'，'+(total>0?'借出中':'無庫存'):''}"><span class="eqt-img">${img}</span>${qty>0?`<span class="eqt-n">${qty}</span>`:''}${e.restricted_note?'<span class="eqt-el">選修</span>':''}${avail<=0?`<span class="eqt-out">${total>0?'借出中':'無庫存'}</span>`:''}<span class="eqt-nm">${escH(e.name)}${dup&&e.spec?`<small>${escH(e.spec)}</small>`:''}</span></button>`;  // 只放名稱；同名不同規格時才補規格
 }
+// 黏住那條的教室下拉（跟隱藏的 #equipRoomFilter 同步）＋找物說明
+function eqtRoomDD(roomSel){
+  const rf=document.getElementById('equipRoomFilter');
+  return rf?`<select class="eqt-jump eqt-room-dd" aria-label="換教室" onchange="eqtSetRoom(this.value)">${[...rf.options].map(o=>`<option value="${escH(o.value)}"${o.value===roomSel?' selected':''}>${escH(o.textContent)}</option>`).join('')}</select>`:'';
+}
+const EQT_HELP=`<button type="button" class="eqt-help" onclick="showLocationGuide()" aria-label="找物說明" title="找物說明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17h.01"/></svg><span>找物說明</span></button>`;
 function renderEquipBrowse(items){
   const grid=document.getElementById('equipBrowseGrid');
   const pager=document.getElementById('equipPagination');if(pager)pager.innerHTML='';
   grid.classList.add('eqt-mode');
+  const roomSel0=((document.getElementById('equipRoomFilter')||{}).value||'');
   if(!items.length){
     eqtCount('');
-    grid.innerHTML=window._locHitCount?(window._locExpanded?'':'<div class="hint" style="padding:6px 2px">點上面的櫃位，就會列出裡面的器材</div>'):'<div class="empty"><p>找不到符合的器材</p></div>';
+    grid.innerHTML=`<div class="eqt-bar">${eqtRoomDD(roomSel0)}${EQT_HELP}</div>`+(window._locHitCount?(window._locExpanded?'':'<div class="hint" style="padding:6px 2px">點上面的櫃位，就會列出裡面的器材</div>'):'<div class="empty"><p>找不到符合的器材</p></div>');
     return;
   }
   window._browseItems=items;
@@ -5777,7 +5785,7 @@ function renderEquipBrowse(items){
   const roomSel=((document.getElementById('equipRoomFilter')||{}).value||'');
   if(q){   // 搜尋：照相關程度，不分組
     eqtCount(`找到 ${items.length} 項`);
-    grid.innerHTML=`<div class="eqt-grid">${items.map((e,i)=>eqtTile(e,i,dup(e))).join('')}</div>`;
+    grid.innerHTML=`<div class="eqt-bar">${eqtRoomDD(roomSel)}<span class="eqt-found">找到 ${items.length} 項</span>${EQT_HELP}</div><div class="eqt-grid">${items.map((e,i)=>eqtTile(e,i,dup(e))).join('')}</div>`;
     return;
   }
   // 教室順序照房間選單；同教室裡：櫃位代碼 → 冰箱、長桌這類 → 沒寫位置
@@ -5791,7 +5799,7 @@ function renderEquipBrowse(items){
     if(rooms.length>1)body+=`<h3 class="eqt-room" id="${eqtId(room,'')}">${escH(rn(room))}<small>${groups.reduce((n,g)=>n+g.list.length,0)} 項</small></h3>`;
     groups.forEach(g=>{
       // 每個櫃位一個區塊：上面一條深色標籤（櫃位名稱＋幾項），區塊之間留空，一眼分得出哪些在同一格
-      body+=`<section class="eqt-sec" aria-label="${escH(g.c.label)}"><div class="eqt-gh" id="${eqtId(room,g.c.key)}"><b>${escH(g.c.key.startsWith('x:')||g.c.key==='~'?g.c.label:g.c.key)}</b>${g.c.series?`<span>${escH(g.c.label.replace(g.c.key,'').trim())}</span>`:''}<small>${g.list.length} 項</small></div><div class="eqt-grid">${g.list.map(([e,i])=>eqtTile(e,i,dup(e))).join('')}</div></section>`;
+      body+=`<section class="eqt-sec" aria-label="${escH(g.c.label)}"><div class="eqt-gh" id="${eqtId(room,g.c.key)}"><b>${escH(g.c.key.startsWith('x:')||g.c.key==='~'?g.c.label:g.c.key)}</b>${g.c.series?`<span>${escH(g.c.label.replace(g.c.key,'').trim())}</span>`:''}${typeof window.slIsSet==='function'&&window.slIsSet(g.list.map(x=>x[0]))?`<button type="button" class="eqt-sl" onclick="slCabOpen(${ja(room)},${ja(g.c.key)})">玻片清單</button>`:''}<small>${g.list.length} 項</small></div><div class="eqt-grid">${g.list.map(([e,i])=>eqtTile(e,i,dup(e))).join('')}</div></section>`;
     });
     // 黏住那條的下拉：選了某間教室＝每個系列一個（BA 鐵櫃 ▾ → BA01、BA02…）；全部教室＝每間教室一個
     if(rooms.length===1){
@@ -5807,10 +5815,7 @@ function renderEquipBrowse(items){
   // 有櫃位下拉才放黏住的那條；全部房間只寫總數，不黏
   // 黏住的那條：櫃位下拉＋總數＋「換教室」（滑到下面也能直接回頂端選別間）
   // 黏住的那條：教室下拉（跟搜尋框右邊那個同步）＋櫃位下拉；回到最上面是右下角購物車上方的圓鈕
-  const rf=document.getElementById('equipRoomFilter');
-  const roomDD=rf?`<select class="eqt-jump eqt-room-dd" aria-label="換教室" onchange="eqtSetRoom(this.value)">${[...rf.options].map(o=>`<option value="${escH(o.value)}"${o.value===roomSel?' selected':''}>${escH(o.textContent)}</option>`).join('')}</select>`:'';
-  // 找物說明併進這一條（不另外佔一行，避免上下兩排高低差）
-  const help=`<button type="button" class="eqt-help" onclick="showLocationGuide()" aria-label="找物說明" title="找物說明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17h.01"/></svg><span>找物說明</span></button>`;
+  const roomDD=eqtRoomDD(roomSel),help=EQT_HELP;
   grid.innerHTML=`<div class="eqt-bar">${roomDD}${bar}${help}</div>`+body;
   eqtCount('');
 }
@@ -9018,7 +9023,7 @@ const CBM_DISPOSABLE=[['塑膠','滴管'],['蓋玻片'],['乳膠','手套']];
 .sl-q{flex:1 1 150px;min-width:0;max-width:240px;height:32px;border:1px solid var(--border);border-radius:8px;padding:0 10px;font:inherit;font-size:13px;background:var(--surface);color:var(--text)}
 .sl-jump{display:flex;gap:4px;margin:0 0 6px;flex-wrap:wrap}
 .sl-stick{position:sticky;top:var(--page-stick,0px);z-index:20;background:var(--surface);padding-top:4px;border-bottom:1px solid var(--surface2);margin-bottom:6px}
-#modalBody .sl-stick{top:0}
+#modalBody .sl-stick,.sl-ov .sl-stick{top:0}
 .sl-jump button{all:unset;cursor:pointer;font:12px 'DM Mono',monospace;border:1px solid var(--border);border-radius:6px;padding:3px 9px;background:var(--surface);color:var(--text2)}
 .sl-jump button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .sl-legend{font-size:12px;color:var(--text2);display:flex;gap:10px;align-items:center;margin-left:auto}
@@ -9379,12 +9384,18 @@ body.sl-ov-on{overflow:hidden}
     const h=cardHtml();if(!h)return;box.insertAdjacentHTML('afterbegin',h);
   }
   let ov=null;
+  let slCab=null;   // {room,code}：只看這一櫃；null＝全部
   function paintAll(){
-    if(!ov)return;const A=allSlides();const body=ov.querySelector('.sl-ov-b'),y=body.scrollTop;
+    if(!ov)return;const A0=allSlides();
+    const cabs=slCab?A0.cabs.filter(c=>c.room===slCab.room&&c.code===String(slCab.code).toUpperCase()):A0.cabs;
+    const A={cabs,items:cabs.flatMap(c=>c.items)};
+    const body=ov.querySelector('.sl-ov-b'),y=body.scrollTop;
     body.innerHTML=html('all',A.items,'ALL');body.scrollTop=y;
+    ov.querySelector('#slOvT').textContent=slCab?`${slCab.code} 永久玻片清單`:'永久玻片清單';
     ov.querySelector('.sl-ov-s').textContent=A.cabs.map(c=>`${rn(c.room)} ${c.code}`).join('、')+`・共 ${A.items.length} 項`;
   }
-  window.slAllOpen=function(){
+  window.slCabOpen=function(room,code){window.slAllOpen({room,code});};
+  window.slAllOpen=function(f){slCab=f&&f.room?f:null;
     if(!ov){ov=document.createElement('div');ov.className='sl-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','slOvT');
       ov.innerHTML='<div class="sl-ov-box"><div class="sl-ov-h"><div><b id="slOvT">永久玻片清單</b><span class="sl-ov-s"></span></div><button type="button" class="sl-ov-x" aria-label="關閉" onclick="slAllClose()">✕</button></div><div class="sl-ov-b"></div></div>';
       ov.addEventListener('click',ev=>{if(ev.target===ov)slAllClose();});
@@ -9518,6 +9529,10 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .eqt-top:hover{border-color:var(--accent)}
 .eqt-all{display:none}
 @media(max-width:700px){.eqt-bar .eqt-ser{display:none!important}.eqt-bar .eqt-all{display:block;flex:1 1 0!important;min-width:0;max-width:none!important}.eqt-bar .eqt-room-dd{flex:1 1 0!important;min-width:0;max-width:none!important}}
+.eqt-found{font-size:13px;color:var(--text2);white-space:nowrap}
+.eqt-sl{margin-left:auto;flex:none;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:600;border-radius:7px;padding:3px 10px;cursor:pointer}
+.eqt-sl:hover{background:rgba(255,255,255,.12)}.eqt-sl:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.eqt-sl+small{margin-left:10px!important}
 .eqt-help{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:6px 4px}
 .eqt-help:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 #page-equipment .eq-shell:has(.eqt-bar) .eq-toolbar{display:none}
