@@ -1388,6 +1388,14 @@
 .eq-toolbar .room-tab{border:0;background:transparent;padding:6px 14px;border-radius:9px}
 .eq-toolbar .room-tab.active,.eq-toolbar .room-tab:hover{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .eq-toolbar select{width:auto;min-width:150px;margin:0}
+/* 房間選單放在搜尋框右邊（2026-11-30）：跟搜尋框同一條，用一條細線隔開 */
+.hero2-search .hero2-room{flex:none;width:auto;max-width:38%;min-width:0;height:34px;margin:0 4px 0 0;padding:0 28px 0 12px;border:0;border-left:1px solid #d6ceba;border-radius:0;background-color:transparent;font:inherit;font-size:15px;font-weight:600;color:var(--text);box-shadow:none;cursor:pointer}
+.hero2-search .hero2-room:focus{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+@media(max-width:700px){.hero2-search .hero2-room{font-size:14px;padding:0 22px 0 8px;max-width:36%}}
+button.home-eq-more{border:0;background:none;padding:0;width:100%;font-family:inherit}
+/* 工具列只剩「找物說明」：不再佔一整條加底線，縮成右上角一個小連結 */
+#page-equipment .eq-toolbar{border-bottom:0;padding-bottom:0;margin:-4px 0 8px;justify-content:flex-end;min-height:0}
+#page-equipment .eq-toolbar .eq-help{margin-left:auto}
 .eq-low{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--text2);cursor:pointer;white-space:nowrap}
 .eq-low input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
 .eq-help{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:6px 4px}
@@ -2008,18 +2016,14 @@ body.wk-open{overflow:hidden}
     <div class="hero2-line" aria-hidden="true"></div>
     <label class="hero2-search">
       <svg class="ico" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input type="search" id="equipSearch" placeholder="器材名稱、英文、別名或櫃位，例如 beaker、BD08" oninput="filterEquipBrowse()" autocomplete="off">
+      <input type="search" id="equipSearch" placeholder="器材名稱、英文、別名或櫃位，例如 beaker、BD08" oninput="filterEquipBrowse()" autocomplete="off" aria-label="搜尋器材">
+      <select id="equipRoomFilter" class="hero2-room" onchange="filterEquipBrowse()" aria-label="房間"><option value="">全部房間</option></select>
     </label>
     <div class="bw-tabs ph-tabs" role="tablist" aria-label="器材借用"><button type="button" data-tab="equipment" onclick="showPage('equipment')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>找器材</button><button type="button" data-tab="borrow" onclick="showPage('borrow')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8l2 2v14H6V6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>借用單<span class="bw-n"></span></button></div>
   </section>
   <div class="card eq-shell">
     <div class="eq-toolbar">
-      <div class="room-tabs" id="searchTypeTabs">
-        <button type="button" class="room-tab active" data-type="all" onclick="setEquipSearchType('all')">全部</button>
-        <button type="button" class="room-tab" data-type="equip" onclick="setEquipSearchType('equip')">器材</button>
-        <button type="button" class="room-tab" data-type="chem" onclick="setEquipSearchType('chem')">藥品</button>
-      </div>
-      <select id="equipRoomFilter" onchange="filterEquipBrowse()" aria-label="房間"><option value="">全部房間</option></select>
+      <!-- 2026-11-30：全部／器材／藥品 拿掉（沒搜尋時看不出作用）；房間選單搬進上面的搜尋框 -->
       <button type="button" class="eq-help" onclick="showLocationGuide()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>找物說明</button>
     </div>
     <div id="locSearchSection"></div>
@@ -2101,7 +2105,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30c · 清單櫃子 1→4</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30d · 房間選單進搜尋框</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -5616,6 +5620,14 @@ function filterEquipBrowse(){
   applyEquipBrowseFilter();
 }
 let equipSearchType='all';
+// 器材借用頁搜尋到藥品：帶著同一個搜尋字到「藥品查詢」看完整清單
+function goChemSearch(){
+  const q=((document.getElementById('equipSearch')||{}).value||'').trim();
+  showPage('chemicals');
+  const i=document.getElementById('chemSearch');if(i)i.value=q;
+  let n=0;const go=()=>{if(allChemicals.length&&chemLocsLoaded){setChemView('list',true);filterChemicals();}else if(++n<60)setTimeout(go,150);};
+  setTimeout(go,0);
+}
 function setEquipSearchType(t){
   equipSearchType=t;
   document.querySelectorAll('#searchTypeTabs .room-tab').forEach(x=>x.classList.toggle('active',x.dataset.type===t));
@@ -5642,7 +5654,7 @@ async function renderChemSearchSection(){
       <div class="home-eq-name">${escH(c.name_zh||'')}</div>${c.name_en||c.formula?`<div class="home-eq-spec">${c.formula?fmtFormula(c.formula)+(c.name_en?'　':''):''}${escH(c.name_en||'')}</div>`:''}
       <div style="display:flex;gap:6px;flex-wrap:wrap">${c.category?`<span class="eq-tag">${escH(c.category)}</span>`:''}<span class="eq-tag">剩 ${escH(c.bottles_left??'?')} 瓶</span>${c.location?(chemFreeLoc(c)?`<span class="eq-tag eq-loc" role="button" tabindex="0" title="點我看平面圖位置" onclick="event.stopPropagation();chemLocJump(${ja(c.id)})" onkeydown="if(event.key==='Enter'){event.stopPropagation();chemLocJump(${ja(c.id)})}">${escH(c.location)}</span>`:`<span class="eq-tag">${escH(c.location)}</span>`):''}</div>
     </div>${avail?`<button type="button" class="home-eq-add" onclick="event.stopPropagation();openChemRequestModal(${parseInt(c.id)})">申請</button>`:`<button type="button" class="home-eq-add" disabled>暫不開放</button>`}</div>`;
-  }).join('')}</div>${list.length>limit?`<span class="home-eq-more" onclick="setEquipSearchType('chem')">看全部 ${list.length} 筆藥品 ›</span>`:''}`;
+  }).join('')}</div>${list.length>limit?`<button type="button" class="home-eq-more" onclick="goChemSearch()">到藥品查詢看全部 ${list.length} 筆 ›</button>`:''}`;
 }
 // ── 搜尋櫃位：打的字長得像櫃位代碼（英文開頭＋數字，例如 BD08、pca0）時，在器材結果上方多給「櫃位」捷徑 ──
 // 器材結果照常顯示；櫃位只是多一個入口，點了直接跳平面圖並列出櫃子裡有什麼
