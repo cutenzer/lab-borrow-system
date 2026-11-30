@@ -2105,7 +2105,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30d · 房間選單進搜尋框</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30e · 器材小圖卡</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -5732,46 +5732,74 @@ function applyEquipBrowseFilter(){
   });
   renderEquipBrowse(sortBySearch(filtered,q));
 }
+// 器材借用：小圖卡（2026-11-30）。只放照片＋名稱，點一張跳出原本的器材資料卡（看數量、位置、加入借用單）
+// 沒打字：照「教室 → 櫃位」分組，上面那條（櫃位下拉）往下滑會黏住；有打字：照搜尋相關程度排，不分組。不再分頁。
+const EQT_PH='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>';
+// 位置代碼 → 分組用的櫃位（BB02-2/BD10 → BB02；生物冰箱、長桌 → 原字；沒寫 → 沒寫位置）
+function eqtCab(loc){
+  const s=String(loc||'').trim();if(!s)return {key:'~',label:'沒寫位置',series:'',sort:'9'};
+  const m=s.match(/^(PC|[TCBPG])([A-E])(\d+)/);
+  if(m){const k=m[1]+m[2]+m[3];const cab=(typeof CABINET_CODE_MAP!=='undefined'&&CABINET_CODE_MAP[m[2]])||{name:''};
+    return {key:k,label:`${cab.name} ${k}`.trim(),series:m[1]+m[2],seriesLabel:`${m[1]+m[2]} ${cab.name}`.trim(),sort:'0'+m[1]+m[2]+String(+m[3]).padStart(3,'0')};}
+  const first=s.split(/[\/、,，&]/)[0].trim();
+  return {key:'x:'+first,label:first,series:'',sort:'1'+first};
+}
+function eqtId(room,key){return 'eqg-'+String(room).replace(/[^A-Za-z0-9]/g,'')+'-'+String(key).replace(/[^A-Za-z0-9]/g,c=>c.charCodeAt(0).toString(36));}
+function eqtTile(e,i,dup){
+  const avail=parseInt(e.available)||0,total=parseInt(e.total)||0;
+  const qty=selectedItems[e.room+'__'+e.name]?.quantity||0;
+  const img=safeUrl(e.image_url)?`<img src="${escH(safeUrl(e.image_url))}" alt="" loading="lazy" decoding="async">`:`<span class="eqt-ph">${EQT_PH}</span>`;
+  return `<button type="button" class="eqt${avail<=0?' out':''}${qty>0?' on':''}" data-eqt="${i}" aria-label="${escH(e.name)}${qty>0?`，已選 ${qty}`:''}${avail<=0?'，'+(total>0?'借出中':'無庫存'):''}"><span class="eqt-img">${img}</span>${qty>0?`<span class="eqt-n">${qty}</span>`:''}${e.restricted_note?'<span class="eqt-el">選修</span>':''}${avail<=0?`<span class="eqt-out">${total>0?'借出中':'無庫存'}</span>`:''}<span class="eqt-nm">${escH(e.name)}${dup&&e.spec?`<small>${escH(e.spec)}</small>`:''}</span></button>`;  // 只放名稱；同名不同規格時才補規格
+}
 function renderEquipBrowse(items){
   const grid=document.getElementById('equipBrowseGrid');
-  const pager=document.getElementById('equipPagination');
+  const pager=document.getElementById('equipPagination');if(pager)pager.innerHTML='';
+  grid.classList.add('eqt-mode');
   if(!items.length){
-    grid.innerHTML=window._locHitCount?(window._locExpanded?'':'<div class="hint" style="padding:6px 2px;grid-column:1/-1">點上面的櫃位，就會列出裡面的器材</div>'):'<div class="empty"><p>找不到符合的器材</p></div>';
-    if(pager)pager.innerHTML='';
+    grid.innerHTML=window._locHitCount?(window._locExpanded?'':'<div class="hint" style="padding:6px 2px">點上面的櫃位，就會列出裡面的器材</div>'):'<div class="empty"><p>找不到符合的器材</p></div>';
     return;
   }
-  const totalPages=Math.max(1,Math.ceil(items.length/EQUIP_PAGE_SIZE));
-  if(equipBrowsePage>totalPages)equipBrowsePage=totalPages;
-  const start=(equipBrowsePage-1)*EQUIP_PAGE_SIZE;
-  const pageItems=items.slice(start,start+EQUIP_PAGE_SIZE);
-  window._browseItems=pageItems;
-  grid.innerHTML=pageItems.map((e,i)=>{
-    const avail=parseInt(e.available)||0,total=parseInt(e.total)||0;
-    const qty=selectedItems[e.room+'__'+e.name]?.quantity||0;
-    const img=e.image_url?`<img class="home-eq-thumb" src="${escH(e.image_url)}" alt="" loading="lazy" style="cursor:zoom-in" onclick="browseZoom(${i})">`:`<div class="home-eq-thumb"><svg class="ph-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></svg></div>`;
-    const tags=[];
-    if(userHomeLab&&e.room!==userHomeLab)tags.push('<span class="eq-tag">跨科</span>');
-    if(avail>0&&isLowStock(e,avail))tags.push('<span class="eq-tag warn">庫存不足</span>');
-    if(e.restricted_note)tags.push(electiveTagHtml(e.room,e.name));
-    if(e.kit_contents)tags.push(`<span class="eq-tag kit" title="整盒借出，內含 ${kitLinesOf(e).length} 項">套組</span>`);
-    if(avail<=0&&total>0){const nr=nextReturnDate(e.name,e.room);if(nr)tags.push(`<span class="eq-tag next">最早 ${escH(md(nr))} 還</span>`);}
-    const loc=e.location?`<span class="eq-tag eq-loc loc-g" title="${(typeof locTagTitle==='function'?locTagTitle(e):'點我看平面圖位置')}" onclick="browseLoc(${i})">${(typeof locTagInner==='function'?locTagInner(e):escH(e.location))}</span>`:'';
-    const pill=avail>0?`<span class="home-eq-pill pill-ok">可借 ${avail}／${total} ${escH(e.unit||'')}</span>`:`<span class="home-eq-pill pill-no">${total>0?'借出中':'無庫存'}</span>`;
-    const action=avail<=0?`<button type="button" class="home-eq-add" disabled>加入</button>`
-      :qty>0?`<div class="equip-row-qty"><button type="button" class="qty-btn" onclick="browseQty(${i},-1)">−</button>${qtyNum(qty,avail,`browseSet(${i},this.value)`)}<button type="button" class="qty-btn" onclick="browseQty(${i},1)">+</button></div>`
-      :`<button type="button" class="home-eq-add" onclick="browseQty(${i},1)">加入</button>`;
-    return `<div class="home-eq-row ${qty>0?'added':''}">${img}<div class="home-eq-info"><div class="home-eq-name" onclick="openEquipDetail('browse',${i})" style="cursor:pointer">${escH(e.name)}</div><div class="home-eq-spec">${escH(rn(e.room))}${e.spec?' ・ '+escH(e.spec):''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${pill}${loc}${tags.join('')}</div>${getBorrowerInfo(e.name,e.room)}</div>${action}</div>`;
-  }).join('');
-  if(pager){
-    if(totalPages<=1){pager.innerHTML='';}
-    else{
-      pager.innerHTML=`
-        <button class="btn btn-secondary btn-sm" ${equipBrowsePage<=1?'disabled':''} onclick="goEquipPage(${equipBrowsePage-1})">← 上一頁</button>
-        <span style="font-size:13px;color:var(--text2)">第 ${equipBrowsePage} / ${totalPages} 頁（共 ${items.length} 項）</span>
-        <button class="btn btn-secondary btn-sm" ${equipBrowsePage>=totalPages?'disabled':''} onclick="goEquipPage(${equipBrowsePage+1})">下一頁 →</button>`;
-    }
+  window._browseItems=items;
+  const nameN={};items.forEach(e=>{nameN[e.room+'|'+e.name]=(nameN[e.room+'|'+e.name]||0)+1;});const dup=e=>nameN[e.room+'|'+e.name]>1;
+  const q=((document.getElementById('equipSearch')||{}).value||'').trim();
+  const roomSel=((document.getElementById('equipRoomFilter')||{}).value||'');
+  if(q){   // 搜尋：照相關程度，不分組
+    grid.innerHTML=`<div class="eqt-bar"><span class="eqt-cnt">找到 ${items.length} 項</span></div><div class="eqt-grid">${items.map((e,i)=>eqtTile(e,i,dup(e))).join('')}</div>`;
+    return;
   }
+  // 教室順序照房間選單；同教室裡：櫃位代碼 → 冰箱、長桌這類 → 沒寫位置
+  const roomOrder=[...(document.getElementById('equipRoomFilter')||{options:[]}).options].map(o=>o.value).filter(Boolean);
+  const byRoom=new Map();
+  items.forEach((e,i)=>{const c=eqtCab(e.location);if(!byRoom.has(e.room))byRoom.set(e.room,new Map());const m=byRoom.get(e.room);if(!m.has(c.key))m.set(c.key,{c,list:[]});m.get(c.key).list.push([e,i]);});
+  const rooms=[...byRoom.keys()].sort((a,b)=>(roomOrder.indexOf(a)+1||99)-(roomOrder.indexOf(b)+1||99));
+  let body='',bar='';
+  rooms.forEach(room=>{
+    const groups=[...byRoom.get(room).values()].sort((a,b)=>a.c.sort<b.c.sort?-1:a.c.sort>b.c.sort?1:0);
+    if(rooms.length>1)body+=`<h3 class="eqt-room" id="${eqtId(room,'')}">${escH(rn(room))}<small>${groups.reduce((n,g)=>n+g.list.length,0)} 項</small></h3>`;
+    groups.forEach(g=>{
+      body+=`<div class="eqt-gh" id="${eqtId(room,g.c.key)}">${escH(g.c.label)}<small>${g.list.length} 項</small></div><div class="eqt-grid">${g.list.map(([e,i])=>eqtTile(e,i,dup(e))).join('')}</div>`;
+    });
+    // 黏住那條的下拉：選了某間教室＝每個系列一個（BA 鐵櫃 ▾ → BA01、BA02…）；全部教室＝每間教室一個
+    if(rooms.length===1){
+      const ser=new Map(),other=[];
+      groups.forEach(g=>{if(g.c.series){if(!ser.has(g.c.series))ser.set(g.c.series,{label:g.c.seriesLabel,list:[]});ser.get(g.c.series).list.push(g);}else other.push(g);});
+      ser.forEach(s=>{bar+=`<select class="eqt-jump" aria-label="跳到${escH(s.label)}"><option value="">${escH(s.label)} ▾</option>${s.list.map(g=>`<option value="${eqtId(room,g.c.key)}">${escH(g.c.key)}（${g.list.length}）</option>`).join('')}</select>`;});
+      if(other.length)bar+=`<select class="eqt-jump" aria-label="跳到其他位置"><option value="">其他位置 ▾</option>${other.map(g=>`<option value="${eqtId(room,g.c.key)}">${escH(g.c.label)}（${g.list.length}）</option>`).join('')}</select>`;
+    }else{
+      bar+=`<select class="eqt-jump" aria-label="跳到${escH(rn(room))}"><option value="">${escH(rn(room))} ▾</option><option value="${eqtId(room,'')}">從頭看</option>${groups.map(g=>`<option value="${eqtId(room,g.c.key)}">${escH(g.c.key.startsWith('x:')||g.c.key==='~'?g.c.label:g.c.key)}（${g.list.length}）</option>`).join('')}</select>`;
+    }
+  });
+  grid.innerHTML=`<div class="eqt-bar">${bar}<span class="eqt-cnt">${roomSel?escH(rn(roomSel))+'・':''}${items.length} 項</span></div>${body}`;
 }
+// 點小圖卡 → 器材資料卡；選櫃位 → 捲過去（扣掉頁首和黏住那條的高度）
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#equipBrowseGrid .eqt');if(!b)return;const e=(window._browseItems||[])[+b.dataset.eqt];if(e)openEquipDetailFor(e,applyEquipBrowseFilter);});
+document.addEventListener('change',ev=>{
+  const s=ev.target;if(!s.classList||!s.classList.contains('eqt-jump')||!s.value)return;
+  const el=document.getElementById(s.value);s.value='';if(!el)return;
+  const bar=document.querySelector('#equipBrowseGrid .eqt-bar');
+  const top=(typeof pageStickTop==='function'?pageStickTop():0)+(bar?bar.offsetHeight:0)+8;
+  window.scrollBy({top:el.getBoundingClientRect().top-top,behavior:'smooth'});
+});
 function browseQty(i,d){const e=(window._browseItems||[])[i];if(e)changeQty(e.room,e.name,e.spec||'',e.unit,parseInt(e.available)||0,d);}
 function browseSet(i,v){const e=(window._browseItems||[])[i];if(e)setQty(e.room,e.name,e.spec||'',e.unit,parseInt(e.available)||0,v);}
 function browseZoom(i){const e=(window._browseItems||[])[i];if(e&&e.image_url)openLightbox(e.image_url,e.name);}
@@ -9404,6 +9432,32 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .csl-tb input{flex:1 1 auto!important;min-width:0!important;width:auto!important}
 .csl-tb select{flex:0 0 auto!important;width:auto;max-width:42%;min-width:0!important}
 @media(max-width:700px){.csl-tb input,.csl-tb select{height:40px;font-size:15px}.csl-tools{padding-bottom:5px}.csl-jump{padding:3px 8px}.csl-tabs button{padding:4px 2px 5px}}
+</style>
+
+<style id="eqt-1130">
+/* 器材借用：小圖卡（2026-11-30） */
+#page-equipment #equipBrowseGrid.eqt-mode{display:block!important;grid-template-columns:none!important;column-count:auto!important;columns:auto!important}
+.eqt-bar{position:sticky;top:var(--page-stick,0px);z-index:15;background:var(--surface);display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);margin-bottom:4px}
+.eqt-jump{width:auto;min-width:0;height:34px;margin:0;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:14px;font-weight:700;color:var(--text);cursor:pointer}
+.eqt-cnt{margin-left:auto;font-size:13px;color:var(--text2);white-space:nowrap}
+.eqt-room{font-size:17px;margin:18px 0 2px;display:flex;align-items:baseline;gap:8px}
+.eqt-room small,.eqt-gh small{font-weight:400;color:var(--text2);font-size:12.5px}
+.eqt-gh{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:700;margin:16px 0 8px}
+.eqt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px}
+.eqt{position:relative;display:flex;flex-direction:column;padding:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:var(--text)}
+.eqt:hover{border-color:var(--accent);box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.eqt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eqt.on{border-color:var(--accent);box-shadow:0 0 0 1.5px var(--accent) inset}
+.eqt-img{display:block;aspect-ratio:4/3;background:var(--surface2);overflow:hidden}
+.eqt-img img{width:100%;height:100%;object-fit:cover;display:block}
+.eqt-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#a99f8c}
+.eqt-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.35;padding:6px 8px 7px;min-height:2.7em}
+.eqt-nm small{color:var(--text2);margin-left:4px;font-size:12px}
+.eqt-n{position:absolute;top:6px;right:6px;min-width:22px;height:22px;border-radius:11px;background:var(--accent);color:#fff;font:700 12.5px/22px 'DM Mono',monospace;text-align:center;padding:0 6px;box-sizing:border-box}
+.eqt-el{position:absolute;top:6px;left:6px;background:#efe4fb;color:#6a2bb0;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px}
+.eqt.out .eqt-img{opacity:.45}
+.eqt-out{position:absolute;left:6px;right:6px;top:calc(50% - 28px);text-align:center;font-size:12px;font-weight:700;color:var(--text2)}
+@media(max-width:700px){.eqt-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.eqt-nm{font-size:12.5px;padding:5px 6px 6px}.eqt-jump{height:36px;font-size:13.5px;padding:0 8px}.eqt-bar{gap:5px}}
 </style>
 </body>
 </html>
