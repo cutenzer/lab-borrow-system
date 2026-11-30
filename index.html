@@ -2106,7 +2106,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30k · 藥品清單左右排序</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-11-30l · 藥品清單預設照排號</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -7252,7 +7252,7 @@ function stickHeadBottom(sels){
 function makeShelfList(o){
   const CN=['','一','二','三','四'];
   const S={cab:null,open:null,help:false,items:[],ltr:true};
-  try{S.ltr=localStorage.getItem('cslOrder')!=='rtl';}catch(_){}   // 預設「左→右」：站在櫃子前從左看到右（14 → 1）
+  S.ltr=false;try{S.ltr=localStorage.getItem('cslOrder')==='ltr';}catch(_){}   // 預設照排號 1 → 14（右→左）；按「左→右」換成站在櫃子前從左看到右
   // 氧化劑：分類是「氧化劑」，或名稱看起來是（分類還沒改好也先標出來，請化學老師確認）
   const OX_RE=/亞硝酸|硝酸(?!纖維)|過錳酸|氯酸|過氯酸|溴酸|碘酸|過硫酸|過氧|重鉻酸|鉻酸|次氯酸|過碳酸/;
   const isOx=c=>!!c&&(catInfo(c.category).name==='氧化劑'||OX_RE.test(String(c.name_zh||'')));
@@ -7366,7 +7366,7 @@ function makeShelfList(o){
       const tabs=[1,2,3,4].map(k=>`<button type="button" role="tab" aria-selected="${S.cab===k}" class="${S.cab===k?'on':''}" data-cab="${k}">第${CN[k]}櫃<small>${n[k]}</small></button>`).join('')
         +`<button type="button" role="tab" aria-selected="${S.cab==='none'}" class="${S.cab==='none'?'on':''}" data-cab="none">沒位置<small>${n.none}</small></button>`;
       const layers=S.cab==='none'?[]:[1,2,3,4,5].filter(L=>d.rows.some(r=>r.l.cab===S.cab&&r.l.layer===L));
-      const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n左→右：同一層照站在櫃子前由左到右排（14 → 1）；按一下換成右→左（1 → 14）\n橘框＝氧化劑　紅點＝旁邊有不建議放一起的藥品（點開看是哪一瓶）\n清單照 1→4 由左往右看；藥品櫃照實際位置（站在門口看，第一櫃在最右邊）\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
+      const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n右→左：同一層照排號 1 → 14；按一下換成左→右（站在櫃子前由左到右，14 → 1）\n橘框＝氧化劑　紅點＝旁邊有不建議放一起的藥品（點開看是哪一瓶）\n清單照 1→4 由左往右看；藥品櫃照實際位置（站在門口看，第一櫃在最右邊）\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
       // 骨架只建一次：上面那條（搜尋＋櫃子＋跳層）會黏在畫面頂端，往下滑也能換櫃、換層、搜尋
       let wrap=box.querySelector(':scope>.csl');
       if(!wrap){
@@ -9443,7 +9443,7 @@ body.sl-ov-on{overflow:hidden}
 .csl-ox{background:#fff4dc;border:1px solid #edc77a;color:#6e4a00;border-radius:7px;padding:6px 9px;font-size:13px;margin:4px 0}
 .csl-cl{background:#fbeceb;border:1px solid #efc2bd;color:#8f2a20;border-radius:7px;padding:6px 9px;font-size:13px;margin:4px 0}
 .csl-cl b{font-weight:600;margin-right:6px}.csl-cl small{color:#8f2a20;opacity:.85}
-@media(max-width:700px){.csl-tools{flex-wrap:nowrap!important;gap:4px!important}.csl-tools .csl-jump{flex:1 1 0;min-width:0;padding:6px 0!important;text-align:center;white-space:nowrap}.csl-ord{padding:5px 7px}}
+@media(max-width:700px){.csl-tools{flex-wrap:nowrap!important;gap:4px!important}.csl-ord{padding:5px 7px;margin-right:auto}.csl-tools .csl-jump{flex:0 0 40px;width:40px;padding:6px 0!important;text-align:center;white-space:nowrap}.csl-tools .csl-hp{flex:none}}
 .csl-sep{break-inside:avoid;break-after:avoid;font-size:11.5px;color:var(--text2);padding:6px 9px 2px}
 .csl-zone{break-inside:avoid;break-after:avoid;padding:3px 0 2px}
 .csl-zone span{font-size:11.5px;color:#7a5a2c;background:#f4ead9;border-radius:5px;padding:2px 8px}
