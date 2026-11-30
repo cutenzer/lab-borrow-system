@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-30i';
+const ADMIN_VERSION='2026-11-30j';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -14201,6 +14201,20 @@ kbd.kb-l{display:inline-block;margin:0;opacity:1;color:var(--text);background:va
 .csl-cl{background:#fbeceb;border:1px solid #efc2bd;color:#8f2a20;border-radius:7px;padding:6px 9px;font-size:13px;margin:4px 0}
 .csl-cl b{font-weight:600;margin-right:6px}.csl-cl small{color:#8f2a20;opacity:.85}
 @media(max-width:700px){.csl-tools{flex-wrap:nowrap!important;gap:4px!important}.csl-ord{padding:5px 7px;margin-right:auto}.csl-tools .csl-jump{flex:0 0 40px;width:40px;padding:6px 0!important;text-align:center;white-space:nowrap}.csl-tools .csl-hp{flex:none}}
+@media(max-width:700px){
+/* 2026-11-30：手機藥品清單照 C 設計稿：櫃子改成分段按鈕、層標題深色、分類改細色條、列距收緊 */
+.csl-tabs{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px!important;padding:6px 0 8px}
+.csl-tabs button{border:1px solid var(--border)!important;border-radius:8px;margin:0!important;padding:5px 0 4px!important;background:var(--surface)!important;font-size:13px!important;font-weight:600!important;color:var(--text2)}
+.csl-tabs button.on{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.csl-tabs button.on small{color:rgba(255,255,255,.85)!important}
+.csl-tabs small{font-size:10.5px!important}
+.csl-tools .csl-jump{font-family:inherit!important;font-size:12.5px!important;font-weight:500;letter-spacing:0}
+.csl-h{background:#2b3a34!important;color:#e9e5dc!important;border-radius:6px;padding:6px 10px!important;margin:10px 0 2px!important}
+.csl-h small{color:rgba(233,229,220,.75)!important}
+.csl-sep{padding:6px 10px 2px!important;font-size:11px!important}
+.csl-r{min-height:40px!important;padding:3px 10px!important;gap:10px!important}
+.csl-dot{width:4px!important;height:20px!important;border-radius:2px!important}
+}
 .csl-sep{break-inside:avoid;break-after:avoid;font-size:11.5px;color:var(--text2);padding:6px 9px 2px}
 .csl-zone{break-inside:avoid;break-after:avoid;padding:3px 0 2px}
 .csl-zone span{font-size:11.5px;color:#7a5a2c;background:#f4ead9;border-radius:5px;padding:2px 8px}
