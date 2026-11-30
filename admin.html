@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-30f';
+const ADMIN_VERSION='2026-11-30g';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -8305,7 +8305,28 @@ function stickHeadBottom(sels){
 }
 function makeShelfList(o){
   const CN=['','一','二','三','四'];
-  const S={cab:null,open:null,help:false,items:[]};
+  const S={cab:null,open:null,help:false,items:[],ltr:true};
+  try{S.ltr=localStorage.getItem('cslOrder')!=='rtl';}catch(_){}   // 預設「左→右」：站在櫃子前從左看到右（14 → 1）
+  // 氧化劑：分類是「氧化劑」，或名稱看起來是（分類還沒改好也先標出來，請化學老師確認）
+  const OX_RE=/亞硝酸|硝酸(?!纖維)|過錳酸|氯酸|過氯酸|溴酸|碘酸|過硫酸|過氧|重鉻酸|鉻酸|次氯酸|過碳酸/;
+  const isOx=c=>!!c&&(catInfo(c.category).name==='氧化劑'||OX_RE.test(String(c.name_zh||'')));
+  const oxByName=c=>!!c&&catInfo(c.category).name!=='氧化劑'&&OX_RE.test(String(c.name_zh||''));
+  // 放在氧化劑旁邊要小心的：易燃／有機、金屬元素、銨鹽、有機酸、硫磷碳粉、醇糖甘油（只是提醒，實際依 SDS）
+  const RISK_CAT=['易燃・有機溶劑','生化・有機固體・其他','金屬・元素'];
+  const RISK_RE=/銨|草酸|酒石酸|檸檬酸|丙二酸|醋酸|乙酸|甲酸|硫粉|硫磺|^硫$|紅磷|^磷$|碳粉|木炭|活性碳|糖|甘油|醇|醛|酮|醚|酯|鋁粉|鎂|鋅粉|鐵粉/;
+  const risky=c=>!!c&&!isOx(c)&&(RISK_CAT.includes(catInfo(c.category).name)||RISK_RE.test(String(c.name_zh||'')));
+  const chemOf=id=>o.getChem?o.getChem(id):null;
+  // 同一櫃同一層、左右相鄰（排號差 1 以內）的格子裡，有沒有「氧化劑＋要小心的」組合
+  function clashes(l,c){
+    if(!l||!c)return [];
+    const me=isOx(c),out=[];
+    (o.getLocs()||[]).forEach(x=>{
+      if(!x||x.cab!==l.cab||x.layer!==l.layer||String(x.chem_id)===String(c.id)||Math.abs(x.col-l.col)>1)return;
+      const n=chemOf(x.chem_id);if(!n)return;
+      if((me&&risky(n))||(isOx(n)&&risky(c)))out.push({l:x,c:n});
+    });
+    return out;
+  }
   const safeColor=c=>/^#[0-9a-f]{6}$/i.test(String(c||''))?c:'#9e9e9e';
   const zonesOf=(cab,L)=>((o.getLabels&&o.getLabels())||[]).filter(z=>z&&z.cab===cab&&z.layer===L).map(z=>({t:z.text||'',a:Math.min(z.col_from,z.col_to),b:Math.max(z.col_from,z.col_to)}));
   const traysOf=cab=>((o.getTrays&&o.getTrays())||[]).filter(t=>t&&t.cab===cab);
@@ -8329,14 +8350,15 @@ function makeShelfList(o){
     const btl=l?(parseInt(l.bottles)||0):(parseInt(c.bottles_left)||0);
     const col=safeColor(catInfo(c.category).color);
     const avail=c.is_available!==false;
-    const name=`<i class="csl-dot" style="background:${col}" title="${escH(catInfo(c.category).name)}"></i><b>${escH(c.name_zh||'?')}</b>${warn?'<span class="csl-tg w">注意</span>':''}${others.length?'<span class="csl-tg m">另有位置</span>':''}${!avail?'<span class="csl-tg x">暫不開放</span>':''}${c.formula?`<span class="csl-f">${fmtFormula(c.formula)}</span>`:''}`;
+    const ox=isOx(c),cl=l?clashes(l,c):[];
+    const name=`<i class="csl-dot" style="background:${col}" title="${escH(catInfo(c.category).name)}"></i><b>${escH(c.name_zh||'?')}</b>${warn?'<span class="csl-tg w">注意</span>':''}${others.length?'<span class="csl-tg m">另有位置</span>':''}${!avail?'<span class="csl-tg x">暫不開放</span>':''}${cl.length?'<i class="csl-clash" title="旁邊有不建議放在一起的藥品"></i>':''}${c.formula?`<span class="csl-f">${fmtFormula(c.formula)}</span>`:''}`;
     const no=l?String(l.col):'—';
     const right=o.admin&&l
       ?`<span class="csl-stp"><button type="button" data-btl="-1" data-loc="${escH(String(l.id))}" aria-label="${escH(c.name_zh)} 少一瓶">−</button><b>${btl}</b><button type="button" data-btl="1" data-loc="${escH(String(l.id))}" aria-label="${escH(c.name_zh)} 多一瓶">＋</button></span><button type="button" class="csl-more" data-open="${escH(key)}" aria-label="${escH(c.name_zh)} 更多動作" aria-expanded="${open}">⋯</button>`
       :`<span class="csl-b${btl<=1?' lo':''}">${btl} 瓶</span>`;
     const head=o.admin
-      ?`<div class="csl-r adm${open?' on':''}"><span class="csl-k">${no}</span><button type="button" class="csl-nm" data-open="${escH(key)}" aria-expanded="${open}">${name}</button>${right}</div>`
-      :`<button type="button" class="csl-r${open?' on':''}" data-open="${escH(key)}" aria-expanded="${open}"><span class="csl-k">${no}</span><span class="csl-nm">${name}</span>${right}</button>`;
+      ?`<div class="csl-r adm${open?' on':''}${ox?' ox':''}"><span class="csl-k">${no}</span><button type="button" class="csl-nm" data-open="${escH(key)}" aria-expanded="${open}">${name}</button>${right}</div>`
+      :`<button type="button" class="csl-r${open?' on':''}${ox?' ox':''}" data-open="${escH(key)}" aria-expanded="${open}"><span class="csl-k">${no}</span><span class="csl-nm">${name}</span>${right}</button>`;
     if(!open)return head;
     const loc=l?cabText(l):(c.location?'位置：'+c.location:'還沒放進藥品櫃');
     const det=`<div class="csl-d">
@@ -8344,6 +8366,8 @@ function makeShelfList(o){
       ${c.alias?`<div><span class="k">別名</span>${escH(c.alias)}</div>`:''}
       ${c.formula||c.cas?`<div>${c.formula?`<span class="k">化學式</span>${fmtFormula(c.formula)}　`:''}${c.cas?`<span class="k">CAS</span>${escH(c.cas)}`:''}</div>`:''}
       ${others.length?`<div><span class="k">也放在</span>${others.map(x=>`<button type="button" class="csl-lnk" data-goloc="${escH(String(x.id))}">${escH(cabCode(x))}</button>`).join('、')}</div>`:''}
+      ${oxByName(c)?`<div class="csl-ox">名稱看起來是氧化劑，分類目前是「${escH(catInfo(c.category).name)}」，請化學老師確認</div>`:''}
+      ${cl.length?`<div class="csl-cl"><b>同層鄰格</b>${cl.map(x=>`<button type="button" class="csl-lnk" data-goloc="${escH(String(x.l.id))}">${x.l.col} 排 ${escH(x.c.name_zh||'?')}</button>`).join('、')}<br><small>${ox?'氧化劑':'這瓶'}和旁邊這${cl.length>1?'幾':''}瓶不建議放一起，是否搬動請依 SDS 判斷</small></div>`:''}
       ${warn?warnBoxHtml(c.warning):''}
       <div class="csl-acts">${o.actions?o.actions(r):''}</div>
     </div>`;
@@ -8354,7 +8378,7 @@ function makeShelfList(o){
       if(!d.none.length)return '<div class="csl-empty">沒有找到</div>';
       return `<div class="csl-h">沒有放進藥品櫃<small>${d.none.length} 種</small></div>`+d.none.map(c=>rowHtml({l:null,c},d)).join('');
     }
-    const cab=S.cab,rows=d.rows.filter(r=>r.l.cab===cab).sort((a,b)=>a.l.layer-b.l.layer||a.l.col-b.l.col||(a.l.sort||0)-(b.l.sort||0)||a.l.id-b.l.id);
+    const cab=S.cab,rows=d.rows.filter(r=>r.l.cab===cab).sort((a,b)=>a.l.layer-b.l.layer||(S.ltr?b.l.col-a.l.col:a.l.col-b.l.col)||(a.l.sort||0)-(b.l.sort||0)||a.l.id-b.l.id);
     if(!rows.length)return `<div class="csl-empty">${d.rows.length||d.none.length?'這一櫃沒有符合的藥品':'找不到符合的藥品'}</div>`;
     let h='',L=0,side='',zone=null;
     const perL={};rows.forEach(r=>{perL[r.l.layer]=(perL[r.l.layer]||0)+1;});
@@ -8365,7 +8389,7 @@ function makeShelfList(o){
         traysOf(cab).filter(t=>t.layer===L).forEach(t=>{const tc=trayCols(t);h+=`<button type="button" class="csl-tray" data-tray="${escH(String(t.id))}">藥品盆・${escH(t.name||'未命名')}<small>${tc.a===tc.b?tc.a:tc.a+'–'+tc.b} 排${tc.tall>1?'・'+tc.tall+' 層':''}</small></button>`;});
       }
       const sd=l.col<=7?'R':'L';
-      if(sd!==side){side=sd;zone=null;h+=`<div class="csl-sep">${sd==='R'?'右門　1–7 排':'左門　8–14 排'}</div>`;}
+      if(sd!==side){side=sd;zone=null;h+=`<div class="csl-sep">${sd==='R'?(S.ltr?'右門　7 → 1 排':'右門　1 → 7 排'):(S.ltr?'左門　14 → 8 排':'左門　8 → 14 排')}</div>`;}
       const z=zonesOf(cab,L).find(z=>l.col>=z.a&&l.col<=z.b)||null;
       if((z&&z.t)!==(zone&&zone.t)){zone=z;if(z&&z.t)h+=`<div class="csl-zone"><span>${escH(z.t)}　${z.a===z.b?z.a:z.a+'–'+z.b} 排</span></div>`;}
       h+=rowHtml(r,d);
@@ -8396,7 +8420,7 @@ function makeShelfList(o){
       const tabs=[1,2,3,4].map(k=>`<button type="button" role="tab" aria-selected="${S.cab===k}" class="${S.cab===k?'on':''}" data-cab="${k}">第${CN[k]}櫃<small>${n[k]}</small></button>`).join('')
         +`<button type="button" role="tab" aria-selected="${S.cab==='none'}" class="${S.cab==='none'?'on':''}" data-cab="none">沒位置<small>${n.none}</small></button>`;
       const layers=S.cab==='none'?[]:[1,2,3,4,5].filter(L=>d.rows.some(r=>r.l.cab===S.cab&&r.l.layer===L));
-      const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n清單照 1→4 由左往右看；藥品櫃照實際位置（站在門口看，第一櫃在最右邊）\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
+      const help='右門 1–7 排、左門 8–14 排（站在櫃子前看）\n左→右：同一層照站在櫃子前由左到右排（14 → 1）；按一下換成右→左（1 → 14）\n橘框＝氧化劑　紅點＝旁邊有不建議放一起的藥品（點開看是哪一瓶）\n清單照 1→4 由左往右看；藥品櫃照實際位置（站在門口看，第一櫃在最右邊）\n圓點顏色＝分類\n注意＝有安全提醒　另有位置＝同一種放兩處以上\n點一列看別名、CAS 和其他位置'+(o.admin?'\n− ＋ 直接改那一格的瓶數（到 0 會問要不要移除）\n⋯ 裡有編輯、在藥品櫃看、移除':'');
       // 骨架只建一次：上面那條（搜尋＋櫃子＋跳層）會黏在畫面頂端，往下滑也能換櫃、換層、搜尋
       let wrap=box.querySelector(':scope>.csl');
       if(!wrap){
@@ -8406,7 +8430,7 @@ function makeShelfList(o){
       }
       const before=wrap.querySelector('.csl-stick').getBoundingClientRect().top;
       wrap.querySelector('.csl-top').innerHTML=`<div class="csl-tabs" role="tablist" aria-label="選櫃子">${tabs}</div>
-          <div class="csl-tools">${layers.map(L=>`<button type="button" class="csl-jump" data-jump="${L}" aria-label="跳到第 ${L} 層">${L} 層</button>`).join('')}
+          <div class="csl-tools">${S.cab==='none'?'':`<button type="button" class="csl-ord" data-ord aria-label="同一層的排序：目前${S.ltr?'由左到右':'由右到左'}，按一下切換">${S.ltr?'左→右':'右→左'}</button>`}${layers.map(L=>`<button type="button" class="csl-jump" data-jump="${L}" aria-label="跳到第 ${L} 層">${L} 層</button>`).join('')}
           <span class="csl-hp"><button type="button" class="csl-hpb" data-help aria-expanded="${S.help}" aria-label="看說明" title="${escH(help)}">?</button>${S.help?`<span class="csl-hpp" role="note">${escH(help)}</span>`:''}</span></div>`;
       wrap.querySelector('.csl-list').innerHTML=listHtml(d);
       api.stick(wrap);
@@ -8418,6 +8442,7 @@ function makeShelfList(o){
         if(t.dataset.open){S.open=S.open===t.dataset.open?null:t.dataset.open;api.render(S.items);const k=S.open;if(k){const el=box.querySelector(`[data-open="${k}"]`);if(el)el.focus({preventScroll:true});}return;}
         if(t.dataset.jump){const el=document.getElementById(o.idp+'-L'+t.dataset.jump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}  // 停的位置會扣掉黏在上面那條的高度（scroll-margin-top）
         if(t.hasAttribute('data-help')){S.help=!S.help;api.render(S.items);return;}
+        if(t.hasAttribute('data-ord')){S.ltr=!S.ltr;try{localStorage.setItem('cslOrder',S.ltr?'ltr':'rtl');}catch(_){}api.render(S.items);const b=box.querySelector('[data-ord]');if(b)b.focus({preventScroll:true});return;}
         if(t.dataset.btl&&o.onBottles){o.onBottles(t.dataset.loc,parseInt(t.dataset.btl));return;}
         if(t.dataset.goloc){const l=(o.getLocs()||[]).find(x=>String(x.id)===t.dataset.goloc);if(l){S.cab=l.cab;S.open='L'+l.id;api.render(S.items);if(o.onCab)o.onCab(l.cab);const el=box.querySelector(`[data-open="L${l.id}"]`);if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'smooth'});}}return;}
         if(t.dataset.tray&&o.onTray){o.onTray(t.dataset.tray);return;}
@@ -8432,6 +8457,7 @@ function makeShelfList(o){
 var shelfA=makeShelfList({
   idp:'cslA',admin:true,
   box:()=>document.getElementById('adminChemList'),
+  getChem:id=>allAdminChems.find(c=>String(c.id)===String(id)),
   getLocs:()=>allChemLocs,getLabels:()=>allChemLabels,getTrays:()=>allChemTrays,
   startCab:()=>adminCabUI.state.cab,
   // 搜尋框和分類搬進黏住的那一條（檢查重複等按鈕留在原處，免得黏住的那條太高）
@@ -14107,6 +14133,15 @@ kbd.kb-l{display:inline-block;margin:0;opacity:1;color:var(--text);background:va
 .csl-h{break-inside:avoid;break-after:avoid;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:700;background:var(--surface2);border-radius:6px;padding:5px 9px;margin:10px 0 4px}
 .csl-h:first-child{margin-top:0}
 .csl-h small{font-weight:400;color:var(--text2);font-size:12px}
+/* 2026-11-30：清單左右排序、氧化劑橘框、鄰格紅點 */
+.csl-ord{all:unset;cursor:pointer;flex:none;font-size:12.5px;padding:4px 9px;border-radius:7px;border:1px solid var(--accent);color:var(--accent);white-space:nowrap;margin-right:2px}
+.csl-ord:hover{background:rgba(31,91,76,.08)}.csl-ord:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.csl-r.ox{box-shadow:inset 0 0 0 1.5px #d9822b;border-radius:6px}
+.csl-clash{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b3392b;margin-left:5px;flex:none}
+.csl-ox{background:#fff4dc;border:1px solid #edc77a;color:#6e4a00;border-radius:7px;padding:6px 9px;font-size:13px;margin:4px 0}
+.csl-cl{background:#fbeceb;border:1px solid #efc2bd;color:#8f2a20;border-radius:7px;padding:6px 9px;font-size:13px;margin:4px 0}
+.csl-cl b{font-weight:600;margin-right:6px}.csl-cl small{color:#8f2a20;opacity:.85}
+@media(max-width:700px){.csl-tools{flex-wrap:nowrap!important;gap:4px!important}.csl-tools .csl-jump{flex:1 1 0;min-width:0;padding:6px 0!important;text-align:center;white-space:nowrap}.csl-ord{padding:5px 7px}}
 .csl-sep{break-inside:avoid;break-after:avoid;font-size:11.5px;color:var(--text2);padding:6px 9px 2px}
 .csl-zone{break-inside:avoid;break-after:avoid;padding:3px 0 2px}
 .csl-zone span{font-size:11.5px;color:#7a5a2c;background:#f4ead9;border-radius:5px;padding:2px 8px}
