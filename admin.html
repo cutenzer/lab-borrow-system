@@ -2515,7 +2515,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-01f';
+const ADMIN_VERSION='2026-12-01g';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -14640,6 +14640,202 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   syncBtn();
   window.matchMedia('(min-width:1100px)').addEventListener?.('change',()=>{closePop();render();});
   render();
+})();
+</script>
+<style id="fm-v1">
+/* ── 2026-12-01 浮動選單（fm-v1）：只在手機／平板（<1100px）出現；右上「選單」照舊保留 ──
+   平常貼在左或右邊只露半個圓；點一下滑出來，9 頁繞一圈；推到邊上、甩、3 秒沒碰、捲動都會收回邊上 */
+.fm-btn,.fm-it,.fm-dim{display:none}
+@media(max-width:1099px){
+  body.fm-on .fm-btn{display:block}
+  body.fm-on .fm-it,body.fm-on .fm-dim{display:flex}
+}
+.fm-btn{position:fixed;left:0;top:0;width:var(--fms,56px);height:var(--fms,56px);margin:calc(var(--fms,56px)/-2) 0 0 calc(var(--fms,56px)/-2);border-radius:50%;z-index:152;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  background:rgba(31,35,38,.65);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 0 0 1px rgba(255,255,255,.85),0 4px 12px rgba(0,0,0,.22);
+  transition:left var(--fmd,.26s) cubic-bezier(.2,.8,.2,1),top var(--fmd,.26s) cubic-bezier(.2,.8,.2,1),opacity .2s,transform .12s}
+.fm-btn:focus-visible{outline:3px solid #7fd1a8;outline-offset:3px}
+body.fm-open .fm-btn{background:#1f2326;opacity:1!important}
+.fm-btn.drag{transform:scale(1.08);transition:transform .12s,opacity .1s}
+body.fm-hide .fm-btn{opacity:0!important;pointer-events:none}
+.fm-dim{position:fixed;inset:0;z-index:150;background:#1f2326;opacity:0;pointer-events:none;transition:opacity .2s}
+body.fm-open .fm-dim{opacity:.25;pointer-events:auto}
+.fm-it{position:fixed;left:0;top:0;z-index:151;width:50px;height:50px;margin:-25px 0 0 -25px;border:0;padding:0;border-radius:50%;background:#fbf9f4;box-shadow:inset 0 0 0 1.5px #1f2326;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.15;font-weight:500;font-family:inherit;color:#1f2326;cursor:pointer;
+  transform:scale(.3);opacity:0;pointer-events:none;transition:left .28s cubic-bezier(.2,.8,.2,1),top .28s cubic-bezier(.2,.8,.2,1),transform .24s,opacity .18s;-webkit-tap-highlight-color:transparent}
+body.fm-open .fm-it{transform:scale(1);opacity:1;pointer-events:auto}
+.fm-it.on{background:#1f2326;color:#fff}
+.fm-it:focus-visible{outline:3px solid #7fd1a8;outline-offset:2px}
+.fm-it .fm-n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#c2410c;color:#fff;font-size:11px;line-height:18px;font-weight:700;font-family:inherit}
+/* 第一次使用的教學 */
+.fm-spot{position:fixed;z-index:155;border-radius:50%;pointer-events:none;box-shadow:0 0 0 2000px rgba(20,23,25,.62);transition:all .3s cubic-bezier(.2,.8,.2,1)}
+.fm-spot::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #fbf9f4;animation:fmPulse 1.4s ease-out infinite}
+@keyframes fmPulse{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.35);opacity:0}}
+body.fm-tut .fm-btn,body.fm-tut .fm-it{z-index:157}
+body.fm-tut .fm-dim{z-index:156}
+.fm-bub{position:fixed;left:14px;right:14px;z-index:158;display:block;background:#fbf9f4;border-radius:12px;padding:12px 14px 10px;color:#22262a;font-size:14px;line-height:1.55;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:420px;margin:0 auto}
+.fm-bub b{display:block;font-size:15.5px;margin-bottom:2px}
+.fm-bub .ft{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#5f5b54}
+.fm-bub .dots{display:flex;gap:4px}.fm-bub .dots i{width:6px;height:6px;border-radius:50%;background:#cfc8b8}.fm-bub .dots i.on{background:#1f2326}
+.fm-bub button{border:0;background:none;font:inherit;color:#5f5b54;padding:6px 4px;cursor:pointer}
+.fm-bub button.first{margin-left:auto}
+/* 右上「選單」裡的設定 */
+.fm-set{border-top:1px solid var(--border);margin-top:6px;padding-top:4px}
+.fm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 6px;font-size:15px}
+.fm-seg{display:inline-flex;background:var(--surface2);border-radius:8px;padding:3px}
+.fm-seg button{border:0;background:none;font:inherit;font-size:14px;padding:5px 14px;border-radius:6px;cursor:pointer;color:var(--text2)}
+.fm-seg button.on{background:var(--surface);color:var(--text);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+@media(prefers-reduced-motion:reduce){.fm-btn,.fm-it,.fm-spot{transition-duration:.01s!important}.fm-spot::after{animation:none}}
+</style>
+<script id="fm-v1-js">
+// ── 2026-12-01 浮動選單（fm-v1）──
+// 換頁一律呼叫原本的 showTab()，跟右上「選單」、電腦版側欄走同一條路；這裡只負責按鈕的位置和動畫。
+// 個人設定（開關、大小、停在哪一邊、高度、教學看過沒）存在這支手機的瀏覽器（localStorage），不進資料庫。
+(function(){
+  const LS={get:(k,d)=>{try{const v=localStorage.getItem('fm_'+k);return v===null?d:v;}catch(_){return d;}},set:(k,v)=>{try{localStorage.setItem('fm_'+k,v);}catch(_){}}};
+  const PAGES=[['overview','總覽'],['borrow','借用'],['venue','場地'],['templates','課綱'],['equipment','器材'],['chemicals','藥品'],['all','全部<br>記錄'],['semruns','實驗<br>紀錄'],['settings','設定']];
+  const SIZE={s:48,m:56,l:64};
+  const R=88,PAD=28,MOVE=6,FLING=0.9,IDLE=3000;
+  const mobile=()=>!window.matchMedia('(min-width:1100px)').matches;
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  // 畫面元件
+  const dim=document.createElement('div');dim.className='fm-dim';
+  const btn=document.createElement('div');btn.className='fm-btn';btn.setAttribute('role','button');btn.tabIndex=0;btn.setAttribute('aria-label','浮動選單');btn.setAttribute('aria-expanded','false');
+  const its=PAGES.map(([k,l])=>{const b=document.createElement('button');b.type='button';b.className='fm-it';b.dataset.k=k;b.innerHTML=l;b.setAttribute('aria-label',l.replace('<br>',''));return b;});
+  document.body.append(dim,...its,btn);
+  // 狀態
+  let side=LS.get('side','R')==='L'?'L':'R',yf=parseFloat(LS.get('y','0.72'));if(!(yf>0&&yf<1))yf=0.72;
+  let tucked=true,bx=0,cx=0,cy=0,timer=null,open=false;
+  const S=()=>SIZE[LS.get('size','m')]||56;
+  const top=()=>{const h=document.querySelector('#adminWrap>header');return (h?h.getBoundingClientRect().bottom:56)+8;};
+  const vw=()=>document.documentElement.clientWidth,vh=()=>(window.visualViewport?window.visualViewport.height:window.innerHeight);
+  const TL=()=>-2,TR=()=>vw()+2,EDGE=()=>S()*0.6+6;
+  const fade=x=>{const d=Math.min(x-TL(),TR()-x);return .45+.55*cl(d/(EDGE()+6),0,1);};
+  const by=()=>cl(yf*vh(),top()+S()/2,vh()-S()/2-12);
+  const curKey=()=>{const t=typeof navCurPage==='function'?navCurPage():'';return BORROW_TABS.includes(t)?'borrow':SETTINGS_TABS.includes(t)?'settings':t;};
+  function badges(){its.forEach(b=>{const src=document.querySelector(`.tabs [data-tab="${b.dataset.k}"] .tab-badge.show, #tabMoreMenu [data-tab="${b.dataset.k}"] .tab-badge.show`);
+    let n=b.querySelector('.fm-n');const v=src?parseInt(src.textContent,10):0;
+    if(v>0){if(!n){n=document.createElement('span');n.className='fm-n';b.appendChild(n);}n.textContent=v>99?'99+':String(v);}else if(n)n.remove();});}
+  function place(dur){
+    btn.style.setProperty('--fms',S()+'px');btn.style.setProperty('--fmd',(dur||.26)+'s');
+    let x,y;
+    if(open){x=cx;y=cy;}else{x=tucked?(side==='R'?TR():TL()):bx;y=by();}
+    btn.style.left=x+'px';btn.style.top=y+'px';btn.style.opacity=open?1:fade(x);
+    const cur=PAGES.findIndex(p=>p[0]===curKey());
+    its.forEach((e,i)=>{const a=(-90+(i-(cur<0?0:cur))*360/PAGES.length)*Math.PI/180;
+      e.style.left=(open?x+R*Math.cos(a):x)+'px';e.style.top=(open?y+R*Math.sin(a):y)+'px';e.style.transitionDelay=open?(i*18)+'ms':'0ms';
+      e.classList.toggle('on',i===cur);e.tabIndex=open?0:-1;});
+    if(tut.step>=0)setTimeout(tut.draw,(dur||.26)*1000+30);
+  }
+  function setOpen(v){
+    open=v;document.body.classList.toggle('fm-open',v);btn.setAttribute('aria-expanded',String(v));
+    if(v){clearTimeout(timer);badges();const sx=tucked?(side==='R'?TR():TL()):bx;cx=cl(sx,R+PAD,vw()-R-PAD);cy=cl(by(),top()+R+PAD-8,vh()-R-PAD);}
+    else tucked=true;
+    place(.3);
+    if(v)setTimeout(()=>{const on=its.find(e=>e.classList.contains('on'))||its[0];on.focus({preventScroll:true});},320);
+  }
+  function tuck(dur){if(open)return;clearTimeout(timer);tucked=true;place(dur);LS.set('side',side);}
+  function idle(){clearTimeout(timer);timer=setTimeout(()=>tuck(.45),IDLE);}
+  // 顯示條件：手機版、已登入（後台畫面出現）、使用者沒關掉、沒在打字（鍵盤打開時先藏起來）
+  function refresh(){
+    const wrap=document.getElementById('adminWrap');
+    const on=mobile()&&LS.get('on','1')==='1'&&wrap&&wrap.style.display!=='none';
+    document.body.classList.toggle('fm-on',!!on);
+    if(!on&&open)setOpen(false);
+    if(on){place();if(LS.get('tut','0')!=='1'&&tut.step<0)setTimeout(()=>tut.start(),600);}
+  }
+  const typing=()=>{const a=document.activeElement;return a&&(a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select')||a.isContentEditable);};
+  document.addEventListener('focusin',()=>document.body.classList.toggle('fm-hide',typing()));
+  document.addEventListener('focusout',()=>setTimeout(()=>document.body.classList.toggle('fm-hide',typing()),50));
+  window.addEventListener('scroll',e=>{if(!open&&!tucked&&tut.step<0)tuck(.3);},{passive:true,capture:true});
+  window.addEventListener('resize',()=>{if(open)setOpen(false);else place(.01);});
+  window.matchMedia('(min-width:1100px)').addEventListener?.('change',refresh);
+  const wrapEl=document.getElementById('adminWrap');if(wrapEl)new MutationObserver(refresh).observe(wrapEl,{attributes:true,attributeFilter:['style']});
+  // 拖動、點一下、甩
+  let down=false,drag=false,sx=0,sy=0,ox=0,oy=0,hist=[];
+  btn.addEventListener('pointerdown',e=>{btn.setPointerCapture(e.pointerId);down=true;drag=false;sx=e.clientX;sy=e.clientY;hist=[[performance.now(),e.clientX]];
+    ox=e.clientX-parseFloat(btn.style.left);oy=e.clientY-parseFloat(btn.style.top);});
+  btn.addEventListener('pointermove',e=>{if(!down)return;
+    if(!drag){if(Math.hypot(e.clientX-sx,e.clientY-sy)<MOVE)return;
+      if(tut.step===0||tut.step===1)return;            // 教學前兩步先不讓拖
+      drag=true;clearTimeout(timer);if(open){open=false;document.body.classList.remove('fm-open');btn.setAttribute('aria-expanded','false');bx=cx;yf=cy/vh();}else if(tucked)bx=side==='R'?TR():TL();
+      tucked=false;btn.classList.add('drag');place();}
+    bx=cl(e.clientX-ox,TL(),TR());yf=cl(e.clientY-oy,top()+S()/2,vh()-S()/2-12)/vh();
+    btn.style.left=bx+'px';btn.style.top=by()+'px';btn.style.opacity=fade(bx);if(tut.step>=0)tut.draw();
+    hist.push([performance.now(),e.clientX]);if(hist.length>6)hist.shift();});
+  const endDrag=()=>{
+    btn.classList.remove('drag');LS.set('y',yf.toFixed(3));
+    let v=0;if(hist.length>1){const a=hist[0],b=hist[hist.length-1];v=(b[1]-a[1])/Math.max(1,b[0]-a[0]);}
+    if(Math.abs(v)>FLING){side=v>0?'R':'L';tuck(cl(Math.abs((side==='R'?TR():TL())-bx)/Math.abs(v)/1000,.08,.3));tut.ev('drag');tut.ev('tuck');return;}
+    if(bx<EDGE()||bx>vw()-EDGE()){side=bx>vw()/2?'R':'L';tuck(.15);tut.ev('drag');tut.ev('tuck');return;}
+    side=bx>vw()/2?'R':'L';LS.set('side',side);place();idle();tut.ev('drag');
+  };
+  btn.addEventListener('pointerup',()=>{if(!down)return;down=false;if(drag){drag=false;endDrag();return;}setOpen(!open);if(open)tut.ev('open');});
+  btn.addEventListener('pointercancel',()=>{down=false;if(drag){drag=false;btn.classList.remove('drag');place();idle();}});
+  btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setOpen(!open);if(open)tut.ev('open');}});
+  dim.addEventListener('click',()=>{if(tut.step===1)return;setOpen(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){setOpen(false);btn.focus();}});
+  its.forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;setOpen(false);if(PAGES.some(p=>p[0]===k))showTab(k);tut.ev('pick');}));
+  // 換頁後（不管從哪裡換）圓圈上的「目前這頁」跟著更新
+  if(typeof showTab==='function'){const f=showTab;window.showTab=function(){const r=f.apply(this,arguments);try{if(!open)place(.01);}catch(_){}return r;};}
+
+  // ── 第一次使用的教學：每一步要真的做一次動作才往下；跳過或做完就記住，不再自動出現 ──
+  const tut={step:-1,spot:null,bub:null};
+  const STEPS=[
+    {t:'這顆是浮動選單',d:'它平常貼在邊上休息。點它一下看看。',wait:'open',ring:false},
+    {t:'9 頁都在這一圈上',d:'目前所在的頁在正上方，點任何一頁就會換過去。',wait:'pick',ring:true,topBub:true},
+    {t:'它可以搬家',d:'按住它，拖到你拇指順手的高度再放開。',wait:'drag',skip:true},
+    {t:'不用時，推回邊上',d:'往邊上一推或一甩，它就收起來；3 秒沒碰、捲動畫面也會自己收。',wait:'tuck',skip:true}
+  ];
+  tut.draw=function(){
+    if(tut.step<0||!tut.spot)return;const s=STEPS[tut.step];
+    let x,y,r;
+    if(s.ring&&open){x=cx;y=cy;r=R+32;}else{x=cl(parseFloat(btn.style.left),0,vw());y=parseFloat(btn.style.top);r=S()/2+8;}
+    Object.assign(tut.spot.style,{left:(x-r)+'px',top:(y-r)+'px',width:2*r+'px',height:2*r+'px'});
+    const below=y<vh()/2;
+    if(s.topBub){tut.bub.style.top=(top()+6)+'px';tut.bub.style.bottom='auto';}
+    else if(below){tut.bub.style.top=(y+r+14)+'px';tut.bub.style.bottom='auto';}
+    else{tut.bub.style.top='auto';tut.bub.style.bottom=(vh()-y+r+14)+'px';}
+  };
+  tut.show=function(){
+    if(tut.step>=STEPS.length){tut.end();return;}
+    const s=STEPS[tut.step];
+    tut.bub.innerHTML=`<b></b><span></span><div class="ft"><span class="dots">${STEPS.map((_,i)=>`<i class="${i===tut.step?'on':''}"></i>`).join('')}</span>${s.skip?'<button type="button" class="first" data-a="next">先不用</button><button type="button" data-a="skip">跳過教學</button>':'<button type="button" class="first" data-a="skip">跳過教學</button>'}</div>`;
+    tut.bub.querySelector('b').textContent=s.t;tut.bub.querySelector('span').textContent=s.d;
+    tut.draw();
+  };
+  tut.start=function(){
+    if(!document.body.classList.contains('fm-on'))return;
+    if(open)setOpen(false);
+    tut.step=0;document.body.classList.add('fm-tut');
+    tut.spot=document.createElement('div');tut.spot.className='fm-spot';
+    tut.bub=document.createElement('div');tut.bub.className='fm-bub';tut.bub.setAttribute('role','dialog');tut.bub.setAttribute('aria-label','浮動選單教學');
+    document.body.append(tut.spot,tut.bub);
+    tut.bub.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='skip')tut.end();else{tut.step++;tut.show();}});
+    tut.show();
+  };
+  tut.ev=function(name){if(tut.step<0)return;if(STEPS[tut.step].wait===name){tut.step++;setTimeout(tut.show,340);}};
+  tut.end=function(){tut.step=-1;LS.set('tut','1');document.body.classList.remove('fm-tut');tut.spot&&tut.spot.remove();tut.bub&&tut.bub.remove();tut.spot=tut.bub=null;};
+  window.fmTutorial=()=>{LS.set('tut','0');if(typeof closeModal==='function')closeModal();setTimeout(()=>{tut.end();LS.set('tut','0');tut.start();},250);};
+
+  // ── 右上「選單」裡加：顯示浮動選單、大小、重看教學 ──
+  if(typeof openSettingsSheet==='function'){
+    const o=openSettingsSheet;
+    window.openSettingsSheet=function(){
+      const r=o.apply(this,arguments);
+      try{
+        const sheet=document.querySelector('#modalOverlay .settings-sheet');if(!sheet||document.getElementById('fmSet'))return r;
+        const on=LS.get('on','1')==='1',sz=LS.get('size','m');
+        sheet.insertAdjacentHTML('afterend',`<div class="fm-set" id="fmSet"><div class="ss-group">浮動選單</div>
+          <label class="fm-row"><span>顯示浮動選單</span><input type="checkbox" class="set-sw" id="fmOn"${on?' checked':''}></label>
+          <div class="fm-row"><span>大小</span><span class="fm-seg" role="group" aria-label="浮動選單大小">${[['s','小'],['m','中'],['l','大']].map(([k,l])=>`<button type="button" data-sz="${k}" class="${k===sz?'on':''}" aria-pressed="${k===sz}">${l}</button>`).join('')}</span></div>
+          <div class="fm-row"><span>使用教學</span><button type="button" class="btn btn-secondary btn-sm" id="fmTutBtn">重看教學</button></div></div>`);
+        document.getElementById('fmOn').addEventListener('change',e=>{LS.set('on',e.target.checked?'1':'0');refresh();});
+        document.querySelectorAll('#fmSet [data-sz]').forEach(b=>b.addEventListener('click',()=>{LS.set('size',b.dataset.sz);document.querySelectorAll('#fmSet [data-sz]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));});place(.2);}));
+        document.getElementById('fmTutBtn').addEventListener('click',()=>{LS.set('on','1');refresh();window.fmTutorial();});
+      }catch(_){}
+      return r;
+    };
+  }
+  refresh();
 })();
 </script>
 </body>
