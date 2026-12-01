@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-01a';
+const ADMIN_VERSION='2026-12-01b';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -14309,6 +14309,7 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   .ctx-i .d{width:8px;height:8px;border-radius:50%;flex:none}
   .ctx-i em{margin-left:auto;font-style:normal;font-size:12px;color:var(--text2);font-family:'DM Mono',monospace}
   .ctx-i em.w{color:var(--danger);font-weight:700}
+  .ctx-car{font-size:11px;color:var(--text2);margin-left:2px}
   .ctx-i.sub{padding-left:26px;font-size:13px;min-height:30px}
   .ctx-i.sub small{color:var(--text2);font-size:11px;margin-left:2px}
   .ctx-empty{font-size:13px;color:var(--text2);margin:6px 8px}
@@ -14338,6 +14339,20 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .vwk-f{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);margin-top:4px;padding:8px 10px 4px;font-size:13px;color:var(--text2)}
 .vwk-f input{flex:1;min-width:0;height:34px;padding:0 8px;font-size:14px}
 .vwk-none{padding:10px;font-size:13px;color:var(--text2)}
+
+/* 設定頁的開關改成打勾（2026-12-01）：方框＋白色勾，跟一般核取方塊同一種樣子 */
+.set-sw{appearance:none;-webkit-appearance:none;width:20px!important;height:20px!important;min-width:20px;margin:0;border:1.5px solid #b9b2a4;border-radius:5px;background:#fff;cursor:pointer;flex-shrink:0;transition:background-color .12s,border-color .12s}
+.set-sw:checked{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.set-sw:hover{border-color:var(--accent)}
+/* 借用目的：電腦、平板排成表格，欄名只寫一次在最上面；手機維持每格旁邊寫字 */
+.pp-head{display:none}
+@media(min-width:700px){
+  #purposeList .pp-row,#purposeList .pp-head{grid-template-columns:auto minmax(120px,1fr) 340px 56px}
+  #purposeList .pp-checks,#purposeList .pp-hc{display:grid;grid-template-columns:repeat(4,85px);gap:0;justify-items:center}
+  #purposeList .pp-checks label{font-size:0;gap:0;padding:8px 20px;cursor:pointer}
+  #purposeList .pp-head{display:grid;gap:10px;align-items:end;padding:0 11px 6px;font-size:12px;color:var(--text2)}
+  #purposeList .pp-head>span:first-child{width:28px}
+}
 </style>
 <script id="ctx-v1-js">
 // ── 2026-12-01 雙層側欄（ctx-v1）──
@@ -14380,6 +14395,7 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   }
   window.eqCabsOf=eqCabsOf;
   window.eqCabSel=null;   // {room, cab}；cab＝'__none' 代表沒有櫃位
+  let eqOpen='';          // 櫃位清單展開的是哪一間；再點一次同一間＝收合
   window.eqCabPass=function(e,room){
     const s=window.eqCabSel;if(!s||!wide()||s.room!==room)return true;
     const cabs=eqCabsOf(e);return s.cab==='__none'?!cabs.length:cabs.includes(s.cab);
@@ -14388,10 +14404,12 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     const all=(typeof allAdminEquipment!=='undefined'&&allAdminEquipment)||[];
     const room=document.getElementById('adminEquipRoomFilter')?.value||'';
     const cnt={};all.forEach(e=>{cnt[e.room]=(cnt[e.room]||0)+1;});
+    if(eqOpen!==null&&eqOpen!==room)eqOpen=room||null;   // 房間被別處換掉（例如總覽的連結）：跟著展開那一間
     let h=head('器材')+`<div class="ctx-l">實驗室</div>`+item('eqroom','','全部實驗室',{on:!room,n:all.length||''});
     ROOMS.forEach(([k,l])=>{
-      h+=item('eqroom',k,esc(l),{on:room===k,n:cnt[k]||0,dot:SUBJ_C[l]});
-      if(room!==k)return;
+      const open=room===k&&eqOpen===k;
+      h+=item('eqroom',k,`${esc(l)}${room===k?`<span class="ctx-car" aria-hidden="true">${open?'▾':'▸'}</span>`:''}`,{on:room===k,n:cnt[k]||0,dot:SUBJ_C[l]});
+      if(!open)return;
       const cabs={};let none=0;
       all.filter(e=>e.room===k).forEach(e=>{const c=eqCabsOf(e);if(!c.length)none++;c.forEach(x=>{cabs[x]=(cabs[x]||0)+1;});});
       const keys=Object.keys(cabs).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
@@ -14456,7 +14474,15 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     const a=b.dataset.act,v=b.dataset.v||'';
     if(a==='close'){setOff(true);return;}
     if(a==='tab'){showTab(v);return;}
-    if(a==='eqroom'){const s=document.getElementById('adminEquipRoomFilter');if(s){s.value=v;}window.eqCabSel=null;adminEquipPage=1;filterAdminEquip();return;}
+    if(a==='eqroom'){
+      const s=document.getElementById('adminEquipRoomFilter');const cur=s?s.value:'';
+      if(v&&v===cur){   // 再點一次選中的那一間：櫃位清單收合／展開（收合時櫃位篩選一起取消）
+        eqOpen=eqOpen===v?null:v;
+        if(eqOpen===null&&window.eqCabSel){window.eqCabSel=null;adminEquipPage=1;filterAdminEquip();}else render();
+        return;
+      }
+      if(s){s.value=v;}eqOpen=v||'';window.eqCabSel=null;adminEquipPage=1;filterAdminEquip();return;
+    }
     if(a==='eqcab'){const room=document.getElementById('adminEquipRoomFilter')?.value||'';window.eqCabSel=v?{room,cab:v}:null;adminEquipPage=1;filterAdminEquip();return;}
     if(a==='chemcab'){const c=parseInt(v,10);if(c>=1&&c<=4&&typeof adminCabUI!=='undefined'){Object.assign(adminCabUI.state,{cab:c,col:null,locId:null,tray:null,zone:null});adminCabUI.render();}return;}
     if(a==='chemtab'){if(['sort','zero','noloc'].includes(v))setChemTab(v);render();return;}
@@ -14467,6 +14493,12 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   const wrapFn=(name,after)=>{const f=window[name];if(typeof f!=='function')return;window[name]=function(){const r=f.apply(this,arguments);try{after(r,arguments);}catch(_){}return r;};};
   ['showTab','renderBorrowSubtabs','renderSettingsSubtabs','filterAdminEquip','setChemTab','chemTodoCount'].forEach(n=>wrapFn(n,()=>render()));
   if(typeof adminCabUI!=='undefined'){const r0=adminCabUI.render;adminCabUI.render=function(){const r=r0.apply(this,arguments);if(navCurPage()==='chemicals')render();return r;};}
+
+  // 借用目的表格的欄名（只在電腦、平板顯示）
+  wrapFn('renderPurposeRows',()=>{
+    const l=document.querySelector('#purposeList .pp-list');if(!l||l.querySelector('.pp-head'))return;
+    l.insertAdjacentHTML('afterbegin','<div class="pp-head" aria-hidden="true"><span></span><span>名稱</span><div class="pp-hc"><span>老師可選</span><span>學生可選</span><span>需保證金</span><span>啟用</span></div><span></span></div>');
+  });
   // 場地：記下這週每間實驗室幾節（待審核＋已核准，不算已拒絕）
   wrapFn('renderAdminVenueTable',(r,args)=>{
     const ex=args[1]||[];venueCnt={};
