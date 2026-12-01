@@ -2513,7 +2513,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-11-30l';
+const ADMIN_VERSION='2026-12-01a';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -9245,6 +9245,7 @@ function filterAdminEquip(){
   const lowStockOnly=document.getElementById('adminEquipLowStock')?.checked;
   const base=allAdminEquipment.filter(e=>{
     if(room&&e.room!==room)return false;
+    if(window.eqCabPass&&!window.eqCabPass(e,room))return false;   // 2026-12-01 情境欄選了櫃位（只有電腦版）
     if(q&&!((e.name||'').toLowerCase().includes(q)||(e.spec||'').toLowerCase().includes(q)||(e.alias||'').toLowerCase().includes(q)||assetHit(e.asset_no,q)))return false;
     if(lowStockOnly&&!adminIsLowStock(e))return false;
     if(eqQuick==='old'&&!(e.is_available!==false&&eqCountedMs(e)<Date.now()-STK_CYCLE_DAYS*864e5))return false;
@@ -14265,5 +14266,271 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .csl-tb select{flex:0 0 auto!important;width:auto;max-width:42%;min-width:0!important}
 @media(max-width:700px){.csl-tb input,.csl-tb select{height:40px;font-size:15px}.csl-tools{padding-bottom:5px}.csl-jump{padding:3px 8px}.csl-tabs button{padding:4px 2px 5px}}
 </style>
+<style id="ctx-v1">
+/* ── 2026-12-01 雙層側欄（ctx-v1）：電腦版左邊＝深色窄軌（去哪一頁）＋淺色情境欄（看哪一堆） ──
+   手機／平板（<1100px）完全不動：右上「選單」、頁內的下拉照舊 */
+.ctx,.ctx-open,.vwk-btn{display:none}
+@media(min-width:1100px){
+  body{--railw:64px;--ctxw:232px;--sidew:64px}
+  body.has-ctx:not(.ctx-off){--sidew:296px}
+  #adminWrap{padding-left:var(--sidew)!important}
+  /* 窄軌：只留圖示＋短名稱 */
+  .tabs{width:64px!important;padding:64px 4px 12px!important;align-items:center!important;gap:2px!important}
+  .tabs::before{display:none!important}
+  .tabs::after{left:18px!important;top:16px!important}
+  .tabs .tab-group-label{display:none!important}
+  .tabs .tab,.tab-more-menu button{width:56px!important;flex-direction:column!important;align-items:center!important;justify-content:center;gap:3px!important;padding:8px 0 6px!important;border-radius:10px!important;font-size:11px!important;line-height:1.2;text-align:center!important;position:relative}
+  .tabs .tab .tab-label,.tab-more-menu button>span:not(.tab-short):not(.tab-badge){display:none!important}
+  .tab-short{display:block;font-size:11px;letter-spacing:0;white-space:nowrap}
+  .tabs .tab .ico,.tab-more-menu button svg{width:20px!important;height:20px!important;flex:none}
+  .tabs .tab.active::before,.tab-more-menu button.active::before{content:"";position:absolute;left:-4px;top:10px;bottom:10px;width:3px;border-radius:2px;background:#7fd1a8}
+  .tabs .tab-badge{position:absolute!important;top:2px;right:6px;margin:0!important;min-width:18px!important;height:18px!important;border-radius:9px!important;font-size:11px!important;padding:0 4px;display:none;align-items:center;justify-content:center}
+  .tabs .tab-badge.show{display:inline-flex}
+  .tab-more-wrap{width:56px}
+  .tab-more-menu,.tab-more-menu.show{margin-top:10px!important;padding-top:10px!important;border-top:1px solid #3a4043!important;align-items:center}
+  .side-foot{padding:10px 0 0!important;align-items:center;width:56px}
+  .side-foot>span{display:none}
+  .side-foot .sf-btns{flex-direction:column!important;gap:4px!important}
+  .side-foot .sf-btns .btn{width:52px;padding:5px 2px!important;font-size:11px!important;justify-content:center;line-height:1.25;white-space:normal}
+  #pendingList .bsel-bar.on .bsel-float{left:calc(var(--sidew) + 16px)!important}
+  /* 情境欄 */
+  body.has-ctx:not(.ctx-off) .ctx{display:flex}
+  .ctx{position:fixed;left:64px;top:0;bottom:0;width:232px;z-index:105;flex-direction:column;background:var(--surface2);border-right:1px solid var(--border);padding:18px 10px 14px;overflow-y:auto;overscroll-behavior:contain}
+  .ctx-h{display:flex;align-items:center;justify-content:space-between;margin:0 6px 8px}
+  .ctx-h b{font-size:16px}
+  .ctx-x{border:0;background:none;color:var(--text2);font-size:18px;line-height:1;width:28px;height:28px;border-radius:6px;cursor:pointer}
+  .ctx-x:hover{background:var(--border)}
+  .ctx-l{font-size:12px;color:var(--text2);margin:14px 8px 4px}
+  .ctx-l:first-of-type{margin-top:4px}
+  .ctx-i{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:6px 8px;border:0;border-radius:7px;background:none;font:inherit;font-size:14px;color:var(--text);text-align:left;cursor:pointer}
+  .ctx-i:hover{background:rgba(0,0,0,.04)}
+  .ctx-i.on{background:var(--surface);box-shadow:0 0 0 1px var(--border);font-weight:700}
+  .ctx-i:focus-visible,.ctx-x:focus-visible,.ctx-open:focus-visible,.vwk-btn:focus-visible,.vwk-r:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .ctx-i .d{width:8px;height:8px;border-radius:50%;flex:none}
+  .ctx-i em{margin-left:auto;font-style:normal;font-size:12px;color:var(--text2);font-family:'DM Mono',monospace}
+  .ctx-i em.w{color:var(--danger);font-weight:700}
+  .ctx-i.sub{padding-left:26px;font-size:13px;min-height:30px}
+  .ctx-i.sub small{color:var(--text2);font-size:11px;margin-left:2px}
+  .ctx-empty{font-size:13px;color:var(--text2);margin:6px 8px}
+  .ctx-tip{font-size:12px;color:var(--text2);margin:auto 8px 0;padding-top:12px}
+  body.has-ctx.ctx-off .ctx-open{display:flex}
+  .ctx-open{position:fixed;left:64px;top:14px;z-index:105;width:22px;height:40px;align-items:center;justify-content:center;border:1px solid var(--border);border-left:0;border-radius:0 8px 8px 0;background:var(--surface2);color:var(--text2);cursor:pointer;font-size:14px}
+  /* 搬進情境欄的頁內選擇器，電腦版收起來（手機照舊） */
+  .bw-subtabs,#adminVenueLabTabs,#adminEquipRoomFilter,#adminChemCab .cab-tabs{display:none!important}
+  /* 場地：週次列靠左、放在週曆上方（主區版） */
+  #panel-venue .vn-bar{justify-content:flex-start}
+  #panel-venue .vn-nav{margin-left:0;position:relative}
+  #panel-venue #adminWeekSelector,#panel-venue #adminVenueWeekLabel{display:none!important}
+  .vwk-btn{display:inline-flex;align-items:center;gap:10px;height:36px;padding:0 12px;border:2px solid var(--accent);border-radius:8px;background:var(--surface);font:inherit;font-size:15px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap}
+  .vwk-btn span{font-weight:400;color:var(--text2)}
+  .vwk-btn i{font-style:normal;font-size:11px;color:var(--text2)}
+}
+.vwk-pop{position:fixed;z-index:320;width:340px;max-width:calc(100vw - 24px);background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column}
+.vwk-list{max-height:min(380px,60vh);overflow-y:auto;overscroll-behavior:contain}
+.vwk-m{font-size:12px;color:var(--text2);padding:8px 10px 2px}
+.vwk-r{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:0 6px;width:100%;padding:7px 10px;border:0;border-radius:6px;background:none;font:inherit;font-size:14px;color:var(--text);text-align:left;cursor:pointer}
+.vwk-r:hover{background:var(--surface2)}
+.vwk-r small{grid-column:2/4;color:#8a5a10;font-size:12px}
+.vwk-r em{font-style:normal;font-size:11px;color:var(--accent);font-weight:700}
+.vwk-r.past{color:#9a948a}
+.vwk-r.on{background:var(--accent);color:#fff}
+.vwk-r.on small,.vwk-r.on em{color:#f3e3b5}
+.vwk-f{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);margin-top:4px;padding:8px 10px 4px;font-size:13px;color:var(--text2)}
+.vwk-f input{flex:1;min-width:0;height:34px;padding:0 8px;font-size:14px}
+.vwk-none{padding:10px;font-size:13px;color:var(--text2)}
+</style>
+<script id="ctx-v1-js">
+// ── 2026-12-01 雙層側欄（ctx-v1）──
+// 做法：情境欄不另外寫一套篩選邏輯，而是「代按」各頁原本的選擇器（房間下拉、借用分頁、設定分頁、藥品櫃分頁、場地實驗室）。
+// 原本的選擇器電腦版藏起來、手機照舊，所以手機完全不受影響；資料一律用 escH 跳脫後才放進畫面。
+(function(){
+  const wide=()=>window.matchMedia('(min-width:1100px)').matches;
+  const esc=s=>escH(s);
+  // 窄軌的短名稱（滑鼠停著會顯示完整名稱）
+  const SHORT={overview:'總覽',borrow:'借用',venue:'場地',all:'全部記錄',equipment:'器材',chemicals:'藥品',templates:'課綱',semruns:'實驗紀錄',settings:'設定'};
+  document.querySelectorAll('.tabs .tab[data-tab],.tab-more-menu button[data-tab]').forEach(b=>{
+    const k=b.dataset.tab;if(!SHORT[k]||b.querySelector('.tab-short'))return;
+    const full=(b.querySelector('.tab-label,span:not(.tab-badge)')?.textContent||'').trim();
+    if(full&&!b.title)b.title=full;
+    const s=document.createElement('span');s.className='tab-short';s.textContent=SHORT[k];
+    const badge=b.querySelector('.tab-badge');b.insertBefore(s,badge||null);
+  });
+  // 情境欄骨架
+  const ctx=document.createElement('aside');ctx.className='ctx';ctx.id='ctxCol';ctx.setAttribute('aria-label','範圍');
+  const opener=document.createElement('button');opener.type='button';opener.className='ctx-open';opener.textContent='›';opener.title='展開情境欄（Ctrl + \\）';opener.setAttribute('aria-label','展開情境欄');
+  const wrap=document.getElementById('adminWrap');(wrap||document.body).appendChild(ctx);(wrap||document.body).appendChild(opener);
+  let off=false;try{off=localStorage.getItem('ctxOff')==='1';}catch(_){}
+  const setOff=v=>{off=v;document.body.classList.toggle('ctx-off',v);try{localStorage.setItem('ctxOff',v?'1':'0');}catch(_){}};
+  setOff(off);
+  opener.onclick=()=>setOff(false);
+  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='\\'&&wide()&&document.body.classList.contains('has-ctx')){e.preventDefault();setOff(!off);}});
+
+  const KIND=t=>(BORROW_TABS.includes(t)?'borrow':SETTINGS_TABS.includes(t)?'set':{venue:'venue',equipment:'eq',chemicals:'chem'}[t]||'');
+  const SUBJ_C={'生物':'#3a9b6b','物理':'#3f6fb5','化學':'#d9622b','理化':'#8a5cc2','地科':'#a0743c','教具室':'#8a8f8c'};
+  const item=(act,val,label,opt={})=>`<button type="button" class="ctx-i${opt.sub?' sub':''}${opt.on?' on':''}" data-act="${act}" data-v="${esc(val)}"${opt.on?' aria-current="true"':''}>${opt.dot?`<span class="d" style="background:${opt.dot}"></span>`:''}${label}${opt.n!=null&&opt.n!==''?`<em${opt.w?' class="w"':''}>${esc(opt.n)}</em>`:''}</button>`;
+  const head=t=>`<div class="ctx-h"><b>${esc(t)}</b><button type="button" class="ctx-x" data-act="close" title="收起（Ctrl + \\）" aria-label="收起情境欄">‹</button></div>`;
+
+  // ── 器材：實驗室 → 櫃位 ──
+  const ROOMS=[['Biology','生物'],['TeachingMaterialRoom','教具室'],['Physics','物理'],['Physics Chemistry','理化'],['Chemistry','化學'],['Geoscience','地科']];
+  const CAB_RE=/^((?:PC|[TCBPG])[A-E]\d+)/i;
+  function eqCabsOf(e){
+    let codes=[];try{codes=expandLocationField(e.location||'');}catch(_){codes=[];}
+    const s=new Set();codes.forEach(c=>{const m=String(c).trim().match(CAB_RE);if(m)s.add(m[1].toUpperCase());});
+    return [...s];
+  }
+  window.eqCabsOf=eqCabsOf;
+  window.eqCabSel=null;   // {room, cab}；cab＝'__none' 代表沒有櫃位
+  window.eqCabPass=function(e,room){
+    const s=window.eqCabSel;if(!s||!wide()||s.room!==room)return true;
+    const cabs=eqCabsOf(e);return s.cab==='__none'?!cabs.length:cabs.includes(s.cab);
+  };
+  function htmlEq(){
+    const all=(typeof allAdminEquipment!=='undefined'&&allAdminEquipment)||[];
+    const room=document.getElementById('adminEquipRoomFilter')?.value||'';
+    const cnt={};all.forEach(e=>{cnt[e.room]=(cnt[e.room]||0)+1;});
+    let h=head('器材')+`<div class="ctx-l">實驗室</div>`+item('eqroom','','全部實驗室',{on:!room,n:all.length||''});
+    ROOMS.forEach(([k,l])=>{
+      h+=item('eqroom',k,esc(l),{on:room===k,n:cnt[k]||0,dot:SUBJ_C[l]});
+      if(room!==k)return;
+      const cabs={};let none=0;
+      all.filter(e=>e.room===k).forEach(e=>{const c=eqCabsOf(e);if(!c.length)none++;c.forEach(x=>{cabs[x]=(cabs[x]||0)+1;});});
+      const keys=Object.keys(cabs).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+      const sel=window.eqCabSel&&window.eqCabSel.room===k?window.eqCabSel.cab:'';
+      h+=`<div class="ctx-l" style="margin-left:26px">櫃位</div>`+item('eqcab','',`全部櫃位`,{sub:1,on:!sel});
+      keys.forEach(c=>{let t='';try{t=eqCabType(c)||'';}catch(_){}h+=item('eqcab',c,`${esc(c)}${t?`<small>${esc(t)}</small>`:''}`,{sub:1,on:sel===c,n:cabs[c]});});
+      if(none)h+=item('eqcab','__none','沒有櫃位',{sub:1,on:sel==='__none',n:none,w:1});
+      if(!keys.length&&!none)h+=`<div class="ctx-empty">還沒有器材</div>`;
+    });
+    return h+`<div class="ctx-tip">情境欄可以收起：Ctrl + \\</div>`;
+  }
+  // ── 藥品：第一～第四櫃＋待整理 ──
+  function htmlChem(){
+    const CN=['','一','二','三','四'];
+    const cur=(typeof adminCabUI!=='undefined')?adminCabUI.state.cab:1;
+    const locs=(typeof allChemLocs!=='undefined'&&allChemLocs)||[];
+    const n=c=>locs.filter(l=>l.cab===c).length;
+    const ct=document.querySelector('#chemTabs [data-ct].on')?.dataset.ct||'';
+    const num=id=>(document.getElementById(id)?.textContent||'').trim();
+    let h=head('藥品')+`<div class="ctx-l">藥品櫃</div>`;
+    [1,2,3,4].forEach(c=>{h+=item('chemcab',c,`第${CN[c]}櫃`,{on:cur===c,n:n(c)||''});});
+    h+=`<div class="ctx-l">待整理</div>`;
+    [['sort','未分類','chemSortN'],['zero','0 瓶','chemZeroN'],['noloc','沒有位置','chemNoLocN']].forEach(([k,l,id])=>{const v=num(id);h+=item('chemtab',k,l,{on:ct===k,n:v,w:!!v&&v!=='0'});});
+    return h;
+  }
+  // ── 器材借用：狀態 ──
+  function htmlBorrow(t){
+    const c=(typeof borrowCounts!=='undefined')?borrowCounts:{};
+    const T=[['pending','待審核',c.pending],['approved','已核准',c.approved],['return','尚未歸還',c.return],['deposit','保證金',c.deposit]];
+    let h=head('器材借用')+`<div class="ctx-l">狀態</div>`;
+    T.forEach(([k,l,v])=>{h+=item('tab',k,l,{on:t===k,n:v||0,w:k==='pending'&&v>0});});
+    if(c.overdue)h+=`<div class="ctx-empty" style="color:var(--danger)">其中逾期 ${esc(c.overdue)} 張</div>`;
+    return h;
+  }
+  // ── 設定：子頁 ──
+  function htmlSet(t){
+    const T=[['purposes','借用目的與保證金'],['teachers','教師'],['semester','學期與假日'],['floorplan','平面圖校正'],['backup','資料備份']];
+    let h=head('設定');T.forEach(([k,l])=>{h+=item('tab',k,l,{on:t===k});});
+    return h;
+  }
+  // ── 場地：實驗室（本週節數）；週次在主區 ──
+  let venueCnt=null;
+  function htmlVenue(){
+    const cur=(typeof adminVenueLabFilter!=='undefined')?adminVenueLabFilter:'';
+    const L=['生物','化學','理化','物理','地科'];
+    const tot=venueCnt?L.reduce((s,k)=>s+(venueCnt[k]||0),0):'';
+    let h=head('場地')+`<div class="ctx-l">實驗室・這週節數</div>`+item('vlab','','全部實驗室',{on:!cur,n:tot});
+    L.forEach(k=>{h+=item('vlab',k,esc(k),{on:cur===k,n:venueCnt?(venueCnt[k]||0):'',dot:SUBJ_C[k]});});
+    return h+`<div class="ctx-tip">週次在週曆上方選</div>`;
+  }
+  function render(){
+    const t=navCurPage(),k=KIND(t);
+    document.body.classList.toggle('has-ctx',!!k);
+    if(!k){ctx.innerHTML='';return;}
+    const keep=ctx.scrollTop;
+    ctx.innerHTML=k==='eq'?htmlEq():k==='chem'?htmlChem():k==='borrow'?htmlBorrow(t):k==='set'?htmlSet(t):htmlVenue();
+    ctx.scrollTop=keep;
+  }
+  window.ctxRender=render;
+  ctx.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-act]');if(!b)return;
+    const a=b.dataset.act,v=b.dataset.v||'';
+    if(a==='close'){setOff(true);return;}
+    if(a==='tab'){showTab(v);return;}
+    if(a==='eqroom'){const s=document.getElementById('adminEquipRoomFilter');if(s){s.value=v;}window.eqCabSel=null;adminEquipPage=1;filterAdminEquip();return;}
+    if(a==='eqcab'){const room=document.getElementById('adminEquipRoomFilter')?.value||'';window.eqCabSel=v?{room,cab:v}:null;adminEquipPage=1;filterAdminEquip();return;}
+    if(a==='chemcab'){const c=parseInt(v,10);if(c>=1&&c<=4&&typeof adminCabUI!=='undefined'){Object.assign(adminCabUI.state,{cab:c,col:null,locId:null,tray:null,zone:null});adminCabUI.render();}return;}
+    if(a==='chemtab'){if(['sort','zero','noloc'].includes(v))setChemTab(v);render();return;}
+    if(a==='vlab'){setAdminVenueLabFilter(v);return;}
+  });
+
+  // 各頁原本的函式跑完後，情境欄跟著更新（包一層，不改原本的邏輯）
+  const wrapFn=(name,after)=>{const f=window[name];if(typeof f!=='function')return;window[name]=function(){const r=f.apply(this,arguments);try{after(r,arguments);}catch(_){}return r;};};
+  ['showTab','renderBorrowSubtabs','renderSettingsSubtabs','filterAdminEquip','setChemTab','chemTodoCount'].forEach(n=>wrapFn(n,()=>render()));
+  if(typeof adminCabUI!=='undefined'){const r0=adminCabUI.render;adminCabUI.render=function(){const r=r0.apply(this,arguments);if(navCurPage()==='chemicals')render();return r;};}
+  // 場地：記下這週每間實驗室幾節（待審核＋已核准，不算已拒絕）
+  wrapFn('renderAdminVenueTable',(r,args)=>{
+    const ex=args[1]||[];venueCnt={};
+    ex.forEach(b=>{if(b.periodStatus==='已拒絕')return;const k=VENUE_SHORT[b.displayVenue];if(k)venueCnt[k]=(venueCnt[k]||0)+1;});
+    if(navCurPage()==='venue')render();
+  });
+
+  // ── 場地：主區的週次下拉（月份分段、每週寫日期、學期外可選日期）──
+  const nav=document.querySelector('#panel-venue .vn-nav');
+  const btn=document.createElement('button');btn.type='button';btn.className='vwk-btn';btn.id='vwkBtn';btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');
+  if(nav){const first=nav.querySelector('.vn-arrow');if(first&&first.nextSibling)nav.insertBefore(btn,first.nextSibling);else nav.appendChild(btn);}
+  const md=d=>`${d.getMonth()+1}/${d.getDate()}`;
+  function shownMonday(){return getWeekDates(adminWeekOffset)[0];}
+  function syncBtn(){
+    const mon=shownMonday(),fri=new Date(mon);fri.setDate(mon.getDate()+4);
+    let info=null;try{info=getWeekInfo(mon,activeSemester);}catch(_){}
+    btn.innerHTML=(info?`第 ${esc(info.week)} 週`:'學期外')+`<span>${md(mon)}–${md(fri)}</span><i>▾</i>`;
+    btn.title='選週次或日期';
+  }
+  wrapFn('loadAdminVenue',r=>{syncBtn();if(r&&r.then)r.then(syncBtn).catch(()=>{});});
+  let pop=null;
+  const onScroll=e=>{if(pop&&e.target instanceof Node&&pop.contains(e.target))return;closePop();};
+  function closePop(){if(!pop)return;pop.remove();pop=null;btn.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',outside,true);window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',closePop);}
+  function outside(e){if(pop&&!pop.contains(e.target)&&e.target!==btn&&!btn.contains(e.target))closePop();}
+  function openPop(){
+    closePop();
+    const weeks=(typeof activeSemester!=='undefined'&&activeSemester)?getSemesterWeeks(activeSemester):[];
+    const cur=fmtDate(shownMonday()),now=getMondayOfOffset(0).getTime();
+    let rows='',lastM=null;
+    weeks.forEach(w=>{
+      const mon=getMondayOf(new Date(w.date)),fri=new Date(mon);fri.setDate(mon.getDate()+4);
+      const mk=mon.getFullYear()*12+mon.getMonth();
+      if(mk!==lastM){rows+=`<div class="vwk-m">${mon.getMonth()+1} 月</div>`;lastM=mk;}
+      const notes=[];if(w.type!=='開學週期'&&w.label)notes.push(w.label);
+      try{const ex=examLabelForWeek(w.week);if(ex)notes.push(ex);}catch(_){}
+      const on=fmtDate(mon)===cur,past=mon.getTime()<now,isNow=mon.getTime()===now;
+      rows+=`<button type="button" role="option" aria-selected="${on}" class="vwk-r${on?' on':''}${past&&!on?' past':''}" data-wk="${esc(w.week)}"><b>第 ${esc(w.week)} 週</b><span>${md(mon)}–${md(fri)}</span>${isNow?'<em>本週</em>':'<span></span>'}${notes.length?`<small>${esc(notes.join('・'))}</small>`:''}</button>`;
+    });
+    pop=document.createElement('div');pop.className='vwk-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','選週次');
+    pop.innerHTML=`<div class="vwk-list" role="listbox">${rows||'<div class="vwk-none">還沒有「目前學期」，週次列不出來。可以到 設定 › 學期與假日 建立，或用下面選日期。</div>'}</div>
+      <label class="vwk-f">跳到日期<input type="date" id="vwkDate" value="${esc(cur)}"></label>`;
+    document.body.appendChild(pop);
+    const r=btn.getBoundingClientRect();
+    pop.style.top=Math.min(r.bottom+6,window.innerHeight-pop.offsetHeight-8)+'px';
+    pop.style.left=Math.max(8,Math.min(r.left,window.innerWidth-pop.offsetWidth-8))+'px';
+    const on=pop.querySelector('.vwk-r.on');if(on){on.scrollIntoView({block:'center'});on.focus({preventScroll:true});}
+    pop.addEventListener('click',e=>{const b=e.target.closest('.vwk-r');if(!b)return;closePop();adminJumpToWeek(b.dataset.wk);});
+    pop.querySelector('#vwkDate').addEventListener('change',e=>{
+      const v=e.target.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;
+      const d=new Date(v+'T00:00:00');if(isNaN(d))return;
+      adminWeekOffset=Math.round((getMondayOf(d)-getMondayOfOffset(0))/(7*864e5));closePop();loadAdminVenue();
+    });
+    pop.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){closePop();btn.focus();return;}
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){const rs=[...pop.querySelectorAll('.vwk-r')];const i=rs.indexOf(document.activeElement);if(i<0)return;e.preventDefault();const n=rs[Math.max(0,Math.min(rs.length-1,i+(e.key==='ArrowDown'?1:-1)))];n.focus();}
+    });
+    btn.setAttribute('aria-expanded','true');
+    setTimeout(()=>{if(!pop)return;document.addEventListener('pointerdown',outside,true);window.addEventListener('scroll',onScroll,true);window.addEventListener('resize',closePop);},0);
+  }
+  btn.onclick=()=>pop?closePop():openPop();
+  syncBtn();
+  window.matchMedia('(min-width:1100px)').addEventListener?.('change',()=>{closePop();render();});
+  render();
+})();
+</script>
 </body>
 </html>
