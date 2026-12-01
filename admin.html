@@ -2515,7 +2515,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-01h';
+const ADMIN_VERSION='2026-12-01i';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -14691,7 +14691,8 @@ body.fm-tut .fm-dim{z-index:156}
 // 個人設定（開關、大小、停在哪一邊、高度、教學看過沒）存在這支手機的瀏覽器（localStorage），不進資料庫。
 (function(){
   const LS={get:(k,d)=>{try{const v=localStorage.getItem('fm_'+k);return v===null?d:v;}catch(_){return d;}},set:(k,v)=>{try{localStorage.setItem('fm_'+k,v);}catch(_){}}};
-  const PAGES=[['overview','總覽'],['borrow','借用'],['venue','場地'],['templates','課綱'],['equipment','器材'],['chemicals','藥品'],['all','全部<br>記錄'],['semruns','實驗<br>紀錄'],['settings','設定']];
+  // 排法：總覽在正上方，往左（逆時針）是常用的借用、場地、器材、藥品；右半邊放比較少用的課綱、全部記錄、實驗紀錄、設定
+  const PAGES=[['overview','總覽'],['borrow','借用'],['venue','場地'],['equipment','器材'],['chemicals','藥品'],['templates','課綱'],['all','全部<br>記錄'],['semruns','實驗<br>紀錄'],['settings','設定']];
   const SIZE={s:48,m:56,l:64};
   const R=88,PAD=38,MOVE=6,FLING=0.9,IDLE=3000;   // PAD：整圈離螢幕邊緣至少留這麼多
   const mobile=()=>!window.matchMedia('(min-width:1100px)').matches;
@@ -14720,7 +14721,7 @@ body.fm-tut .fm-dim{z-index:156}
     if(open){x=cx;y=cy;}else{x=tucked?(side==='R'?TR():TL()):bx;y=by();}
     btn.style.left=x+'px';btn.style.top=y+'px';btn.style.opacity=open?1:fade(x);
     const cur=PAGES.findIndex(p=>p[0]===curKey());
-    its.forEach((e,i)=>{const a=(-90+i*360/PAGES.length)*Math.PI/180;   // 位置固定：總覽在正上方，順時針排；目前這頁只塗黑、不轉到上面
+    its.forEach((e,i)=>{const a=(-90-i*360/PAGES.length)*Math.PI/180;   // 位置固定：總覽在正上方，逆時針（往左）排；目前這頁只塗黑、不轉到上面
       e.style.left=(open?x+R*Math.cos(a):x)+'px';e.style.top=(open?y+R*Math.sin(a):y)+'px';e.style.transitionDelay=open?(i*18)+'ms':'0ms';
       e.classList.toggle('on',i===cur);e.tabIndex=open?0:-1;});
     if(tut.step>=0)setTimeout(tut.draw,(dur||.26)*1000+30);
