@@ -2378,7 +2378,9 @@ function renderOverview(){
 }
 // ── 實驗室使用（2026-10-19）：可以前後翻週，也可以看整學期 ──
 // 算法：場地預約的每一節算 1 節（已拒絕不算，待審核也算進去）；同一筆預約、同一天、同一間 = 1 次
-const LABS=[['化學實驗室','#1f5b4c'],['理化實驗室','#34506b'],['物理實驗室','#7a5a1f'],['生物實驗室','#3f6b2f'],['地科實驗室','#2f5f6b']];
+// 科目色（2026-12-01 統一）：教師名單、情境欄、課綱、學期紀錄、總覽實驗室使用都用這一套；場地週曆的亮色格子另有一套同色系的亮色
+const SUBJ_COLOR={生物:'#4f7a4a',化學:'#a8662b',物理:'#3f5f86',地科:'#2f7478',理化:'#75558a',教具室:'#6b7280'};
+const LABS=[['化學實驗室',SUBJ_COLOR.化學],['理化實驗室',SUBJ_COLOR.理化],['物理實驗室',SUBJ_COLOR.物理],['生物實驗室',SUBJ_COLOR.生物],['地科實驗室',SUBJ_COLOR.地科]];
 const LAB_WEEK_SLOTS=40;   // 每週 40 節（週一～五，每天 8 節）
 let labUse={mode:'week',off:0};
 function labUseBaseMonday(){const now=new Date(),m=getMondayOf(now);if(now.getDay()===0||now.getDay()===6)m.setDate(m.getDate()+7);return m;} // 週末就看下週
@@ -2513,7 +2515,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-01e';
+const ADMIN_VERSION='2026-12-01f';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -3502,7 +3504,7 @@ async function loadTeachers(){
   }catch(e){list.innerHTML='<div class="empty"><p>載入失敗，請確認 Supabase 是否已建立 teachers 資料表（欄位：id, name, subject）</p></div>';}
 }
 // 教師清單：一張表（姓名｜科目色點｜借用＋場地次數），依科目再依姓名排序；編輯、刪除滑過才出現（觸控螢幕一直顯示）
-const TEACHER_DOT={生物:'#4f7a4a',化學:'#a8662b',物理:'#3f5f86',地科:'#2f7478',理化:'#75558a'};
+const TEACHER_DOT=SUBJ_COLOR;
 function renderTeacherList(){
   const list=document.getElementById('teacherList');if(!list)return;
   renderSettingsSubtabs();
@@ -5903,7 +5905,7 @@ async function loadTemplates(){
 const TPL_GRADES=['國一','國二','國三','高一','高二','高三','沒填年級'];
 const TPL_SUBJ_ORDER=['物理','化學','生物','地科','理化','沒填科目'];
 const TPL_TYPE_ORDER=['一般','菁英','探究','選修','科學研究','競賽培訓'];
-const TPL_SC={'物理':'#3b5b8a','化學':'#b35c1e','生物':'#2e7d4f','地科':'#1f7a7a','理化':'#7b4fa0'};
+const TPL_SC=SUBJ_COLOR;
 const TPL_TC={'菁英':['#7a5200','#fbefd2'],'探究':['#a3355a','#fbe3ea'],'選修':['#2f5868','#dfedf2'],'科學研究':['#6b4f2a','#efe5d6'],'競賽培訓':['#b42318','#fde4e1']};
 const tplSC=s=>TPL_SC[s]||'#7a7a7a';
 // 科目：圓點＋科目色字；類型：有底色的小標籤（顏色只從上面固定清單取，文字一律跳脫）
@@ -11079,7 +11081,7 @@ function teSetChem(id){
 }
 // ── 學期實驗紀錄（後台）：這學期每一週做了什麼實驗；可以新增、補填、修改、刪除，也可以決定預約要不要出現在前台學期頁 ──
 const SR_SUBJ=['物理','化學','生物','地科','理化'];
-const SR_COL={'物理':'#3d5a99','化學':'#b5612a','生物':'#2f7a4f','地科':'#8a6a1f','理化':'#7a4b8f'};
+const SR_COL=SUBJ_COLOR;
 const SR_TYPE_FROM_PURPOSE={'探究':'探究','菁英':'菁英','選修':'選修','競賽':'競賽培訓','能力競賽':'競賽培訓','課程':'一般'}; // 前台的借用目的叫「能力競賽」（2026-11-01 補）
 let srRuns=[],srBks=[],srTerm=null,srSubj='全部',srMode='all',srLoaded=false;
 function srTpl(id){return tplById(id);}
@@ -13223,7 +13225,7 @@ div:has(>.la)+.qe-pos{display:none}
 <script id="eqgrid-1102-js">
 (function(){
   if(typeof renderAdminEquipCard!=='function')return;
-  const SC={Chemistry:'#b45309',Biology:'#15803d',Physics:'#1d4ed8','Physics Chemistry':'#6d28d9',Geoscience:'#0e7490',TeachingMaterialRoom:'#6b7280',chemicals:'#b45309'};
+  const SC={Chemistry:SUBJ_COLOR.化學,Biology:SUBJ_COLOR.生物,Physics:SUBJ_COLOR.物理,'Physics Chemistry':SUBJ_COLOR.理化,Geoscience:SUBJ_COLOR.地科,TeachingMaterialRoom:SUBJ_COLOR.教具室,chemicals:SUBJ_COLOR.化學};
   const orig=renderAdminEquipCard;
   renderAdminEquipCard=function(e){
     let h=orig(e);
@@ -14411,7 +14413,7 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='\\'&&wide()&&document.body.classList.contains('has-ctx')){e.preventDefault();setOff(!off);}});
 
   const KIND=t=>(BORROW_TABS.includes(t)?'borrow':SETTINGS_TABS.includes(t)?'set':{venue:'venue',equipment:'eq',chemicals:'chem'}[t]||'');
-  const SUBJ_C={'生物':'#3a9b6b','物理':'#3f6fb5','化學':'#d9622b','理化':'#8a5cc2','地科':'#a0743c','教具室':'#8a8f8c'};
+  const SUBJ_C=SUBJ_COLOR;
   const item=(act,val,label,opt={})=>`<button type="button" class="ctx-i${opt.sub?' sub':''}${opt.on?' on':''}" data-act="${act}" data-v="${esc(val)}"${opt.on?' aria-current="true"':''}>${opt.dot?`<span class="d" style="background:${opt.dot}"></span>`:''}${label}${opt.n!=null&&opt.n!==''?`<em${opt.w?' class="w"':''}>${esc(opt.n)}</em>`:''}</button>`;
   const head=t=>`<div class="ctx-h"><b>${esc(t)}</b><button type="button" class="ctx-x" data-act="close" title="收起（Ctrl + \\）" aria-label="收起情境欄">‹</button></div>`;
 
