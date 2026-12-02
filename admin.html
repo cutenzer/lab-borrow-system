@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <!-- maximum-scale=1：iPhone 點到小於 16px 的輸入框／下拉選單時不會自動放大、整頁跑掉（iOS 仍可以兩指放大） -->
 <title>實驗室管理後台</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
@@ -2515,7 +2515,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-02d';
+const ADMIN_VERSION='2026-12-02e';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -14859,6 +14859,19 @@ body.fm-tut .fm-dim{z-index:156}
 .csl-h .csl-ord:hover{background:rgba(255,255,255,.1)}
 .csl-h .csl-ord:focus-visible{outline:2px solid #e9e5dc;outline-offset:2px}
 @media print{.csl-h .csl-ord{display:none}}
+</style>
+<style id="sat-1202">
+/* ── 2026-12-02 加入主畫面（全螢幕開）時：iPhone 最上面的時間／動態島那一條會蓋住網頁，最上面的按鈕點不到。
+   標題列往下讓出那一條的高度（env(safe-area-inset-top)＝手機告訴網頁「上面被遮住多少」；一般瀏覽器裡是 0，不影響） ── */
+:root{--sat:env(safe-area-inset-top,0px)}
+header{box-sizing:content-box!important;padding-top:var(--sat)!important}
+@media(max-width:1099px){
+  .chem-tabs{top:calc(56px + var(--sat))!important}
+  .sr-bar{top:calc(56px + var(--sat))!important}
+}
+@media(min-width:1100px){.tabs{padding-top:calc(74px + var(--sat))!important}}
+/* 手機橫放：左右的瀏海區也讓開 */
+@media(orientation:landscape) and (max-width:1099px){body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}}
 </style>
 </body>
 </html>
