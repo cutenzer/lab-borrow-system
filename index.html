@@ -2111,7 +2111,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02h · 浮標：修正點到背後、下拉選單後不見</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02i · 加入主畫面時標題列避開動態島</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -9961,6 +9961,18 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
 .csl-h .csl-ord:hover{background:rgba(255,255,255,.1)}
 .csl-h .csl-ord:focus-visible{outline:2px solid #e9e5dc;outline-offset:2px}
 @media print{.csl-h .csl-ord{display:none}}
+</style>
+<style id="sat-1202">
+/* ── 2026-12-02 加入主畫面（全螢幕開）時：iPhone 最上面的時間／動態島那一條會蓋住網頁，最上面的按鈕點不到。
+   標題列往下讓出那一條的高度（env(safe-area-inset-top)＝手機告訴網頁「上面被遮住多少」；一般瀏覽器裡是 0，不影響） ── */
+:root{--sat:env(safe-area-inset-top,0px)}
+@media(max-width:1099px){
+  header{box-sizing:content-box!important;padding-top:var(--sat)!important}
+  .nav-menu{top:calc(56px + var(--sat))!important;max-height:calc(100vh - 56px - var(--sat))!important}
+  .draft-bar{top:calc(60px + var(--sat))!important}
+}
+@media(min-width:1100px){header{padding-top:calc(28px + var(--sat))!important}}
+.lightbox-close{top:calc(16px + var(--sat))!important}
 </style>
 </body>
 </html>
