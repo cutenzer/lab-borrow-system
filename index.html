@@ -1972,22 +1972,28 @@ body.wk-open{overflow:hidden}
 <!-- 場地預約 -->
 <div id="page-venue" class="page">
   <div class="card">
-    <div class="card-title" style="flex-wrap:wrap;gap:8px">場地課表
-      <span class="week-selector" id="weekSelector" style="display:none;margin:0 0 0 auto"><select id="weekJump" onchange="jumpToWeek(this.value)" style="padding:6px 8px;font-size:14px;width:auto"></select></span>
+    <!-- 2026-12-02：標題列＝場地課表＋新增＋「⋯」；週次一行 ‹ 下拉 ›；週末／日檢視／列印／全螢幕收進「⋯」 -->
+    <div class="card-title vh-head">場地課表
+      <span class="vh-acts">
+        <button class="btn btn-primary btn-sm" onclick="openVenueBookingModal()">＋ 新增</button>
+        <span class="vh-more">
+          <button type="button" class="btn btn-secondary btn-sm vh-more-btn" id="vhMoreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="vhMenu" aria-label="更多功能" onclick="vhMenuToggle(event)">⋯</button>
+          <div class="vh-menu" id="vhMenu" role="menu">
+            <button type="button" class="btn btn-secondary btn-sm" id="venueWeekendBtn" role="menuitem" onclick="vhMenuClose();toggleVenueWeekend()">＋週末</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="venueViewToggleBtn" role="menuitem" onclick="vhMenuClose();toggleVenueViewMode()">日檢視</button>
+            <button type="button" class="btn btn-secondary btn-sm" role="menuitem" onclick="vhMenuClose();printVenueWeek()" title="印成 A4 貼在實驗室門口">列印</button>
+            <button type="button" class="btn btn-secondary btn-sm" role="menuitem" onclick="vhMenuClose();openVenueFullscreen()">全螢幕</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="inlineZoomBtn" role="menuitem" onclick="vhMenuClose();toggleInlineVenueZoom()" style="display:none">放大</button>
+          </div>
+        </span>
+      </span>
     </div>
-    <div class="venue-nav">
-      <button class="btn btn-secondary btn-sm" onclick="changeWeek(-1)">← 上週</button>
-      <span class="venue-nav-week" id="venueWeekLabel"></span>
-      <button class="btn btn-secondary btn-sm" onclick="changeWeek(1)">下週 →</button>
-    </div>
-    <div class="venue-actions venue-actions-compact">
-      <button class="btn btn-secondary btn-sm" onclick="goThisWeek()">本週</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="venueWeekendBtn" onclick="toggleVenueWeekend()">＋週末</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="venueViewToggleBtn" onclick="toggleVenueViewMode()">日檢視</button>
-      <button type="button" class="btn btn-secondary btn-sm" onclick="printVenueWeek()" title="印成 A4 貼在實驗室門口">列印</button>
-      <button class="btn btn-secondary btn-sm" onclick="openVenueFullscreen()">全螢幕</button>
-      <button class="btn btn-primary btn-sm" onclick="openVenueBookingModal()">新增</button>
-      <button class="btn btn-secondary btn-sm" id="inlineZoomBtn" onclick="toggleInlineVenueZoom()" style="display:none">放大</button>
+    <div class="vh-week">
+      <button type="button" class="btn btn-secondary btn-sm vh-arw" onclick="changeWeek(-1)" aria-label="上週">‹</button>
+      <span class="week-selector vh-sel" id="weekSelector" style="display:none"><span class="vh-sel-txt" id="vhSelTxt" aria-hidden="true"></span><select id="weekJump" onchange="jumpToWeek(this.value)" aria-label="選擇週次"></select></span>
+      <span class="venue-nav-week vh-lbl" id="venueWeekLabel"></span>
+      <button type="button" class="btn btn-secondary btn-sm vh-arw" onclick="changeWeek(1)" aria-label="下週">›</button>
+      <button type="button" class="vh-now" id="vhNow" onclick="goThisWeek()" hidden>回本週</button>
     </div>
     <div class="room-tabs venue-lab-tabs" id="venueLabTabs">
       <button type="button" class="room-tab active" data-lab="" onclick="setVenueLabFilter('')">全部</button>
@@ -2109,7 +2115,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02d · 浮動選單左邊暫放，3 秒回右邊半藏</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02e · 場地課表頭部精簡（週次一行、功能收進「⋯」）</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -9830,6 +9836,86 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
     box.querySelector('.fmf-q').addEventListener('click',()=>window.fmfTip());
   }
   refresh();
+})();
+</script>
+<style id="vh-1202">
+/* ── 2026-12-02 前台場地課表：標題列＋「⋯」選單、週次一行、科目一行 ── */
+.vh-head{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.vh-acts{margin-left:auto;display:flex;align-items:center;gap:6px}
+.vh-more{position:relative}
+.vh-more-btn{width:38px;justify-content:center;padding-left:0!important;padding-right:0!important;font-size:18px!important;line-height:1;position:relative}
+.vh-more-btn.dot::after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#c2410c}
+.vh-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:168px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.16);padding:6px;flex-direction:column;gap:2px}
+.vh-menu.show{display:flex}
+.vh-menu .btn{width:100%;justify-content:flex-start;background:none;border:0;box-shadow:none;font-size:15px;font-weight:600;padding:10px 12px;border-radius:8px;color:var(--text)}
+.vh-menu .btn:hover,.vh-menu .btn:focus-visible{background:var(--surface2)}
+.vh-menu .btn.btn-warn{color:#b4530f}
+.vh-menu .btn.btn-warn::after{content:"";width:7px;height:7px;border-radius:50%;background:#c2410c;margin-left:8px}
+.vh-week{display:flex;align-items:center;gap:5px;margin:2px 0 12px}
+.vh-arw{flex:none;width:36px;height:40px;justify-content:center;padding-left:0!important;padding-right:0!important;font-size:20px!important;line-height:1}
+.vh-sel{flex:1;min-width:0;position:relative;display:flex;align-items:center;height:40px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);padding:0 24px 0 8px}
+.vh-sel::after{content:"";position:absolute;right:9px;top:50%;margin-top:-5px;width:7px;height:7px;border-right:2px solid var(--text2);border-bottom:2px solid var(--text2);transform:rotate(45deg)}
+.vh-sel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;font-size:16px}
+.vh-sel-txt{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;font-size:14.5px;font-weight:700;color:var(--text)}
+.vh-sel-txt small{font-size:13px;font-weight:500;color:var(--text2)}
+.vh-tag{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:700;color:#8a5a10;background:#fbefd6;border-radius:6px;padding:2px 5px}
+.vh-sel:focus-within{border-color:var(--accent)}
+@media(min-width:701px){.vh-sel{flex:0 1 380px}}
+.vh-lbl{flex:1;min-width:0;text-align:center}
+.vh-week .vh-sel[style*="flex"]~.vh-lbl{display:none}
+.vh-now{flex:none;border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:var(--accent);padding:6px 2px;cursor:pointer;white-space:nowrap}
+#venueFilterNote{display:none!important}
+.venue-lab-tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.venue-lab-tabs::-webkit-scrollbar{display:none}
+.venue-lab-tabs .room-tab{flex:0 0 auto!important;padding:6px 14px!important;white-space:nowrap}
+@media(max-width:420px){.vh-sel-txt small{font-size:12px}.vh-sel-txt{font-size:14px}}
+</style>
+<script id="vh-1202-js">
+// ── 2026-12-02 前台場地課表頭部 ──
+// 下拉選單本體是透明的 <select> 疊在上面（點了跳出手機原生的選單）；底下看到的文字由這裡依選到的週次排版：
+// 「第14週 11/30～12/6 [定期評量]」。週次、日期、備註都從原本選項文字拆出來，不另外算。
+(function(){
+  const $=id=>document.getElementById(id);
+  window.vhMenuClose=function(){const m=$('vhMenu'),b=$('vhMoreBtn');if(m)m.classList.remove('show');if(b)b.setAttribute('aria-expanded','false');};
+  window.vhMenuToggle=function(e){
+    if(e)e.stopPropagation();
+    const m=$('vhMenu'),b=$('vhMoreBtn');if(!m)return;
+    const show=!m.classList.contains('show');m.classList.toggle('show',show);b.setAttribute('aria-expanded',String(show));
+    if(show){const f=[...m.querySelectorAll('.btn')].find(x=>x.offsetParent);if(f)setTimeout(()=>f.focus({preventScroll:true}),0);}
+  };
+  document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('.vh-more'))vhMenuClose();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('vhMenu')?.classList.contains('show')){vhMenuClose();$('vhMoreBtn')?.focus();}});
+  // 「第二次定期評量」→「定期評量」；其他備註（校慶、寒假…）照原字
+  const shortTag=t=>String(t||'').replace(/^第[一二三四五六七八九十0-9０-９]+次/,'')||String(t||'');
+  function sync(){
+    const sel=$('weekJump'),txt=$('vhSelTxt');
+    if(sel&&txt){
+      const o=sel.options[sel.selectedIndex];
+      const raw=o?o.textContent:'';
+      const m=raw.match(/^([^　]+)　?([^〔]*)(?:〔(.*)〕)?$/);
+      const wk=m?m[1]:raw,dt=m?m[2].trim():'',tag=m&&m[3]?shortTag(m[3]):'';
+      txt.innerHTML='';
+      const a=document.createElement('span');a.textContent=wk;txt.appendChild(a);
+      if(dt){const b=document.createElement('small');b.textContent=dt;txt.appendChild(b);}
+      if(tag){const c=document.createElement('span');c.className='vh-tag';c.textContent=tag;c.title=m[3];txt.appendChild(c);}
+      sel.title=raw;
+    }
+    const now=$('vhNow');if(now)now.hidden=!(typeof venueWeekOffset==='number'&&venueWeekOffset!==0);
+    const wb=$('venueWeekendBtn'),mb=$('vhMoreBtn');
+    if(mb)mb.classList.toggle('dot',!!(wb&&wb.classList.contains('btn-warn')&&wb.style.display!=='none'));
+  }
+  // 週次換了（原本的程式會改 venueWeekLabel、weekJump）、週末按鈕變色 → 重新排版
+  const lbl=$('venueWeekLabel'),wb=$('venueWeekendBtn'),sel=$('weekJump');
+  if(lbl)new MutationObserver(()=>setTimeout(sync,0)).observe(lbl,{childList:true,characterData:true,subtree:true});
+  if(wb)new MutationObserver(sync).observe(wb,{attributes:true,attributeFilter:['class','style']});
+  if(sel){sel.addEventListener('change',sync);new MutationObserver(sync).observe(sel,{childList:true});}
+  // 科目排成一行可以左右滑：選到的那顆自動滑進畫面（只捲這一列，不動整頁）
+  const tabs=$('venueLabTabs');
+  if(tabs)new MutationObserver(()=>{const a=tabs.querySelector('.room-tab.active');if(!a)return;
+    const l=a.offsetLeft-tabs.offsetLeft,r=l+a.offsetWidth;
+    if(l<tabs.scrollLeft)tabs.scrollTo({left:l-8,behavior:'smooth'});else if(r>tabs.scrollLeft+tabs.clientWidth)tabs.scrollTo({left:r-tabs.clientWidth+8,behavior:'smooth'});
+  }).observe(tabs,{subtree:true,attributes:true,attributeFilter:['class']});
+  sync();
 })();
 </script>
 </body>
