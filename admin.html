@@ -2515,7 +2515,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-01i';
+const ADMIN_VERSION='2026-12-02b';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -14703,13 +14703,14 @@ body.fm-tut .fm-dim{z-index:156}
   const its=PAGES.map(([k,l])=>{const b=document.createElement('button');b.type='button';b.className='fm-it';b.dataset.k=k;b.innerHTML=l;b.setAttribute('aria-label',l.replace('<br>',''));return b;});
   document.body.append(dim,...its,btn);
   // 狀態
-  let side=LS.get('side','R')==='L'?'L':'R',yf=parseFloat(LS.get('y','0.72'));if(!(yf>0&&yf<1))yf=0.72;
+  let side='R',yf=parseFloat(LS.get('y','0.72'));if(!(yf>0&&yf<1))yf=0.72;
   let tucked=true,bx=0,cx=0,cy=0,timer=null,open=false;
   const S=()=>SIZE[LS.get('size','m')]||56;
   const top=()=>{const h=document.querySelector('#adminWrap>header');return (h?h.getBoundingClientRect().bottom:56)+8;};
   const vw=()=>document.documentElement.clientWidth,vh=()=>(window.visualViewport?window.visualViewport.height:window.innerHeight);
-  const TL=()=>-2,TR=()=>vw()+2,EDGE=()=>S()*0.6+6;
-  const fade=x=>{const d=Math.min(x-TL(),TR()-x);return .45+.55*cl(d/(EDGE()+6),0,1);};
+  // 2026-12-02：統一藏右邊。iPhone 從最左邊往右滑＝瀏覽器「上一頁」，網頁擋不掉；左邊只能「放」（整顆露出、離邊 6px），不半藏
+  const TL=()=>S()/2+6,TR=()=>vw()+2,EDGE=()=>S()*0.6+6;
+  const fade=x=>{if(x<vw()/2)return 1;return .45+.55*cl((TR()-x)/(EDGE()+6),0,1);};
   const by=()=>cl(yf*vh(),top()+S()/2,vh()-S()/2-12);
   const curKey=()=>{const t=typeof navCurPage==='function'?navCurPage():'';return BORROW_TABS.includes(t)?'borrow':SETTINGS_TABS.includes(t)?'settings':t;};
   function badges(){its.forEach(b=>{const src=document.querySelector(`.tabs [data-tab="${b.dataset.k}"] .tab-badge.show, #tabMoreMenu [data-tab="${b.dataset.k}"] .tab-badge.show`);
@@ -14733,7 +14734,9 @@ body.fm-tut .fm-dim{z-index:156}
     place(.3);
     if(v)setTimeout(()=>{const on=its.find(e=>e.classList.contains('on'))||its[0];on.focus({preventScroll:true});},320);
   }
-  function tuck(dur){if(open)return;clearTimeout(timer);tucked=true;place(dur);LS.set('side',side);}
+  // 2026-12-02：收起來一律收到右邊（左邊只能暫放，3 秒沒碰或捲動就回右邊半藏）
+  function tuck(dur){if(open)return;clearTimeout(timer);side='R';tucked=true;place(dur);}
+  function parkL(dur){clearTimeout(timer);side='L';tucked=false;bx=TL();place(dur);idle();}   // 左邊：整顆露出停一下
   function idle(){clearTimeout(timer);timer=setTimeout(()=>tuck(.45),IDLE);}
   // 顯示條件：手機版、已登入（後台畫面出現）、使用者沒關掉、沒在打字（鍵盤打開時先藏起來）
   function refresh(){
@@ -14759,15 +14762,16 @@ body.fm-tut .fm-dim{z-index:156}
       if(tut.step===0||tut.step===1)return;            // 教學前兩步先不讓拖
       drag=true;clearTimeout(timer);if(open){open=false;document.body.classList.remove('fm-open');btn.setAttribute('aria-expanded','false');bx=cx;yf=cy/vh();}else if(tucked)bx=side==='R'?TR():TL();
       tucked=false;btn.classList.add('drag');place();}
-    bx=cl(e.clientX-ox,TL(),TR());yf=cl(e.clientY-oy,top()+S()/2,vh()-S()/2-12)/vh();
+    bx=cl(e.clientX-ox,-2,TR());yf=cl(e.clientY-oy,top()+S()/2,vh()-S()/2-12)/vh();
     btn.style.left=bx+'px';btn.style.top=by()+'px';btn.style.opacity=fade(bx);if(tut.step>=0)tut.draw();
     hist.push([performance.now(),e.clientX]);if(hist.length>6)hist.shift();});
   const endDrag=()=>{
     btn.classList.remove('drag');LS.set('y',yf.toFixed(3));
     let v=0;if(hist.length>1){const a=hist[0],b=hist[hist.length-1];v=(b[1]-a[1])/Math.max(1,b[0]-a[0]);}
-    if(Math.abs(v)>FLING){side=v>0?'R':'L';tuck(cl(Math.abs((side==='R'?TR():TL())-bx)/Math.abs(v)/1000,.08,.3));tut.ev('drag');tut.ev('tuck');return;}
-    if(bx<EDGE()||bx>vw()-EDGE()){side=bx>vw()/2?'R':'L';tuck(.15);tut.ev('drag');tut.ev('tuck');return;}
-    side=bx>vw()/2?'R':'L';LS.set('side',side);place();idle();tut.ev('drag');
+    if(Math.abs(v)>FLING){const d=cl(Math.abs((v>0?TR():TL())-bx)/Math.abs(v)/1000,.08,.3);tut.ev('drag');if(v>0){tuck(d);tut.ev('tuck');}else parkL(d);return;}
+    if(bx>vw()-EDGE()){tuck(.15);tut.ev('drag');tut.ev('tuck');return;}
+    if(bx<EDGE()+S()/2){parkL(.15);tut.ev('drag');return;}
+    side=bx>vw()/2?'R':'L';place();idle();tut.ev('drag');
   };
   btn.addEventListener('pointerup',()=>{if(!down)return;down=false;if(drag){drag=false;endDrag();return;}setOpen(!open);if(open)tut.ev('open');});
   btn.addEventListener('pointercancel',()=>{down=false;if(drag){drag=false;btn.classList.remove('drag');place();idle();}});
@@ -14784,7 +14788,7 @@ body.fm-tut .fm-dim{z-index:156}
     {t:'這顆是浮動選單',d:'它平常貼在邊上休息。點它一下看看。',wait:'open',ring:false},
     {t:'9 頁都在這一圈上',d:'位置固定不會轉，目前所在的頁是黑色的；點任何一頁就會換過去。',wait:'pick',ring:true,topBub:true},
     {t:'它可以搬家',d:'按住它，拖到你拇指順手的高度再放開。',wait:'drag',skip:true},
-    {t:'不用時，推回邊上',d:'往邊上一推或一甩，它就收起來；3 秒沒碰、捲動畫面也會自己收。',wait:'tuck',skip:true}
+    {t:'不用時，推回右邊',d:'往右邊一推或一甩，它就半藏起來；3 秒沒碰、捲動畫面也會自己收回右邊。左邊可以暫放，但不會藏在左邊（iPhone 從左邊滑是「上一頁」）。',wait:'tuck',skip:true}
   ];
   tut.draw=function(){
     if(tut.step<0||!tut.spot)return;const s=STEPS[tut.step];
