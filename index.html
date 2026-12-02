@@ -2111,7 +2111,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02g · 藥品清單排序鈕移到每層標題</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02h · 浮標：修正點到背後、下拉選單後不見</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -9755,9 +9755,15 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
     if(on){place();if(LS.get('tip','0')!=='1'&&!tipping)setTimeout(tip.start,900);}
     const c=document.getElementById('fmfOn');if(c)c.checked=LS.get('on','1')==='1';
   }
-  const typing=()=>{const a=document.activeElement;return a&&(a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select')||a.isContentEditable);};
-  document.addEventListener('focusin',()=>document.body.classList.toggle('fm-hide',typing()));
-  document.addEventListener('focusout',()=>setTimeout(()=>document.body.classList.toggle('fm-hide',typing()),50));
+  // 2026-12-02：只有「真的在打字、鍵盤開著」才藏。下拉選單、日期不算（選完焦點常停在上面，浮標會一直不見）
+  const typing=()=>{const a=document.activeElement;return a&&(a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=date]):not([type=time]):not([type=file]):not([type=button]):not([type=submit]),textarea')||a.isContentEditable);};
+  let fullH=window.innerHeight;
+  const kbOpen=()=>{const v=window.visualViewport;if(!v)return true;fullH=Math.max(fullH,window.innerHeight);return fullH-v.height>140;};   // 鍵盤打開＝可見高度少一大截
+  const hideChk=()=>document.body.classList.toggle('fm-hide',!!(typing()&&kbOpen()));
+  document.addEventListener('focusin',()=>{hideChk();setTimeout(hideChk,350);});
+  document.addEventListener('focusout',()=>setTimeout(hideChk,60));
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',hideChk);
+  window.addEventListener('orientationchange',()=>{fullH=0;setTimeout(()=>{fullH=window.innerHeight;hideChk();},400);});
   window.addEventListener('scroll',()=>{if(!open&&!tucked&&!tipping)tuck(.3);},{passive:true,capture:true});
   window.addEventListener('resize',()=>{if(open)setOpen(false);else place(.01);});
   MQ.addEventListener?MQ.addEventListener('change',refresh):MQ.addListener(refresh);
@@ -9781,7 +9787,11 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
     if(bx<EDGE()+S()/2){parkL(.15);return;}
     side=bx>vw()/2?'R':'L';place();idle();
   };
-  btn.addEventListener('pointerup',()=>{if(!down)return;down=false;if(drag){drag=false;endDrag();return;}setOpen(!open);});
+  // 2026-12-02：手指放開後手機還會補送一次「點擊」；浮標這時已經滑走，那一下會點到後面的東西 → 放開後短時間內、同一個位置的點擊擋掉
+  let ghostT=0,gx=0,gy=0;
+  document.addEventListener('click',e=>{if(performance.now()<ghostT&&Math.hypot(e.clientX-gx,e.clientY-gy)<40){e.preventDefault();e.stopPropagation();ghostT=0;}},true);
+  btn.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});   // iPhone：直接不要補送那一下
+  btn.addEventListener('pointerup',e=>{if(!down)return;ghostT=performance.now()+600;gx=e.clientX;gy=e.clientY;down=false;if(drag){drag=false;endDrag();return;}setOpen(!open);});
   btn.addEventListener('pointercancel',()=>{down=false;if(drag){drag=false;btn.classList.remove('drag');place();idle();}});
   btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setOpen(!open);}});
   dim.addEventListener('click',()=>setOpen(false));
