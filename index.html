@@ -2109,7 +2109,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02b · 浮動選單預設右邊、左邊不貼死（避開 iPhone 上一頁手勢）</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02d · 浮動選單左邊暫放，3 秒回右邊半藏</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -9711,14 +9711,14 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
   const its=PAGES.map(([k,l])=>{const b=document.createElement('button');b.type='button';b.className='fm-it';b.dataset.k=k;b.innerHTML=l;b.setAttribute('aria-label',l.replace('<br>',''));return b;});
   document.body.append(dim,...its,btn);
   // 2026-12-02b：預設改右邊。iPhone 從最左邊往右滑＝瀏覽器「上一頁」，網頁擋不掉，按鈕半藏在左邊會一拉就跳頁
-  let side=LS.get('side2','R')==='L'?'L':'R',yf=parseFloat(LS.get('y','0.55'));if(!(yf>0&&yf<1))yf=0.55;
+  let side='R',yf=parseFloat(LS.get('y','0.55'));if(!(yf>0&&yf<1))yf=0.55;
   let tucked=true,bx=0,cx=0,cy=0,timer=null,open=false,tipping=false;
   const S=()=>SIZE[LS.get('size','m')]||56;
   const top=()=>{const h=document.querySelector('body>header');return Math.max(0,h?h.getBoundingClientRect().bottom:56)+8;};
   const vw=()=>document.documentElement.clientWidth,vh=()=>(window.visualViewport?window.visualViewport.height:window.innerHeight);
   // 左邊不貼死：整顆露出、離邊 6px，手指才不會按在系統「上一頁」的手勢區；右邊照舊半藏
   const TL=()=>S()/2+6,TR=()=>vw()+2,EDGE=()=>S()*0.6+6;
-  const fade=x=>{const d=Math.min(x-TL(),TR()-x);return .55+.45*cl(d/(EDGE()+6),0,1);};
+  const fade=x=>{if(x<vw()/2)return 1;return .45+.55*cl((TR()-x)/(EDGE()+6),0,1);};   // 只有藏在右邊時變淡；左邊是「放著」，整顆照常顯示
   const cartTop=()=>{const c=document.getElementById('cartFab');if(!c||getComputedStyle(c).display==='none')return vh();return c.getBoundingClientRect().top;};
   const by=()=>{let y=cl(yf*vh(),top()+S()/2,vh()-S()/2-12);const onR=(open?cx:(tucked?(side==='R'?TR():TL()):bx))>vw()/2;if(onR&&!open)y=Math.min(y,cartTop()-S()/2-14);return Math.max(y,top()+S()/2);};   // 右邊時不要壓到購物車
   const curKey=()=>{const id=(document.querySelector('.page.active')||{}).id||'';const k=id.replace('page-','');return k==='coursebook'?'semester':k;};
@@ -9744,7 +9744,9 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
     place(.3);
     if(v)setTimeout(()=>{const on=its.find(e=>e.classList.contains('on'))||its[0];on.focus({preventScroll:true});},320);
   }
-  function tuck(dur){if(open)return;clearTimeout(timer);tucked=true;place(dur);LS.set('side2',side);}
+  // 2026-12-02：收起來一律收到右邊（左邊只能暫放，3 秒沒碰或捲動就回右邊半藏）
+  function tuck(dur){if(open)return;clearTimeout(timer);side='R';tucked=true;place(dur);}
+  function parkL(dur){clearTimeout(timer);side='L';tucked=false;bx=TL();place(dur);idle();}   // 左邊：整顆露出停一下
   function idle(){clearTimeout(timer);timer=setTimeout(()=>tuck(.45),IDLE);}
   function refresh(){
     const on=MQ.matches&&LS.get('on','1')==='1';
@@ -9774,9 +9776,10 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
   const endDrag=()=>{
     btn.classList.remove('drag');LS.set('y',yf.toFixed(3));
     let v=0;if(hist.length>1){const a=hist[0],b=hist[hist.length-1];v=(b[1]-a[1])/Math.max(1,b[0]-a[0]);}
-    if(Math.abs(v)>FLING){side=v>0?'R':'L';tuck(cl(Math.abs((side==='R'?TR():TL())-bx)/Math.abs(v)/1000,.08,.3));return;}
-    if(bx<EDGE()+S()/2||bx>vw()-EDGE()){side=bx>vw()/2?'R':'L';tuck(.15);return;}
-    side=bx>vw()/2?'R':'L';LS.set('side2',side);place();idle();
+    if(Math.abs(v)>FLING){const d=cl(Math.abs((v>0?TR():TL())-bx)/Math.abs(v)/1000,.08,.3);if(v>0)tuck(d);else parkL(d);return;}
+    if(bx>vw()-EDGE()){tuck(.15);return;}
+    if(bx<EDGE()+S()/2){parkL(.15);return;}
+    side=bx>vw()/2?'R':'L';place();idle();
   };
   btn.addEventListener('pointerup',()=>{if(!down)return;down=false;if(drag){drag=false;endDrag();return;}setOpen(!open);});
   btn.addEventListener('pointercancel',()=>{down=false;if(drag){drag=false;btn.classList.remove('drag');place();idle();}});
