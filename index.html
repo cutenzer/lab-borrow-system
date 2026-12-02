@@ -1850,7 +1850,6 @@ body.wk-open{overflow:hidden}
     <div class="card bf-card">
       <div class="card-title"><svg class="ti" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></svg>要借什麼</div>
       <div data-slot="items"><div class="bf-g" id="bfg-items">
-    <div class="hint" style="margin-bottom:8px">直接在下面搜尋加入，或到「器材」分頁挑，都會加進這裡。</div>
     <div class="search-wrap" style="margin-bottom:8px">
       <span class="search-icon"><svg class="ti" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>
       <input class="search-input" type="text" id="borrowPageSearchInput" placeholder="搜尋器材名稱，直接加入清單…" oninput="doBorrowPageSearch(this.value)" autocomplete="off">
@@ -1865,14 +1864,13 @@ body.wk-open{overflow:hidden}
       <div class="bf-or"><span>或</span></div>
       <div data-slot="photo"><div class="bf-g" id="bfg-photo">
 <div class="form-group full">
-  <label><span id="bfPhotoLabel">或拍照給管理員看（最多 3 張；<b>找不到品名時，只傳照片也可以送出</b>）</span> <span id="f-photos-count" style="font-weight:400;color:var(--text2)"></span></label>
+  <label><span id="bfPhotoLabel">照片最多 3 張</span> <span id="f-photos-count" style="font-weight:400;color:var(--text2)"></span></label>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button type="button" class="btn btn-primary" onclick="document.getElementById('f-photos-camera').click()"><svg class="ti" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍照</button>
     <button type="button" class="btn btn-secondary" onclick="document.getElementById('f-photos-gallery').click()"><svg class="ti" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>從相簿選</button>
   </div>
   <input type="file" id="f-photos-camera" accept="image/*" capture="environment" style="display:none" onchange="addPhotos(this.files);this.value=''">
   <input type="file" id="f-photos-gallery" accept="image/*" multiple style="display:none" onchange="addPhotos(this.files);this.value=''">
-  <div class="hint">可拍攝器材現況、損壞處等，每張會自動壓縮；用購物車快速送出時也會帶著走</div>
   <div id="f-photos-preview" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"></div>
 </div>
       </div></div>
@@ -1904,7 +1902,6 @@ body.wk-open{overflow:hidden}
     <option value="Physics Chemistry">理化</option>
     <option value="Physics">物理</option>
   </select>
-  <div class="hint">系統會優先顯示本科器材，庫存不足時才建議跨科借用</div>
 </div>
 <div class="form-group"><label>借用日期 *</label><input type="date" id="f-borrow-date" lang="zh-TW"><div class="hint" id="f-borrow-date-display"></div></div>
 <div class="form-group"><label>預計歸還日期 *</label><input type="date" id="f-return-date" lang="zh-TW"><div class="hint" id="f-return-date-display"></div></div>
@@ -1931,7 +1928,6 @@ body.wk-open{overflow:hidden}
           </label>
         </div>
         <div id="inlineVenuePeriods" style="display:none">
-          <div class="info-box" style="margin-bottom:10px;font-size:12px">勾選後，送出借用申請的同時，系統會自動建立場地預約申請，無需再到「預約場地」頁重複填寫。</div>
           <div class="form-group" style="max-width:220px">
             <label>年級／班級（例如：高一戊）</label>
             <input type="text" id="ivb-grade" maxlength="20" placeholder="例如：高一戊、高二選">
@@ -2115,7 +2111,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02e · 場地課表頭部精簡（週次一行、功能收進「⋯」）</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02f · 借用單說明字精簡、日期直接帶星期</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -3368,8 +3364,8 @@ function updateDateDisplays(){
   const bd=document.getElementById('f-borrow-date')?.value;
   const rd=document.getElementById('f-return-date')?.value;
   const wd=d=>d?`（週${DAYS[(new Date(d+'T00:00:00').getDay()+6)%7]}）`:'';
-  setDateHint('f-borrow-date','f-borrow-date-display',bd?`已選：${bd}${wd(bd)}`:'',false);
-  setDateHint('f-return-date','f-return-date-display',rd?`已選：${rd}${wd(rd)}`:'',false);
+  setDateHint('f-borrow-date','f-borrow-date-display','',false);   // 2026-12-02：星期直接接在日期欄裡，不再另外寫「已選」
+  setDateHint('f-return-date','f-return-date-display','',false);
 }
 // 共用檢查：回傳錯誤訊息陣列 [{field,msg}]，空陣列代表沒問題
 function checkBorrowDates(bd,rd){
@@ -3519,7 +3515,7 @@ function bfLayout(role){
   ['items','photo','role','when','who','submit'].forEach(k=>{const g=document.getElementById('bfg-'+k),slot=box.querySelector(`[data-slot="${k}"]`);if(g&&slot&&g.parentNode!==slot)slot.appendChild(g);});
   box.hidden=false;other.hidden=true;
   const lb=document.getElementById('bfPhotoLabel');
-  if(lb)lb.innerHTML=stu?'上傳照片（最多 3 張；<b>找不到器材時，只傳照片也可以送出</b>）':'或拍照給管理員看（最多 3 張；<b>找不到品名時，只傳照片也可以送出</b>）';
+  if(lb)lb.textContent='照片最多 3 張';   // 2026-12-02：說明字精簡
   const sb=document.querySelector('#bfg-submit .bf-submit');if(sb)sb.classList.toggle('bf-submit-stu',stu);
 }
 function setRole(role){
@@ -4468,7 +4464,7 @@ function renderPhotoPreviews(){
     <div style="position:relative;width:56px;height:56px">
       <img src="${p.url}" style="width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">
       <button type="button" onclick="removePendingPhoto(${i})" style="position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--danger);color:#fff;border:none;font-size:11px;line-height:1;cursor:pointer">✕</button>
-    </div>`).join(''):'<div style="font-size:11.5px;color:var(--text2)">尚未選擇照片</div>';
+    </div>`).join(''):'';
   ['f-photos-preview','qf-photos-preview'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.innerHTML=html;
   });
@@ -5092,14 +5088,13 @@ function showQuickFillModal(errs,mode){
   // 備註與照片：固定顯示，不論其他欄位是否缺漏
   html+=`<div class="form-group"><label>備註說明</label><textarea id="qf-note" rows="2" maxlength="500" placeholder="其他說明、特殊需求…">${escH(document.getElementById('f-note').value)}</textarea></div>`;
   html+=`<div class="form-group">
-    <label>上傳照片（最多${MAX_PHOTOS}張；找不到器材時只傳照片也可以） <span id="qf-photos-count" style="font-weight:400;color:var(--text2)"></span></label>
+    <label>照片最多 ${MAX_PHOTOS} 張 <span id="qf-photos-count" style="font-weight:400;color:var(--text2)"></span></label>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="btn btn-primary" onclick="document.getElementById('qf-photos-camera').click()">拍照</button>
       <button type="button" class="btn btn-secondary" onclick="document.getElementById('qf-photos-gallery').click()">從相簿選</button>
     </div>
     <input type="file" id="qf-photos-camera" accept="image/*" capture="environment" style="display:none" onchange="addPhotos(this.files);this.value=''">
     <input type="file" id="qf-photos-gallery" accept="image/*" multiple style="display:none" onchange="addPhotos(this.files);this.value=''">
-    <div class="hint">可拍攝器材現況、損壞處等，每張會自動壓縮</div>
     <div id="qf-photos-preview" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"></div>
   </div>`;
   showModal(edit?'修改借用資料':'確認借用資料',html,edit?[
@@ -8971,8 +8966,7 @@ const CBM_DISPOSABLE=[['塑膠','滴管'],['蓋玻片'],['乳膠','手套']];
 /* 5c. 電腦版借用單：右邊「借用清單」已有搜尋框，左邊表單裡的那個拿掉 */
 @media(min-width:1100px){
   #bfg-items>.search-wrap,#borrowPageSearchResults{display:none;}
-  #bfg-items>.hint{font-size:0;}
-  #bfg-items>.hint::before{content:"在右邊「借用清單」搜尋加入，或到「器材」分頁挑。";font-size:14px;}
+
 }
 </style>
 <script id="fix-1101-js">
@@ -9916,6 +9910,39 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
     if(l<tabs.scrollLeft)tabs.scrollTo({left:l-8,behavior:'smooth'});else if(r>tabs.scrollLeft+tabs.clientWidth)tabs.scrollTo({left:r-tabs.clientWidth+8,behavior:'smooth'});
   }).observe(tabs,{subtree:true,attributes:true,attributeFilter:['class']});
   sync();
+})();
+</script>
+<style id="dw-1202">
+/* ── 2026-12-02 借用單日期：星期直接接在日期後面「2026年12月2日（週三）」，下方不再另寫「已選：…」 ──
+   做法：真正的日期欄還在（點了照樣跳出手機的日期選單），只是字變透明，上面疊一層自己排的字 */
+.dw{display:grid;width:100%;position:relative}
+.dw>input,.dw>.dw-t{grid-area:1/1}
+.dw.has>input{color:transparent!important;-webkit-text-fill-color:transparent!important}
+.dw.has>input::-webkit-datetime-edit{color:transparent;-webkit-text-fill-color:transparent}
+.dw>.dw-t{display:none;align-items:center;justify-content:center;pointer-events:none;font-size:inherit;color:var(--text);white-space:nowrap;overflow:hidden;padding:0 12px}
+.dw.has>.dw-t{display:flex}
+@media(hover:hover) and (pointer:fine){.dw>.dw-t{justify-content:flex-start;padding-left:var(--dwpl,12px);padding-right:44px}}
+</style>
+<script id="dw-1202-js">
+(function(){
+  const IDS=['f-borrow-date','f-return-date','qf-borrow-date','qf-return-date'];
+  const WD='日一二三四五六';
+  const fmt=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');if(!m)return '';const d=new Date(+m[1],+m[2]-1,+m[3]);if(isNaN(d))return '';return `${+m[1]}年${+m[2]}月${+m[3]}日（週${WD[d.getDay()]}）`;};
+  const desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  function enhance(inp){
+    if(!inp||inp.dataset.dw)return;inp.dataset.dw='1';
+    const w=document.createElement('span');w.className='dw';
+    const t=document.createElement('span');t.className='dw-t';t.setAttribute('aria-hidden','true');
+    inp.parentNode.insertBefore(w,inp);w.appendChild(inp);w.appendChild(t);
+    try{w.style.setProperty('--dwpl',getComputedStyle(inp).paddingLeft);t.style.fontSize=getComputedStyle(inp).fontSize;}catch(_){}
+    const upd=()=>{const s=fmt(desc.get.call(inp));t.textContent=s;w.classList.toggle('has',!!s);};
+    // 程式直接改 value（例如自動帶入今天、改歸還日）也要跟著更新
+    try{Object.defineProperty(inp,'value',{configurable:true,get(){return desc.get.call(this);},set(v){desc.set.call(this,v);upd();}});}catch(_){}
+    inp.addEventListener('input',upd);inp.addEventListener('change',upd);upd();
+  }
+  const scan=()=>IDS.forEach(id=>enhance(document.getElementById(id)));
+  scan();
+  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});   // 確認視窗裡的日期欄是之後才產生的
 })();
 </script>
 </body>
