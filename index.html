@@ -2109,7 +2109,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02a · 選單改名、浮動選單、櫃位只顯示一櫃</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-02b · 浮動選單預設右邊、左邊不貼死（避開 iPhone 上一頁手勢）</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -9710,14 +9710,17 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
   const btn=document.createElement('div');btn.className='fm-btn';btn.setAttribute('role','button');btn.tabIndex=0;btn.setAttribute('aria-label','浮動選單');btn.setAttribute('aria-expanded','false');
   const its=PAGES.map(([k,l])=>{const b=document.createElement('button');b.type='button';b.className='fm-it';b.dataset.k=k;b.innerHTML=l;b.setAttribute('aria-label',l.replace('<br>',''));return b;});
   document.body.append(dim,...its,btn);
-  let side=LS.get('side','L')==='R'?'R':'L',yf=parseFloat(LS.get('y','0.62'));if(!(yf>0&&yf<1))yf=0.62;
+  // 2026-12-02b：預設改右邊。iPhone 從最左邊往右滑＝瀏覽器「上一頁」，網頁擋不掉，按鈕半藏在左邊會一拉就跳頁
+  let side=LS.get('side2','R')==='L'?'L':'R',yf=parseFloat(LS.get('y','0.55'));if(!(yf>0&&yf<1))yf=0.55;
   let tucked=true,bx=0,cx=0,cy=0,timer=null,open=false,tipping=false;
   const S=()=>SIZE[LS.get('size','m')]||56;
   const top=()=>{const h=document.querySelector('body>header');return Math.max(0,h?h.getBoundingClientRect().bottom:56)+8;};
   const vw=()=>document.documentElement.clientWidth,vh=()=>(window.visualViewport?window.visualViewport.height:window.innerHeight);
-  const TL=()=>-2,TR=()=>vw()+2,EDGE=()=>S()*0.6+6;
-  const fade=x=>{const d=Math.min(x-TL(),TR()-x);return .45+.55*cl(d/(EDGE()+6),0,1);};
-  const by=()=>cl(yf*vh(),top()+S()/2,vh()-S()/2-12);
+  // 左邊不貼死：整顆露出、離邊 6px，手指才不會按在系統「上一頁」的手勢區；右邊照舊半藏
+  const TL=()=>S()/2+6,TR=()=>vw()+2,EDGE=()=>S()*0.6+6;
+  const fade=x=>{const d=Math.min(x-TL(),TR()-x);return .55+.45*cl(d/(EDGE()+6),0,1);};
+  const cartTop=()=>{const c=document.getElementById('cartFab');if(!c||getComputedStyle(c).display==='none')return vh();return c.getBoundingClientRect().top;};
+  const by=()=>{let y=cl(yf*vh(),top()+S()/2,vh()-S()/2-12);const onR=(open?cx:(tucked?(side==='R'?TR():TL()):bx))>vw()/2;if(onR&&!open)y=Math.min(y,cartTop()-S()/2-14);return Math.max(y,top()+S()/2);};   // 右邊時不要壓到購物車
   const curKey=()=>{const id=(document.querySelector('.page.active')||{}).id||'';const k=id.replace('page-','');return k==='coursebook'?'semester':k;};
   function badges(){const src=document.querySelector('.bw-n');const v=src?parseInt(src.textContent,10)||0:0;
     const b=its.find(e=>e.dataset.k==='borrow');let n=b.querySelector('.fm-n');
@@ -9741,7 +9744,7 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
     place(.3);
     if(v)setTimeout(()=>{const on=its.find(e=>e.classList.contains('on'))||its[0];on.focus({preventScroll:true});},320);
   }
-  function tuck(dur){if(open)return;clearTimeout(timer);tucked=true;place(dur);LS.set('side',side);}
+  function tuck(dur){if(open)return;clearTimeout(timer);tucked=true;place(dur);LS.set('side2',side);}
   function idle(){clearTimeout(timer);timer=setTimeout(()=>tuck(.45),IDLE);}
   function refresh(){
     const on=MQ.matches&&LS.get('on','1')==='1';
@@ -9765,15 +9768,15 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
       drag=true;clearTimeout(timer);if(tipping)tip.end();
       if(open){open=false;document.body.classList.remove('fm-open');btn.setAttribute('aria-expanded','false');bx=cx;yf=cy/vh();}else if(tucked)bx=side==='R'?TR():TL();
       tucked=false;btn.classList.add('drag');place();}
-    bx=cl(e.clientX-ox,TL(),TR());yf=cl(e.clientY-oy,top()+S()/2,vh()-S()/2-12)/vh();
+    bx=cl(e.clientX-ox,-2,TR());yf=cl(e.clientY-oy,top()+S()/2,vh()-S()/2-12)/vh();
     btn.style.left=bx+'px';btn.style.top=by()+'px';btn.style.opacity=fade(bx);
     hist.push([performance.now(),e.clientX]);if(hist.length>6)hist.shift();});
   const endDrag=()=>{
     btn.classList.remove('drag');LS.set('y',yf.toFixed(3));
     let v=0;if(hist.length>1){const a=hist[0],b=hist[hist.length-1];v=(b[1]-a[1])/Math.max(1,b[0]-a[0]);}
     if(Math.abs(v)>FLING){side=v>0?'R':'L';tuck(cl(Math.abs((side==='R'?TR():TL())-bx)/Math.abs(v)/1000,.08,.3));return;}
-    if(bx<EDGE()||bx>vw()-EDGE()){side=bx>vw()/2?'R':'L';tuck(.15);return;}
-    side=bx>vw()/2?'R':'L';LS.set('side',side);place();idle();
+    if(bx<EDGE()+S()/2||bx>vw()-EDGE()){side=bx>vw()/2?'R':'L';tuck(.15);return;}
+    side=bx>vw()/2?'R':'L';LS.set('side2',side);place();idle();
   };
   btn.addEventListener('pointerup',()=>{if(!down)return;down=false;if(drag){drag=false;endDrag();return;}setOpen(!open);});
   btn.addEventListener('pointercancel',()=>{down=false;if(drag){drag=false;btn.classList.remove('drag');place();idle();}});
