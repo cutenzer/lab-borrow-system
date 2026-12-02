@@ -2515,7 +2515,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-02b';
+const ADMIN_VERSION='2026-12-02c';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -8387,7 +8387,7 @@ function makeShelfList(o){
     rows.forEach(r=>{
       const l=r.l;
       if(l.layer!==L){L=l.layer;side='';zone=null;
-        h+=`<div class="csl-h" id="${o.idp}-L${L}">第 ${L} 層</div>`;
+        h+=`<div class="csl-h" id="${o.idp}-L${L}">第 ${L} 層<button type="button" class="csl-ord" data-ord data-l="${L}" aria-label="同一層的排序：目前${S.ltr?'由左到右':'由右到左'}，按一下切換（每一層一起換）">${S.ltr?'左→右':'右→左'} ⇄</button></div>`;   // 2026-12-02：排序按鈕放在每層標題右邊
         traysOf(cab).filter(t=>t.layer===L).forEach(t=>{const tc=trayCols(t);h+=`<button type="button" class="csl-tray" data-tray="${escH(String(t.id))}">藥品盆・${escH(t.name||'未命名')}<small>${tc.a===tc.b?tc.a:tc.a+'–'+tc.b} 排${tc.tall>1?'・'+tc.tall+' 層':''}</small></button>`;});
       }
       const sd=l.col<=7?'R':'L';
@@ -8432,7 +8432,7 @@ function makeShelfList(o){
       }
       const before=wrap.querySelector('.csl-stick').getBoundingClientRect().top;
       wrap.querySelector('.csl-top').innerHTML=`<div class="csl-tabs" role="tablist" aria-label="選櫃子">${tabs}</div>
-          <div class="csl-tools">${S.cab==='none'?'':`<button type="button" class="csl-ord" data-ord aria-label="同一層的排序：目前${S.ltr?'由左到右':'由右到左'}，按一下切換">${S.ltr?'左→右':'右→左'}</button>`}${layers.map(L=>`<button type="button" class="csl-jump" data-jump="${L}" aria-label="跳到第 ${L} 層">${L} 層</button>`).join('')}
+          <div class="csl-tools">${layers.map(L=>`<button type="button" class="csl-jump" data-jump="${L}" aria-label="跳到第 ${L} 層">${L} 層</button>`).join('')}
           <span class="csl-hp"><button type="button" class="csl-hpb" data-help aria-expanded="${S.help}" aria-label="看說明" title="${escH(help)}">?</button>${S.help?`<span class="csl-hpp" role="note">${escH(help)}</span>`:''}</span></div>`;
       wrap.querySelector('.csl-list').innerHTML=listHtml(d);
       api.stick(wrap);
@@ -8444,7 +8444,7 @@ function makeShelfList(o){
         if(t.dataset.open){S.open=S.open===t.dataset.open?null:t.dataset.open;api.render(S.items);const k=S.open;if(k){const el=box.querySelector(`[data-open="${k}"]`);if(el)el.focus({preventScroll:true});}return;}
         if(t.dataset.jump){const el=document.getElementById(o.idp+'-L'+t.dataset.jump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}  // 停的位置會扣掉黏在上面那條的高度（scroll-margin-top）
         if(t.hasAttribute('data-help')){S.help=!S.help;api.render(S.items);return;}
-        if(t.hasAttribute('data-ord')){S.ltr=!S.ltr;try{localStorage.setItem('cslOrder2',S.ltr?'ltr':'rtl');}catch(_){}api.render(S.items);const b=box.querySelector('[data-ord]');if(b)b.focus({preventScroll:true});return;}
+        if(t.hasAttribute('data-ord')){S.ltr=!S.ltr;try{localStorage.setItem('cslOrder2',S.ltr?'ltr':'rtl');}catch(_){}const lay=t.dataset.l;api.render(S.items);const b=box.querySelector(`[data-ord][data-l="${lay}"]`)||box.querySelector('[data-ord]');if(b)b.focus({preventScroll:true});return;}
         if(t.dataset.btl&&o.onBottles){o.onBottles(t.dataset.loc,parseInt(t.dataset.btl));return;}
         if(t.dataset.goloc){const l=(o.getLocs()||[]).find(x=>String(x.id)===t.dataset.goloc);if(l){S.cab=l.cab;S.open='L'+l.id;api.render(S.items);if(o.onCab)o.onCab(l.cab);const el=box.querySelector(`[data-open="L${l.id}"]`);if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'smooth'});}}return;}
         if(t.dataset.tray&&o.onTray){o.onTray(t.dataset.tray);return;}
@@ -14843,5 +14843,12 @@ body.fm-tut .fm-dim{z-index:156}
   refresh();
 })();
 </script>
+<style id="cslord-1202">
+/* 2026-12-02：「右→左」排序從跳層那排搬到每層的深色標題右邊；點任一層，全部層一起換 */
+.csl-h .csl-ord{margin:0 0 0 auto!important;align-self:center;border:1px solid rgba(233,229,220,.55);color:#e9e5dc;font-size:12px;font-weight:500;padding:2px 8px;border-radius:6px;background:none}
+.csl-h .csl-ord:hover{background:rgba(255,255,255,.1)}
+.csl-h .csl-ord:focus-visible{outline:2px solid #e9e5dc;outline-offset:2px}
+@media print{.csl-h .csl-ord{display:none}}
+</style>
 </body>
 </html>
