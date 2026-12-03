@@ -3924,8 +3924,21 @@ async function loadVenueBlocksFront(){
 function blkHit(k,d,v,p){
   if(!(d>=k.start_date&&d<=k.end_date&&Array.isArray(k.venues)&&k.venues.includes(v)))return false;
   if(p&&k.center_only&&d===k.center_date&&!(k.exam_periods||[]).includes(p))return false;
+  // 頭尾兩天可以只停半天：第一天從 start_period 開始停，最後一天停到 end_period
+  if(p&&d!==k.center_date){
+    if(d===k.start_date&&k.start_period&&PERIODS.indexOf(p)<PERIODS.indexOf(k.start_period))return false;
+    if(d===k.end_date&&k.end_period&&PERIODS.indexOf(p)>PERIODS.indexOf(k.end_period))return false;
+  }
   return true;
 }
+// 這天是不是只停半天：'pm'＝只停下午、'am'＝只停上午、''＝整天
+function blkHalf(k,d){
+  if(!k||d===k.center_date)return '';
+  if(d===k.start_date&&k.start_period)return 'pm';
+  if(d===k.end_date&&k.end_period)return 'am';
+  return '';
+}
+function blkDayTxt(k,d){const h=blkHalf(k,d);return blkMd(d)+(h==='pm'?'下午':h==='am'?'上午':'');}
 function blockFor(dateStr,venueFull,period){return venueBlocksFront.find(k=>blkHit(k,dateStr,venueFull,period));}
 // 這一格是不是「正在抽測」的那幾節（其他被擋的格子只是暫停、讓老師準備）
 function blkIsExam(k,d,p){return !!k&&d===k.center_date&&(k.exam_periods||[]).includes(p);}
@@ -3941,7 +3954,7 @@ function blkPeriodsTxt(list){
 function blkMsg(k,venueFull){
   const lb=k.label||'實驗抽測',ep=blkPeriodsTxt(k.exam_periods);
   const exam=`${blkMd(k.center_date)}${ep?' '+ep:''}${lb}`;
-  const range=k.start_date===k.end_date?blkMd(k.start_date):`${blkMd(k.start_date)}～${blkMd(k.end_date)}`;
+  const range=k.start_date===k.end_date?blkMd(k.start_date):`${blkDayTxt(k,k.start_date)}～${blkDayTxt(k,k.end_date)}`;
   return `${venueFull}：${exam}，${range}${k.center_only?'（抽測當天只停抽測節次）':''}暫停預約。需要使用請洽設備組。`;
 }
 function showBlockModal(k,venueFull){
@@ -3953,8 +3966,9 @@ function blkHeadTag(dateStr,labs){
   const k=blockFor(dateStr,VENUE_LAB_FULL[b[0]]);
   const center=dateStr===k.center_date,ep=blkPeriodsTxt(k.exam_periods);
   const who=labs&&labs.length===1?'':'・'+b.map(l=>l.slice(0,1)).join('');
-  const lt=escH(center?`${k.label||'實驗抽測'}${ep?' '+ep:''}`:'暫停')+who;
-  return `<span class="blk-tag ${center?'exam':''}" title="${lt}，暫停預約"><span class="bt-l">${lt}</span><span class="bt-s">${center?'抽測':'暫停'}</span></span>`;
+  const half=blkHalf(k,dateStr),hz=half==='pm'?'下午':half==='am'?'上午':'';
+  const lt=escH(center?`${k.label||'實驗抽測'}${ep?' '+ep:''}`:hz+'暫停')+who;
+  return `<span class="blk-tag ${center?'exam':''}" title="${lt}，暫停預約"><span class="bt-l">${lt}</span><span class="bt-s">${center?'抽測':(hz?hz.slice(0,1)+'停':'暫停')}</span></span>`;
 }
 // 格子裡的標記：抽測那幾節實心，其他暫停的格子斜線
 function blkCellHtml(k,d,p,venueFull){
