@@ -4055,8 +4055,26 @@ async function loadVenueBlocks(){
 function blkHitA(k,d,v,p){
   if(!(d>=k.start_date&&d<=k.end_date&&Array.isArray(k.venues)&&k.venues.includes(v)))return false;
   if(p&&k.center_only&&d===k.center_date&&!(k.exam_periods||[]).includes(p))return false;
+  // 頭尾兩天可以只停半天：第一天從 start_period 開始停，最後一天停到 end_period
+  if(p&&d!==k.center_date){
+    if(d===k.start_date&&k.start_period&&PERIODS.indexOf(p)<PERIODS.indexOf(k.start_period))return false;
+    if(d===k.end_date&&k.end_period&&PERIODS.indexOf(p)>PERIODS.indexOf(k.end_period))return false;
+  }
   return true;
 }
+// 半天的切法：上午＝早休～第4節，下午＝午休～晚上
+const BLK_PM_START='午休',BLK_AM_END='第4節';
+function blkHalfA(k,d){
+  if(!k||d===k.center_date)return '';
+  if(d===k.start_date&&k.start_period)return 'pm';
+  if(d===k.end_date&&k.end_period)return 'am';
+  return '';
+}
+function blkDayH(k,d){const h=blkHalfA(k,d);return blkDay(d)+(h==='pm'?'下午':h==='am'?'上午':'');}
+// 暫停天數（可以有半天）：0、0.5、1、1.5…
+function blkBeforeN(k){return blkDiffDays(k.start_date,k.center_date)-(k.start_period&&k.start_date!==k.center_date?0.5:0);}
+function blkAfterN(k){return blkDiffDays(k.center_date,k.end_date)-(k.end_period&&k.end_date!==k.center_date?0.5:0);}
+function blkNTxt(n){return n===0?'':n===0.5?'半天':(n%1?`${Math.floor(n)} 天半`:`${n} 天`);}
 function blockForA(dateStr,venueFull,period){return allVenueBlocks.find(k=>blkHitA(k,dateStr,venueFull,period));}
 function blkIsExamA(k,d,p){return !!k&&d===k.center_date&&(k.exam_periods||[]).includes(p);}
 function blkAddDays(ymd,n){const d=new Date(ymd+'T00:00:00');d.setDate(d.getDate()+n);return fmtDate(d);}
@@ -4069,9 +4087,9 @@ function blkPeriodsTxt(list){
   return [...others,...(nums.length?['第'+nums.join('、')+'節']:[])].join('、');
 }
 function blkRangeTxt(k){
-  const b=blkDiffDays(k.start_date,k.center_date),a=blkDiffDays(k.center_date,k.end_date);
-  const parts=[];if(b)parts.push(`前 ${b} 天`);if(a)parts.push(`後 ${a} 天`);
-  return `暫停 ${blkDay(k.start_date)}${k.start_date!==k.end_date?'～'+blkDay(k.end_date):''}${parts.length?'（'+parts.join('、')+'）':''}${k.center_only?'・當天只停抽測節次':''}`;
+  const b=blkBeforeN(k),a=blkAfterN(k);
+  const parts=[];if(b)parts.push(`前 ${blkNTxt(b)}`);if(a)parts.push(`後 ${blkNTxt(a)}`);
+  return `暫停 ${blkDayH(k,k.start_date)}${k.start_date!==k.end_date?'～'+blkDayH(k,k.end_date):''}${parts.length?'（'+parts.join('、')+'）':''}${k.center_only?'・當天只停抽測節次':''}`;
 }
 // 設定頁的清單：還沒結束的排前面，過去的收在後面變淡
 function renderVenueBlockList(){
@@ -4100,8 +4118,9 @@ async function openBlockEditor(id,presetDate){
   if(id&&!k){showToast('找不到這筆抽測，可能已被刪除','error');return;}
   const date=k?k.center_date:(presetDate||'');
   const sel=new Set(k?(k.venues||[]):[]),eps=new Set(k?(k.exam_periods||[]):[]);
-  const before=k?blkDiffDays(k.start_date,k.center_date):1,after=k?blkDiffDays(k.center_date,k.end_date):1;
-  const dayOpts=v=>[0,1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${n===v?'selected':''}>${n?n+' 天':'不暫停'}</option>`).join('');
+  const before=k?blkBeforeN(k):1,after=k?blkAfterN(k):1;
+  // 半天一格：前面的半天＝那天下午，後面的半天＝那天上午
+  const dayOpts=(v,side)=>Array.from({length:15},(_,i)=>i/2).map(n=>`<option value="${n}" ${n===v?'selected':''}>${n===0?'不暫停':blkNTxt(n)+(n%1?(side==='b'?`（${n===0.5?'前一天':'前 '+Math.ceil(n)+' 天'}下午起）`:`（${n===0.5?'隔天':'第 '+Math.ceil(n)+' 天'}上午止）`):'')}</option>`).join('');
   showModal(k?'編輯實驗抽測':'新增實驗抽測',`
     <div class="form-group"><label>抽測日期 *</label><input type="date" id="blk-date" value="${escH(date)}" oninput="blkPreview()"></div>
     <div class="form-group"><label>抽測節次（課表上會特別標出來）</label>
@@ -4111,8 +4130,8 @@ async function openBlockEditor(id,presetDate){
       <div class="blk-labs">${BLK_LABS.map(l=>`<label class="blk-lab"><input type="checkbox" class="blk-v" value="${l}實驗室" ${sel.has(l+'實驗室')?'checked':''} onchange="blkPreview()"><span>${l}</span></label>`).join('')}</div>
     </div>
     <div class="blk-row">
-      <div class="form-group"><label>抽測前暫停</label><select id="blk-before" onchange="blkPreview()">${dayOpts(before)}</select></div>
-      <div class="form-group"><label>抽測後暫停</label><select id="blk-after" onchange="blkPreview()">${dayOpts(after)}</select></div>
+      <div class="form-group"><label>抽測前暫停</label><select id="blk-before" onchange="blkPreview()">${dayOpts(before,'b')}</select></div>
+      <div class="form-group"><label>抽測後暫停</label><select id="blk-after" onchange="blkPreview()">${dayOpts(after,'a')}</select></div>
     </div>
     <label class="blk-only"><input type="checkbox" id="blk-only" ${k&&k.center_only?'checked':''} onchange="blkPreview()"> 抽測當天只停抽測那幾節，其他節照常可以借</label>
     <div class="form-group" style="margin-top:10px"><label>名稱</label><input type="text" id="blk-label" maxlength="20" value="${escH(k?k.label:'實驗抽測')}"></div>
@@ -4131,14 +4150,17 @@ function blkForm(){
   const date=document.getElementById('blk-date')?.value||'';
   const venues=[...document.querySelectorAll('.blk-v:checked')].map(i=>i.value).filter(v=>VENUES.includes(v));
   const exam_periods=[...document.querySelectorAll('.blk-pd:checked')].map(i=>i.value).filter(v=>PERIODS.includes(v));
-  const clamp=v=>Math.max(0,Math.min(7,parseInt(v)||0));
+  const clamp=v=>Math.max(0,Math.min(7,Math.round((parseFloat(v)||0)*2)/2));
   const before=clamp(document.getElementById('blk-before')?.value),after=clamp(document.getElementById('blk-after')?.value);
   const center_only=!!document.getElementById('blk-only')?.checked;
   const label=(document.getElementById('blk-label')?.value||'').trim().slice(0,20)||'實驗抽測';
   return {date,venues,exam_periods,before,after,center_only,label};
 }
 function blkFormToRow(f){
-  return {label:f.label,center_date:f.date,start_date:blkAddDays(f.date,-f.before),end_date:blkAddDays(f.date,f.after),venues:f.venues,exam_periods:f.exam_periods,center_only:f.center_only&&f.exam_periods.length>0};
+  const bd=Math.ceil(f.before),ad=Math.ceil(f.after);
+  return {label:f.label,center_date:f.date,start_date:blkAddDays(f.date,-bd),end_date:blkAddDays(f.date,ad),
+    start_period:f.before%1?BLK_PM_START:null,end_period:f.after%1?BLK_AM_END:null,
+    venues:f.venues,exam_periods:f.exam_periods,center_only:f.center_only&&f.exam_periods.length>0};
 }
 function blkAffected(row){
   const out=[];
@@ -4157,7 +4179,7 @@ function blkPreview(){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date)){box.innerHTML='';return;}
   const row=blkFormToRow(f);
   const days=blkDiffDays(row.start_date,row.end_date)+1;
-  let h=`<div class="blk-range">抽測：<b>${escH(blkDay(f.date))}${f.exam_periods.length?' '+escH(blkPeriodsTxt(f.exam_periods)):'（整天）'}</b><br>前台暫停：<b>${escH(blkDay(row.start_date))}${days>1?'～'+escH(blkDay(row.end_date)):''}</b>，共 ${days} 天${row.center_only?`（${escH(blkDay(f.date))}只停 ${escH(blkPeriodsTxt(f.exam_periods))}）`:''}</div>`;
+  let h=`<div class="blk-range">抽測：<b>${escH(blkDay(f.date))}${f.exam_periods.length?' '+escH(blkPeriodsTxt(f.exam_periods)):'（整天）'}</b><br>前台暫停：<b>${escH(blkDayH(row,row.start_date))}${days>1?'～'+escH(blkDayH(row,row.end_date)):''}</b>${row.center_only?`（${escH(blkDay(f.date))}只停 ${escH(blkPeriodsTxt(f.exam_periods))}）`:''}<br><span class="hint">上午＝早休～第4節，下午＝午休～晚上</span></div>`;
   if(!f.venues.length){box.innerHTML=h+'<div class="hint">還沒選實驗室</div>';return;}
   if(_blkBookings===null){box.innerHTML=h+'<div class="hint">正在找這幾天已經有的預約…</div>';return;}
   const hits=blkAffected(row);
@@ -4180,7 +4202,7 @@ async function saveVenueBlock(){
     await loadVenueBlocks();renderVenueBlockList();loadAdminVenue();
   }catch(e){
     if(btn){btn.disabled=false;btn.textContent='儲存';}
-    showToast(/venue_blocks|schema cache|does not exist|exam_periods|center_only/i.test(e.message||'')?'資料庫還沒更新「實驗抽測」欄位，請先執行 SQL':'儲存失敗：'+e.message,'error');
+    showToast(/venue_blocks|schema cache|does not exist|exam_periods|center_only|start_period|end_period/i.test(e.message||'')?'資料庫還沒更新「實驗抽測」欄位，請先執行 SQL':'儲存失敗：'+e.message,'error');
   }
 }
 function deleteVenueBlock(id){
@@ -4408,7 +4430,7 @@ function renderAdminVenueTable(dates,expanded){
     const bl=LABS.filter(l=>blockForA(ds,labFull[l]));
     const bk=bl.length?blockForA(ds,labFull[bl[0]]):null;
     const bc=bk&&ds===bk.center_date;
-    const btag=bk?`<button type="button" class="blk-tag ${bc?'exam':''}" title="${escH((bk.label||'實驗抽測')+' '+blkPeriodsTxt(bk.exam_periods))}・點一下編輯" onclick="openBlockEditor(${ja(bk.id)})">${bc?'抽測'+((bk.exam_periods||[]).length?' '+escH(blkPeriodsTxt(bk.exam_periods).replace(/^第|節$/g,'')):''):'暫停'}${LABS.length>1?'・'+bl.map(l=>l.slice(0,1)).join(''):''}</button>`:'';
+    const btag=bk?`<button type="button" class="blk-tag ${bc?'exam':''}" title="${escH((bk.label||'實驗抽測')+' '+blkPeriodsTxt(bk.exam_periods))}・點一下編輯" onclick="openBlockEditor(${ja(bk.id)})">${bc?'抽測'+((bk.exam_periods||[]).length?' '+escH(blkPeriodsTxt(bk.exam_periods).replace(/^第|節$/g,'')):''):({pm:'下午',am:'上午'}[blkHalfA(bk,ds)]||'')+'暫停'}${LABS.length>1?'・'+bl.map(l=>l.slice(0,1)).join(''):''}</button>`:'';
     return `<th class="${holCls(holiday)} ${dayCls[i]}">週${DAYS[i]}<br><span style="font-size:12px;font-weight:400">${fmtDateTW(d)}</span>${holiday?`<span class="holiday-tag">${escH(holTag(holiday))}</span>`:''}${btag}</th>`;
   }).join('')}</tr></thead><tbody>`;
   // 預約色塊：顏色＝科目（保留亮色）；待審核、撞到已核准另外標字
