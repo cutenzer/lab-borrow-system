@@ -4523,7 +4523,8 @@ function clickAdminBooking(bookingId,date,period,venue){
     ${booking.note?`<div class="dt-note">${escH(booking.note)}</div>`:''}
   `,[
     {label:'關閉',cls:'btn-secondary',fn:'closeModal()'},
-    {label:'編輯年級／科目',cls:'btn-secondary',fn:`openEditGradeSubjectModal(${args})`},
+    ...(rec?[]:[{label:'改時段…',cls:'btn-secondary',fn:`openEditVenuePeriods(${args})`}]),
+    {label:'編輯年級／科目',cls:rec?'btn-secondary':'',fn:`openEditGradeSubjectModal(${args})`,more:!rec},
     ...(st==='待審核'
       ?[{label:'核准這節',cls:'btn-primary',fn:`setPeriodStatus(${args},'已核准')`},
         {label:'拒絕這節',cls:'',fn:`setPeriodStatus(${args},'已拒絕')`,more:true}]
@@ -4654,11 +4655,11 @@ function openAdminAddVenue(date,period,presetVenue){
     <div class="form-group"><label>科目（顏色分類，留空則依老師姓名自動判斷）</label>
       <select id="avf-subject"><option value="">(自動依老師清單判斷)</option>${TEACHER_SUBJECTS.map(s=>`<option value="${s}">${s}</option>`).join('')}</select>
     </div>
-    <div class="form-group"><label>實驗室 *</label><select id="avf-venue">${VENUES.map(v=>`<option value="${v}" ${v===presetVenue?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div class="form-group"><label>時段 *（可複選、可拖曳連選）</label><div id="spkAdm"></div></div>
     <div class="form-group" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="avf-fixed" style="width:auto" ${hasWeeks?'':'disabled'}><label for="avf-fixed" style="color:var(--text)">固定課程（依週次套用）</label></div>
     <div id="weekRangeWrap" style="display:none">
       ${hasWeeks?`
-      <div class="info-box" style="margin-bottom:8px">系統會把這個節次套用到所選週次範圍內，每一週的「星期${DAYS[dow-1]}」。</div>
+      <div class="info-box" style="margin-bottom:8px">上面選的每一節，都會套用到所選週次範圍內「同一個星期幾」（例如選了週二第 3、4 節，就是每週二第 3、4 節）。</div>
       <div style="display:flex;gap:8px">
         <div class="form-group" style="flex:1"><label>起始週</label><select id="avf-week-start">${weekOptions}</select></div>
         <div class="form-group" style="flex:1"><label>結束週</label><select id="avf-week-end">${weekOptions}</select></div>
@@ -4669,6 +4670,8 @@ function openAdminAddVenue(date,period,presetVenue){
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
     {label:'新增預約',cls:'btn-primary',fn:`adminAddVenue(${ja(date)},${ja(period)},${dow})`}
   ]);
+  const v0=VENUES.includes(presetVenue)?presetVenue:admLastVenue();
+  spkInit('spkAdm',{groups:[{date,venue:v0,periods:period?[period]:[]}],venue:v0,force:true,allowPast:true,taken:(d,p,v)=>adminTaken(d,p,v)});
   document.getElementById('avf-fixed').addEventListener('change',function(){document.getElementById('weekRangeWrap').style.display=this.checked?'block':'none';});
   if(hasWeeks){
     document.getElementById('avf-week-start').value=defaultStart;
@@ -4691,28 +4694,32 @@ async function adminAddVenue(date,period,dow){
   const grade=document.getElementById('avf-grade').value.trim();
   const purpose=document.getElementById('avf-purpose').value;
   const subject=document.getElementById('avf-subject').value;
-  const venue=document.getElementById('avf-venue').value;
   const isFixed=document.getElementById('avf-fixed').checked;
   const note=document.getElementById('avf-note').value.trim();
+  const picks=spkGet('spkAdm');
+  if(!picks.length){showToast('請至少點一節','error');return;}
+  const venue=picks[0].venue;
 
-  let periods=[{date,period,venue,status:'已核准'}];
-  let recurrence=null;
-
+  // 一般：全部時段放同一張單。固定課程：每一節各自一門固定課（之後「改整學期週次」才能分開調）
+  let series=[{periods:picks.map(x=>({...x,status:'已核准'})),recurrence:null}];
   if(isFixed&&document.getElementById('avf-week-start')){
     const weekStart=parseInt(document.getElementById('avf-week-start').value);
     const weekEnd=parseInt(document.getElementById('avf-week-end').value);
     if(weekEnd<weekStart){showToast('結束週不能早於起始週','error');return;}
-    const dateSet=new Set();
-    for(let w=weekStart;w<=weekEnd;w++){
-      const d=getDateForWeek(activeSemester,w,dow);
-      if(d)dateSet.add(d);
+    series=[];
+    const seen=new Set();
+    for(const x of picks){
+      const jd=new Date(x.date+'T00:00:00').getDay(),dw=jd===0?7:jd;
+      const k=dw+'|'+x.period+'|'+x.venue;if(seen.has(k))continue;seen.add(k);
+      const dateSet=new Set();
+      for(let w=weekStart;w<=weekEnd;w++){const d=getDateForWeek(activeSemester,w,dw);if(d)dateSet.add(d);}
+      if(!dateSet.size)continue;
+      series.push({periods:[...dateSet].sort().map(d=>({date:d,period:x.period,venue:x.venue,status:'已核准'})),recurrence:{day_of_week:dw,period:x.period,venue:x.venue,week_start:weekStart,week_end:weekEnd}});
     }
-    if(!dateSet.size){showToast('所選週次範圍內找不到對應日期','error');return;}
-    periods=Array.from(dateSet).sort().map(d=>({date:d,period,venue,status:'已核准'}));
-    recurrence={day_of_week:dow,period,venue,week_start:weekStart,week_end:weekEnd};
+    if(!series.length){showToast('所選週次範圍內找不到對應日期','error');return;}
   }
-
-  const opts={name,role,sid,grade,purpose,subject,venue,isFixed,note,periods,recurrence};
+  const periods=series.flatMap(x=>x.periods);
+  const opts={name,role,sid,grade,purpose,subject,venue,isFixed,note,series};
   const conflicts=periods.filter(p=>venueSlotConflict(p.date,p.period,p.venue,null));
   if(conflicts.length){
     window._pendingVenueAdd=opts;
@@ -4732,14 +4739,80 @@ async function adminAddVenue(date,period,dow){
 
 async function doAdminAddVenue(opts){
   closeModal();
-  const{name,role,sid,grade,purpose,subject,venue,isFixed,note,periods,recurrence}=opts;
+  const{name,role,sid,grade,purpose,subject,isFixed,note,series}=opts;
+  admRememberVenue(opts.venue);
+  let n=0,done=0;
   try{
-    const id='VEN-ADM-'+Date.now();
-    const body={id,borrower_name:name,student_id:sid||null,role,purpose,periods,status:'已核准',note,is_fixed:isFixed,grade:grade||null,subject:subject||null};
-    if(recurrence)body.recurrence=recurrence;
-    await sb('POST','venue_bookings',{body});
-    showToast(`已新增 ${periods.length} 筆時段`,'success');loadAll();
-  }catch(e){showToast('失敗：'+e.message,'error');}
+    const base=Date.now();
+    for(let i=0;i<series.length;i++){
+      const x=series[i];
+      const id='VEN-ADM-'+(base+i);
+      const body={id,borrower_name:name,student_id:sid||null,role,purpose,periods:x.periods,status:'已核准',note,is_fixed:isFixed,grade:grade||null,subject:subject||null};
+      if(x.recurrence)body.recurrence=x.recurrence;
+      await sb('POST','venue_bookings',{body});
+      n+=x.periods.length;done++;
+    }
+    showToast(`已新增 ${n} 個時段`,'success');loadAll();
+  }catch(e){showToast((done?`已新增 ${done} 筆，其餘失敗：`:'失敗：')+e.message,'error');if(done)loadAll();}
+}
+// ── 後台時段挑選器輔助（2026-12-11）──
+function admLastVenue(){const f=typeof adminVenueLabFilter!=='undefined'&&VENUES.find(v=>v.startsWith(adminVenueLabFilter||'∅'));if(f)return f;try{const v=localStorage.getItem('admLastVenue');if(VENUES.includes(v))return v;}catch(_){}return VENUES[0];}
+function admRememberVenue(v){try{if(VENUES.includes(v))localStorage.setItem('admLastVenue',v);}catch(_){}}
+// 後台：已被借走的格子照樣可以選（管理員可硬排），只是標出是誰
+function adminTaken(d,p,v,excludeId){
+  const c=allVenueBookings.find(b=>b.id!==excludeId&&b.purpose!=='自主學習'&&(b.periods||[]).some(x=>x.date===d&&x.period===p&&x.venue===v&&(b.is_fixed||x.status==='已核准'||x.status==='待審核')));
+  if(c)return c.borrower_name||'已預約';
+  const bk=typeof blockForA==='function'&&blockForA(d,v,p);
+  return bk?(bk.label||'實驗抽測'):'';
+}
+// ── 改時段（2026-12-11）：老師選錯日期／節次／教室，直接在這裡改，不用刪掉重借 ──
+function openEditVenuePeriods(bookingId,date,period,venue){
+  const b=allVenueBookings.find(x=>x.id===bookingId);if(!b)return;
+  const back=date?{label:'場地預約',fn:`clickAdminBooking(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`}:null;
+  const ps=(b.periods||[]).filter(x=>x.status!=='已拒絕');
+  const rej=(b.periods||[]).length-ps.length;
+  showModal(`改時段・${b.borrower_name||''}`,`
+    <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${escH(roleTW(b.role))}・${escH(b.purpose||'')}${b.grade?'・'+escH(b.grade):''}　一共 ${ps.length} 節${rej?`（另有 ${rej} 節已拒絕，會保留）`:''}</div>
+    <div id="spkAdmEdit"></div>
+    <div class="form-group" style="margin-top:10px"><label>新加進來的時段</label>
+      <select id="evp-st"><option value="已核准">直接核准</option><option value="待審核">待審核</option></select></div>
+    <div class="info-box" style="margin-top:6px">沒動到的時段保留原本狀態；虛線格是別人已借的，仍可硬選（會再問一次）。</div>
+  `,[
+    {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
+    {label:'儲存時段',cls:'btn-primary',fn:`saveVenuePeriods(${ja(bookingId)})`}
+  ],back?{kind:'drawer',back}:null);
+  spkInit('spkAdmEdit',{groups:ps.length?spkGroupsFrom(ps):[{date:date||spkToday(),venue:venue||admLastVenue(),periods:[]}],force:true,allowPast:true,taken:(d,p,v)=>adminTaken(d,p,v,bookingId)});
+}
+async function saveVenuePeriods(bookingId,force){
+  const b=allVenueBookings.find(x=>x.id===bookingId);if(!b)return;
+  const picks=force?window._pendingVenuePeriods:spkGet('spkAdmEdit');
+  if(!picks||!picks.length){showToast('一節都沒選；要整張刪除請用「刪除…」','error');return;}
+  const newSt=force?window._pendingVenuePeriodsSt:(document.getElementById('evp-st')?.value||'已核准');
+  const old=b.periods||[],key=x=>x.date+'|'+x.period+'|'+x.venue;
+  const oldMap=new Map(old.map(x=>[key(x),x]));
+  const rejected=old.filter(x=>x.status==='已拒絕'&&!picks.some(y=>key(y)===key(x)));
+  const periods=[...picks.map(x=>oldMap.has(key(x))&&oldMap.get(key(x)).status!=='已拒絕'?oldMap.get(key(x)):{...x,status:newSt}),...rejected]
+    .sort((a,c)=>a.date.localeCompare(c.date)||PERIODS.indexOf(a.period)-PERIODS.indexOf(c.period));
+  if(!force){
+    const added=periods.filter(x=>!oldMap.has(key(x)));
+    const conf=added.filter(x=>venueSlotConflict(x.date,x.period,x.venue,bookingId));
+    if(conf.length){
+      window._pendingVenuePeriods=picks;window._pendingVenuePeriodsSt=newSt;
+      showModal('時段衝突',`<p>新加的時段裡，以下已有核准／固定預約：</p><div style="margin-top:8px;font-size:13px;max-height:200px;overflow:auto">${conf.map(c=>`<div style="padding:3px 0;color:var(--danger)">${escH(c.date)} ${escH(c.period)} ${escH(c.venue)}</div>`).join('')}</div><p style="margin-top:6px;font-size:13px">仍要儲存（造成重複預約）嗎？</p>`,[
+        {label:'回去改',cls:'btn-secondary',fn:`openEditVenuePeriods(${ja(bookingId)})`},
+        {label:'仍要儲存',cls:'btn-warn',fn:`saveVenuePeriods(${ja(bookingId)},true)`}
+      ]);
+      return;
+    }
+  }
+  const nP=periods.filter(x=>x.status==='待審核').length,nOk=periods.filter(x=>x.status==='已核准').length;
+  const overall=nP===periods.length?'待審核':nP?'部分核准':nOk?'已核准':'已拒絕';
+  closeModal();
+  try{
+    await sb('PATCH','venue_bookings',{filter:'id=eq.'+bookingId,body:{periods,status:overall},prefer:'return=minimal'});
+    admRememberVenue(picks[0].venue);
+    showToast('時段已更新','success');loadAll();
+  }catch(e){showToast('更新失敗：'+e.message,'error');}
 }
 
 // ── 固定課程系列管理 ──────────────────────────────────────
@@ -15088,5 +15161,179 @@ header{box-sizing:content-box!important;padding-top:var(--sat)!important}
 /* 手機橫放：左右的瀏海區也讓開 */
 @media(orientation:landscape) and (max-width:1099px){body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}}
 </style>
+<style>
+/* ── 時段挑選器 spk（2026-12-11）：一天一張卡，節次可複選、可拖曳連選，前後台共用 ── */
+.spk{display:flex;flex-direction:column;gap:8px;}
+.spk-g{border:1.5px solid var(--border);border-radius:12px;background:var(--surface);padding:8px 10px 10px;}
+.spk-top{display:flex;gap:6px;align-items:center;}
+.spk-top input[type=date]{flex:1 1 140px;min-width:0;min-height:38px;}
+.spk-top select{flex:0 0 78px;min-width:0;min-height:38px;padding-left:8px;padding-right:4px;}
+.spk-top .spk-dow{font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap;}
+.spk-x{border:none;background:none;color:var(--text2);font-size:18px;line-height:1;padding:4px 6px;cursor:pointer;flex-shrink:0;}
+.spk-x:hover{color:var(--danger);}
+.spk-pers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none;}
+@media(min-width:560px){.spk-pers{grid-template-columns:repeat(11,minmax(0,1fr));}}
+.spk-pers button{height:40px;border:1.5px solid var(--border);border-radius:8px;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:0;}
+.spk-pers button.off{font-size:12px;font-weight:600;color:var(--text2);background:var(--surface2);}
+.spk-pers button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+.spk-pers button.tk{background:var(--surface2);color:#b5ae9f;border-style:dashed;}
+.spk-pers button.tk.force.on{background:#b45309;border-color:#b45309;color:#fff;}
+.spk-pers button.bad{outline:2.5px solid var(--danger);outline-offset:-1px;}
+.spk-pers small{font-size:9.5px;font-weight:400;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.spk-q{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:6px;}
+.spk-q button{border:1px solid var(--border);background:none;border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;color:var(--text2);cursor:pointer;}
+.spk-q button:hover{border-color:var(--accent);color:var(--accent);}
+.spk-q .spk-sum{margin-left:auto;font-size:12.5px;color:var(--accent);font-weight:700;}
+.spk-foot{display:flex;flex-wrap:wrap;gap:6px;}
+.spk-foot button{border:1.5px dashed var(--border);background:none;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
+.spk-foot button:hover{border-color:var(--accent);color:var(--accent);}
+.spk-total{font-size:12.5px;color:var(--text2);margin-left:auto;align-self:center;}
+</style>
+<script>
+// ── 時段挑選器（2026-12-11）──────────────────────────────
+// 一張卡＝一天＋一間實驗室，節次直接點（可以按住拖過去連選，或按「上午／下午／全天」）
+// 「＋ 隔天同樣節次」：連續好幾天都借同樣的節次；「＋ 另一天／另一間」：再開一張空的卡
+// 用法：spkInit(容器id,{groups:[{date,venue,periods:[]}],venue:預設實驗室,taken:(d,p,v)=>說明|'',force:後台可硬選,allowPast,onChange})
+//       spkGet(容器id) → [{date,period,venue}]；spkMark(容器id,['日期|節次|場地',...]) 標紅框
+const SPK={};
+const SPK_DOW='日一二三四五六';
+const SPK_SHORT=p=>p.startsWith('第')?p.replace('第','').replace('節',''):p;
+function spkToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function spkAddDays(ds,n){const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function spkNextSchoolDay(ds){let d=spkAddDays(ds,1);for(let i=0;i<7;i++){const g=new Date(d+'T00:00:00').getDay();if(g!==0&&g!==6)break;d=spkAddDays(d,1);}return d;}
+function spkInit(rootId,opts){
+  opts=opts||{};
+  const st={opts,gid:0,groups:[],bad:new Set()};
+  SPK[rootId]=st;
+  const gs=(opts.groups&&opts.groups.length)?opts.groups:[{date:opts.date||spkToday(),venue:opts.venue||VENUES[0],periods:[]}];
+  gs.forEach(g=>st.groups.push({gid:++st.gid,date:g.date||spkToday(),venue:VENUES.includes(g.venue)?g.venue:(opts.venue||VENUES[0]),set:new Set((g.periods||[]).filter(p=>PERIODS.includes(p)))}));
+  spkRender(rootId);
+}
+// 把一串 {date,period,venue} 收成「一天一間一張卡」
+function spkGroupsFrom(list){
+  const m=new Map();
+  (list||[]).forEach(x=>{const k=x.date+'|'+x.venue;if(!m.has(k))m.set(k,{date:x.date,venue:x.venue,periods:[]});m.get(k).periods.push(x.period);});
+  return [...m.values()].sort((a,b)=>(a.date+a.venue).localeCompare(b.date+b.venue));
+}
+function spkGet(rootId){
+  const st=SPK[rootId];if(!st)return [];
+  const seen=new Set(),out=[];
+  st.groups.forEach(g=>PERIODS.forEach(p=>{if(!g.set.has(p))return;const k=g.date+'|'+p+'|'+g.venue;if(seen.has(k))return;seen.add(k);out.push({date:g.date,period:p,venue:g.venue});}));
+  return out.sort((a,b)=>a.date.localeCompare(b.date)||PERIODS.indexOf(a.period)-PERIODS.indexOf(b.period)||a.venue.localeCompare(b.venue));
+}
+function spkMark(rootId,keys){const st=SPK[rootId];if(!st)return;st.bad=new Set(keys||[]);spkRender(rootId);}
+function spkSetVenue(rootId,venue){const st=SPK[rootId];if(!st||!VENUES.includes(venue))return;st.opts.venue=venue;st.groups.forEach(g=>{g.venue=venue;});spkRender(rootId);}
+function spkRefresh(rootId){if(SPK[rootId])spkRender(rootId);}
+function spkRender(rootId){
+  const root=document.getElementById(rootId),st=SPK[rootId];if(!root||!st)return;
+  const o=st.opts,min=o.allowPast?'':spkToday();
+  const total=spkGet(rootId).length;
+  root.classList.add('spk');
+  root.innerHTML=st.groups.map(g=>{
+    const dow=g.date?SPK_DOW[new Date(g.date+'T00:00:00').getDay()]:'';
+    const chips=PERIODS.map(p=>{
+      const on=g.set.has(p),k=g.date+'|'+p+'|'+g.venue;
+      const tk=o.taken?o.taken(g.date,p,g.venue):'';
+      const cls=[on?'on':'',tk?'tk':'',tk&&o.force?'force':'',st.bad.has(k)?'bad':'',p.startsWith('第')?'':'off'].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-p="${escH(p)}" ${tk?`title="${escH(tk)}"`:''}>${escH(SPK_SHORT(p))}${tk?`<small>${escH(String(tk).slice(0,4))}</small>`:''}</button>`;
+    }).join('');
+    const picked=PERIODS.filter(p=>g.set.has(p));
+    return `<div class="spk-g" data-gid="${g.gid}">
+      <div class="spk-top">
+        <input type="date" value="${escH(g.date)}" ${min?`min="${min}"`:''} lang="zh-TW" aria-label="日期" onchange="spkSetDate('${rootId}',${g.gid},this.value)">
+        <span class="spk-dow">${dow?'週'+dow:''}</span>
+        <select aria-label="實驗室" onchange="spkSetGVenue('${rootId}',${g.gid},this.value)">${VENUES.map(v=>`<option value="${escH(v)}" ${v===g.venue?'selected':''}>${escH(v.replace('實驗室',''))}</option>`).join('')}</select>
+        ${st.groups.length>1?`<button type="button" class="spk-x" aria-label="移除這天" onclick="spkDelGroup('${rootId}',${g.gid})">✕</button>`:''}
+      </div>
+      <div class="spk-pers">${chips}</div>
+      <div class="spk-q">
+        <button type="button" onclick="spkQuick('${rootId}',${g.gid},'am')">上午 1–4</button>
+        <button type="button" onclick="spkQuick('${rootId}',${g.gid},'pm')">下午 5–8</button>
+        <button type="button" onclick="spkQuick('${rootId}',${g.gid},'all')">全天 1–8</button>
+        ${picked.length?`<button type="button" onclick="spkQuick('${rootId}',${g.gid},'none')">清除</button>`:''}
+        <span class="spk-sum">${picked.length?spkRangeTxt(picked):'點節次，可按住拖曳連選'}</span>
+      </div>
+    </div>`;
+  }).join('')+`<div class="spk-foot">
+      <button type="button" onclick="spkAddGroup('${rootId}',true)">＋ 隔天同樣節次</button>
+      <button type="button" onclick="spkAddGroup('${rootId}',false)">＋ 另一天／另一間</button>
+      <span class="spk-total">${total?`共 ${total} 節`:''}</span>
+    </div>`;
+  root.querySelectorAll('.spk-pers').forEach(el=>spkBindDrag(rootId,el));
+  if(o.onChange)o.onChange(spkGet(rootId));
+}
+// 「第1～4節、第7節」這樣的摘要
+function spkRangeTxt(ps){
+  const idx=ps.map(p=>PERIODS.indexOf(p)).sort((a,b)=>a-b),runs=[];
+  idx.forEach(i=>{const r=runs[runs.length-1];if(r&&i===r[1]+1)r[1]=i;else runs.push([i,i]);});
+  return runs.map(([a,b])=>a===b?PERIODS[a]:(PERIODS[a].startsWith('第')&&PERIODS[b].startsWith('第')?`第${SPK_SHORT(PERIODS[a])}～${SPK_SHORT(PERIODS[b])}節`:`${PERIODS[a]}～${PERIODS[b]}`)).join('、');
+}
+function spkG(rootId,gid){const st=SPK[rootId];return st&&st.groups.find(g=>g.gid===gid);}
+function spkCanPick(rootId,g,p){
+  const o=SPK[rootId].opts;
+  if(!o.allowPast&&g.date<spkToday())return false;
+  const tk=o.taken?o.taken(g.date,p,g.venue):'';
+  return !tk||o.force;
+}
+function spkSetDate(rootId,gid,v){
+  const g=spkG(rootId,gid);if(!g)return;
+  const o=SPK[rootId].opts;
+  if(!v)return spkRender(rootId);
+  if(!o.allowPast&&v<spkToday()){showToast('不能預約今天以前的日期','error');return spkRender(rootId);}
+  g.date=v;spkDropTaken(rootId,g);SPK[rootId].bad.clear();spkRender(rootId);
+}
+function spkSetGVenue(rootId,gid,v){const g=spkG(rootId,gid);if(!g)return;g.venue=v;spkDropTaken(rootId,g);SPK[rootId].bad.clear();spkRender(rootId);}
+// 換了日期或實驗室，原本選的節次如果在新的地方已被借走，就自動拿掉並提示
+function spkDropTaken(rootId,g){
+  const o=SPK[rootId].opts;if(!o.taken||o.force)return;
+  const lost=[...g.set].filter(p=>o.taken(g.date,p,g.venue));
+  if(lost.length){lost.forEach(p=>g.set.delete(p));showToast(`${lost.map(SPK_SHORT).join('、')} 在這裡已有人借，已取消勾選`,'error');}
+}
+function spkQuick(rootId,gid,kind){
+  const g=spkG(rootId,gid);if(!g)return;
+  const want={am:['第1節','第2節','第3節','第4節'],pm:['第5節','第6節','第7節','第8節'],all:['第1節','第2節','第3節','第4節','第5節','第6節','第7節','第8節'],none:[]}[kind];
+  if(kind==='none'){g.set.clear();}
+  else{
+    const allOn=want.every(p=>g.set.has(p));
+    if(allOn)want.forEach(p=>g.set.delete(p));
+    else{let skip=0;want.forEach(p=>{if(spkCanPick(rootId,g,p))g.set.add(p);else skip++;});if(skip)showToast(`有 ${skip} 節已有人借，已跳過`,'error');}
+  }
+  SPK[rootId].bad.clear();spkRender(rootId);
+}
+function spkAddGroup(rootId,copy){
+  const st=SPK[rootId];if(!st)return;
+  const last=st.groups[st.groups.length-1];
+  if(st.groups.length>=20){showToast('一次最多 20 天','error');return;}
+  const date=last?spkNextSchoolDay(last.date):spkToday();
+  const g={gid:++st.gid,date,venue:last?last.venue:(st.opts.venue||VENUES[0]),set:new Set()};
+  if(copy&&last){let skip=0;last.set.forEach(p=>{if(spkCanPick(rootId,g,p))g.set.add(p);else skip++;});if(skip)showToast(`隔天有 ${skip} 節已有人借，已跳過`,'error');}
+  st.groups.push(g);spkRender(rootId);
+}
+function spkDelGroup(rootId,gid){const st=SPK[rootId];if(!st||st.groups.length<=1)return;st.groups=st.groups.filter(g=>g.gid!==gid);spkRender(rootId);}
+// 按住拖曳：第一格決定是「選」還是「取消」，拖過的格子都照做
+function spkBindDrag(rootId,el){
+  const gid=+el.parentElement.dataset.gid;
+  let mode=null;
+  const apply=btn=>{
+    if(!btn||!btn.dataset||!btn.dataset.p)return;
+    const g=spkG(rootId,gid),p=btn.dataset.p;if(!g)return;
+    if(mode==='add'){if(!spkCanPick(rootId,g,p))return;g.set.add(p);}else g.set.delete(p);
+    btn.classList.toggle('on',g.set.has(p));
+  };
+  el.addEventListener('pointerdown',e=>{
+    const btn=e.target.closest('button');if(!btn)return;
+    e.preventDefault();
+    const g=spkG(rootId,gid),p=btn.dataset.p;
+    if(!g.set.has(p)&&!spkCanPick(rootId,g,p)){
+      const tk=SPK[rootId].opts.taken?SPK[rootId].opts.taken(g.date,p,g.venue):'';
+      showToast(g.date<spkToday()?'不能預約今天以前的時段':`${p} 已有人借：${tk}`,'error');return;
+    }
+    mode=g.set.has(p)?'del':'add';apply(btn);
+  });
+  el.addEventListener('pointermove',e=>{if(!mode)return;const t=document.elementFromPoint(e.clientX,e.clientY);const btn=t&&t.closest&&t.closest('button');if(btn&&el.contains(btn))apply(btn);});
+  const end=()=>{if(!mode)return;mode=null;SPK[rootId].bad.clear();spkRender(rootId);};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')end();});
+}
+</script>
 </body>
 </html>
