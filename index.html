@@ -1944,8 +1944,7 @@ body.wk-open{overflow:hidden}
             <label>年級／班級（例如：高一戊）</label>
             <input type="text" id="ivb-grade" maxlength="20" placeholder="例如：高一戊、高二選">
           </div>
-          <div class="period-list" id="inlinePeriodList"></div>
-          <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="addInlinePeriodRow()">＋ 新增時段</button>
+          <div id="spkInline"></div>
         </div>
       </div>
     </div>
@@ -1989,6 +1988,7 @@ body.wk-open{overflow:hidden}
           <div class="vh-menu" id="vhMenu" role="menu">
             <button type="button" class="btn btn-secondary btn-sm" id="venueWeekendBtn" role="menuitem" onclick="vhMenuClose();toggleVenueWeekend()">＋週末</button>
             <button type="button" class="btn btn-secondary btn-sm" id="venueViewToggleBtn" role="menuitem" onclick="vhMenuClose();toggleVenueViewMode()">日檢視</button>
+            <button type="button" class="btn btn-secondary btn-sm" role="menuitem" onclick="vhMenuClose();openMyVenueBookings()" title="改時段、取消自己送出的預約">我的預約</button>
             <button type="button" class="btn btn-secondary btn-sm" role="menuitem" onclick="vhMenuClose();printVenueWeek()" title="印成 A4 貼在實驗室門口">列印</button>
             <button type="button" class="btn btn-secondary btn-sm" role="menuitem" onclick="vhMenuClose();openVenueFullscreen()">全螢幕</button>
             <button type="button" class="btn btn-secondary btn-sm" id="inlineZoomBtn" role="menuitem" onclick="vhMenuClose();toggleInlineVenueZoom()" style="display:none">放大</button>
@@ -3347,13 +3347,12 @@ let activeSemester=null;
 let activeBorrowRecords=[];
 let userHomeLab='';
 // [修改3] 同步場地預約的時段列表
-let inlinePeriodRows=[];
 
 window.addEventListener('DOMContentLoaded',()=>{
   const pb=document.getElementById('page-borrow');
   if(pb){const sync=ev=>{if(ev.target&&ev.target.closest&&ev.target.closest('#borrowSidePanel'))return;clearTimeout(window._bspT);window._bspT=setTimeout(renderBorrowSidePanel,120);};pb.addEventListener('change',sync);pb.addEventListener('input',sync);pb.addEventListener('click',sync);}
   window.addEventListener('resize',()=>{clearTimeout(window._bspR);window._bspR=setTimeout(renderBorrowSidePanel,200);});
-  setMinDates();loadEquipmentData();loadActiveSemester();loadCourseTemplates();renderPhotoPreviews();loadTeachersFront();loadFloorplanHotspotsFromDB();renderHomeVenuePreview();renderHomeChem();rebuildPurposeLists();setRole('老師');loadPurposeSettings().then(()=>{setPurposeOptions(currentRole);if(document.getElementById('vroleTabStudent'))setVenueRole(currentVenueRole);});});
+  window._minDatesP=setMinDates();loadEquipmentData();loadActiveSemester();loadCourseTemplates();renderPhotoPreviews();loadTeachersFront();loadFloorplanHotspotsFromDB();renderHomeVenuePreview();renderHomeChem();rebuildPurposeLists();setRole('老師');loadPurposeSettings().then(()=>{setPurposeOptions(currentRole);if(document.getElementById('vroleTabStudent'))setVenueRole(currentVenueRole);}).finally(()=>bfDraftRestore());});
 
 let autoReturnDate='';
 function nextSchoolDay(dateStr){
@@ -3581,94 +3580,43 @@ function onVenueSelectChange(){
 function toggleInlineVenue(){
   const enabled=document.getElementById('inlineVenueEnabled').checked;
   document.getElementById('inlineVenuePeriods').style.display=enabled?'block':'none';
-  if(enabled&&inlinePeriodRows.length===0)addInlinePeriodRow();
+  if(enabled&&!SPK.spkInline)initInlineSpk();
+}
+// 器材借用頁「順便借教室」：日期預設借用日、實驗室預設表單上選的那間
+function initInlineSpk(groups){
+  const venue=document.getElementById('f-venue').value||lastVenueUsed();
+  let d=document.getElementById('f-borrow-date')?.value||todayStr();if(d<todayStr())d=todayStr();
+  spkInit('spkInline',{groups:groups||[{date:d,venue,periods:[]}],venue,taken:(dd,pp,vv)=>venueTakenFront(dd,pp,vv,document.getElementById('f-purpose')?.value),
+    onChange:()=>{try{renderBorrowSidePanel();updateBorrowDraftBar();}catch(_){}if(typeof bfDraftSoon==='function')bfDraftSoon();}});
+  ensureVenueAllRaw().then(()=>spkRefresh('spkInline'));
 }
 function syncInlineVenueDefault(venue){
-  // 若已有時段，把場地欄位同步到所有 inline 時段的場地選單
-  inlinePeriodRows.forEach(id=>{
-    const sel=document.getElementById('ipr-venue-'+id);
-    if(sel&&venue)sel.value=venue;
-  });
+  if(venue&&SPK.spkInline)spkSetVenue('spkInline',venue);
 }
-
-// ── [修改3] Inline 場地時段列表（與場地預約頁共用邏輯，獨立 id 前綴 ipr-）──
-function addInlinePeriodRow(){
-  const id=Date.now()+Math.floor(Math.random()*1000);
-  let defaultDate='';
-  if(inlinePeriodRows.length){
-    const lastEl=document.getElementById('ipr-date-'+inlinePeriodRows[inlinePeriodRows.length-1]);
-    if(lastEl)defaultDate=lastEl.value;
+// 上次借的實驗室記在這台裝置，下次預設就是它（不再一律跳回化學）
+function lastVenueUsed(){
+  const f=VENUE_LAB_FULL[venueLabFilter];if(f)return f;
+  try{const v=localStorage.getItem('lastVenue');if(VENUES.includes(v))return v;}catch(_){}
+  return VENUES[0];
+}
+function rememberVenue(v){try{if(VENUES.includes(v))localStorage.setItem('lastVenue',v);}catch(_){}}
+// 時段是否已被別人用掉：實驗抽測、已核准、待審核、固定課都算；自主學習可以共用
+let venueAllRaw=null;
+async function ensureVenueAllRaw(force){
+  if(venueAllRaw&&!force)return venueAllRaw;
+  try{const r=await sb('GET','venue_bookings',{order:'created_at'});venueAllRaw=Array.isArray(r)?r:[];}catch(e){venueAllRaw=venueAllRaw||[];}
+  try{await loadVenueBlocksFront();}catch(_){}
+  return venueAllRaw;
+}
+function venueTakenFront(d,p,v,purpose,excludeId){
+  const bk=blockFor(d,v,p);if(bk)return bk.label||'實驗抽測';
+  if(isShareablePurpose(purpose)||!venueAllRaw)return '';
+  for(const b of venueAllRaw){
+    if(excludeId&&b.id===excludeId)continue;
+    if(isShareablePurpose(b.purpose))continue;
+    if((b.periods||[]).some(x=>x.date===d&&x.period===p&&x.venue===v&&(b.is_fixed||x.status==='已核准'||x.status==='待審核')))return b.borrower_name||'已預約';
   }
-  if(!defaultDate)defaultDate=document.getElementById('f-borrow-date')?.value||'';
-  inlinePeriodRows.push(id);
-  appendInlinePeriodRow(id,defaultDate);
-}
-function appendInlinePeriodRow(id,defaultDate){
-  const list=document.getElementById('inlinePeriodList');
-  const emptyMsg=list.querySelector('.iperiod-empty');
-  if(emptyMsg)emptyMsg.remove();
-  const div=document.createElement('div');
-  div.className='period-row';div.id='ipr-'+id;
-  const venueDefault=document.getElementById('f-venue').value||VENUES[0];
-  div.innerHTML=`
-    <span style="font-size:12px;color:var(--text2);min-width:24px">${inlinePeriodRows.length}.</span>
-    <input type="date" id="ipr-date-${id}" value="${defaultDate||fmtDate(new Date())}" min="${fmtDate(new Date())}" lang="zh-TW" style="min-width:150px">
-    <select id="ipr-period-${id}">
-      ${PERIODS.map(p=>`<option value="${p}">${p}</option>`).join('')}
-    </select>
-    <select id="ipr-venue-${id}">
-      ${VENUES.map(v=>`<option value="${v}" ${v===venueDefault?'selected':''}>${v}</option>`).join('')}
-    </select>
-    <button class="period-row-remove" onclick="removeInlinePeriodRow(${id})">✕</button>`;
-  attachPeriodRowGuard(div);
-  list.appendChild(div);
-}
-function attachPeriodRowGuard(div){
-  div.addEventListener('change',ev=>{
-    div.classList.remove('period-conflict');
-    const inp=ev.target;
-    if(inp&&inp.type==='date'&&inp.value&&inp.value<todayStr()){inp.value=todayStr();showToast('不能預約今天以前的日期，已改為今天','error');}
-  });
-}
-function removeInlinePeriodRow(id){
-  inlinePeriodRows=inlinePeriodRows.filter(r=>r!==id);
-  const row=document.getElementById('ipr-'+id);if(row)row.remove();
-  document.querySelectorAll('#inlinePeriodList .period-row span').forEach((s,i)=>{s.textContent=(i+1)+'.';});
-  if(!inlinePeriodRows.length){document.getElementById('inlinePeriodList').innerHTML='<div class="iperiod-empty" style="font-size:13px;color:var(--text2)">尚未新增時段</div>';}
-}
-
-// ── 場地預約頁時段（維持原有邏輯）──────────────────────
-let periodRows=[];
-function addPeriodRow(){
-  const id=Date.now()+Math.floor(Math.random()*1000);
-  // 預設接續上一個時段的日期，連續新增同一天的多節次時不用每次重選
-  let defaultDate='';
-  if(periodRows.length){
-    const lastEl=document.getElementById('pr-date-'+periodRows[periodRows.length-1]);
-    if(lastEl)defaultDate=lastEl.value;
-  }
-  periodRows.push(id);appendPeriodRow(id,defaultDate);
-}
-function appendPeriodRow(id,defaultDate){
-  const list=document.getElementById('periodList');
-  if(!list)return;
-  const emptyMsg=list.querySelector('.period-empty');if(emptyMsg)emptyMsg.remove();
-  const div=document.createElement('div');div.className='period-row';div.id='pr-'+id;
-  div.innerHTML=`
-    <span style="font-size:12px;color:var(--text2);min-width:24px">${periodRows.length}.</span>
-    <input type="date" id="pr-date-${id}" value="${defaultDate||fmtDate(new Date())}" min="${fmtDate(new Date())}" lang="zh-TW" style="min-width:150px">
-    <select id="pr-period-${id}">${PERIODS.map(p=>`<option value="${p}">${p}</option>`).join('')}</select>
-    <select id="pr-venue-${id}">${VENUES.map(v=>`<option value="${v}">${v}</option>`).join('')}</select>
-    <button class="period-row-remove" onclick="removePeriodRow(${id})">✕</button>`;
-  attachPeriodRowGuard(div);
-  list.appendChild(div);
-}
-function removePeriodRow(id){
-  periodRows=periodRows.filter(r=>r!==id);
-  const row=document.getElementById('pr-'+id);if(row)row.remove();
-  document.querySelectorAll('#periodList .period-row span').forEach((s,i)=>{s.textContent=(i+1)+'.';});
-  const list=document.getElementById('periodList');
-  if(list&&!periodRows.length){list.innerHTML='<div class="period-empty" style="font-size:13px;color:var(--text2)">尚未新增時段，請點下方按鈕新增</div>';}
+  return '';
 }
 
 function onVenuePurposeChange(){
@@ -3679,6 +3627,7 @@ function onVenuePurposeChange(){
   if(gg)gg.style.display=showG?'flex':'none';
   const eg=document.getElementById('vExpGroup');if(eg)eg.style.display=showG?'flex':'none';
   if(showG&&typeof sxDatalist==='function')sxDatalist();
+  spkRefresh('spkVenue');
 }
 
 // 時段清單基本檢查：日期不可空白、不可早於今天、同一申請內不可重複
@@ -3705,15 +3654,16 @@ async function findPeriodConflicts(periods){
   let list;
   try{const existing=await sb('GET','venue_bookings',{});list=Array.isArray(existing)?existing:[];}
   catch(e){return null;}
-  const lines=[];
+  const lines=[];lines.keys=[];
   periods.forEach(p=>{
     const bk=blockFor(p.date,p.venue,p.period);
-    if(bk){lines.push(`${escH(p.date)} ${escH(p.period)} ${escH(p.venue)} — ${escH(bk.label||'實驗抽測')}（暫停預約，請洽設備組）`);return;}
+    if(bk){lines.keys.push(p.date+'|'+p.period+'|'+p.venue);lines.push(`${escH(p.date)} ${escH(p.period)} ${escH(p.venue)} — ${escH(bk.label||'實驗抽測')}（暫停預約，請洽設備組）`);return;}
     for(const b of list){
       if(isShareablePurpose(b.purpose))continue;
       const pp=(b.periods||[]).find(x=>x.date===p.date&&x.period===p.period&&x.venue===p.venue&&(b.is_fixed||x.status==='已核准'||x.status==='待審核'));
       if(pp){
         const statusLabel=(b.is_fixed||pp.status==='已核准')?'已核准':'待審核（尚未確認）';
+        lines.keys.push(p.date+'|'+p.period+'|'+p.venue);
         lines.push(`${escH(p.date)} ${escH(p.period)} ${escH(p.venue)} — ${escH(b.borrower_name)}（${statusLabel}）`);
         break;
       }
@@ -3739,13 +3689,8 @@ async function submitVenueRequest(){
   if(currentVenueRole==='學生'&&!studentId){showToast('請填寫學號','error');return;}
   if(currentVenueRole==='學生'&&!/^[A-Za-z0-9-]{3,20}$/.test(studentId)){showToast('學號格式不正確（只能是英數字，3～20 碼）','error');return;}
   if(currentVenueRole==='學生'&&!supervisor){showToast('請填寫指導老師／陪同老師姓名','error');return;}
-  if(!periodRows.length){showToast('請新增至少一個時段','error');return;}
-  const periods=periodRows.map(id=>({
-    date:document.getElementById('pr-date-'+id).value,
-    period:document.getElementById('pr-period-'+id).value,
-    venue:document.getElementById('pr-venue-'+id).value,
-    status:'待審核'
-  }));
+  const periods=spkGet('spkVenue').map(x=>({...x,status:'待審核'}));
+  if(!periods.length){showToast('請至少點一節','error');return;}
   const perr=checkPeriodList(periods);
   if(perr){showToast(perr,'error');return;}
   submittingVenue=true;
@@ -3758,11 +3703,7 @@ async function submitVenueRequest(){
     // 衝突時用 toast＋在時段列標紅，不蓋掉表單，改完直接再送
     if(conflicts.length){
       unlock();
-      periodRows.forEach(id=>{
-        const d=document.getElementById('pr-date-'+id).value,pd=document.getElementById('pr-period-'+id).value,v=document.getElementById('pr-venue-'+id).value;
-        const hit=conflicts.some(c=>c.startsWith(`${escH(d)} ${escH(pd)} ${escH(v)} `));
-        document.getElementById('pr-'+id)?.classList.toggle('period-conflict',hit);
-      });
+      spkMark('spkVenue',conflicts.keys);
       showToast(`有 ${conflicts.length} 個時段已被借走（紅框），請改時段`,'error');
       return;
     }
@@ -3770,12 +3711,12 @@ async function submitVenueRequest(){
   try{
     const id='VEN-'+Date.now();
     const noteWithSupervisor=supervisor?`[陪同老師：${supervisor}]${note?' '+note:''}`:note;
-    await sb('POST','venue_bookings',{body:{id,borrower_name:name,student_id:studentId||null,role:currentVenueRole,purpose,periods,status:'待審核',note:noteWithSupervisor,grade:grade||null},prefer:'return=minimal'});
+    const canEdit=await postVenueBooking({id,borrower_name:name,student_id:studentId||null,role:currentVenueRole,purpose,periods,status:'待審核',note:noteWithSupervisor,grade:grade||null});
     // 有選實驗：每一節記一筆實驗紀錄（學期實驗頁會顯示）
     const expV=(document.getElementById('vExpGroup')?.style.display!=='none')?(document.getElementById('vf-exp')?.value||'').trim():'';
     if(expV&&typeof sxRunsForBooking==='function')await sxRunsForBooking(id,periods,expV,name,grade,{purpose});
-    showModal('場地預約申請已送出',`<p>申請編號：<strong style="font-family:'DM Mono',monospace">${id}</strong></p><p style="margin-top:8px;font-size:13px;color:var(--text2)">共申請 ${periods.length} 個時段。審核前課表上會以<strong>虛線框</strong>顯示「待審核」，其他人也看得到，不會被重複預約。</p>`,[{label:'確定',cls:'btn-primary',fn:'closeModal()'}]);
-    periodRows=[];
+    rememberVenue(periods[0].venue);vfDraftClear();
+    showModal('場地預約申請已送出',`<p>申請編號：<strong style="font-family:'DM Mono',monospace">${id}</strong></p><p style="margin-top:8px;font-size:13px;color:var(--text2)">共申請 ${periods.length} 個時段。審核前課表上會以<strong>虛線框</strong>顯示「待審核」，其他人也看得到，不會被重複預約。</p>${canEdit?`<p style="margin-top:6px;font-size:13px;color:var(--text2)">選錯了？在<strong>這台裝置</strong>上點課表上自己的預約，或按「我的預約」就能改時段、取消。</p>`:''}`,[{label:'確定',cls:'btn-primary',fn:'closeModal()'}]);
     submittingVenue=false;
     venuePicks=[];renderVenuePickBar();
     loadVenue();renderHomeVenuePreview();
@@ -3785,17 +3726,13 @@ async function submitVenueRequest(){
     if(/時段已被預約/.test(e.message||'')){
       // 表單在視窗裡，不能蓋掉：把撞到的時段標紅，提示改時段，其他資料都保留
       const m=(e.message||'').match(/(\d{4}-\d{2}-\d{2}) (\S+) ([^\s（(]+)/);
-      if(m)periodRows.forEach(id=>{
-        const hit=document.getElementById('pr-date-'+id)?.value===m[1]&&document.getElementById('pr-period-'+id)?.value===m[2]&&document.getElementById('pr-venue-'+id)?.value===m[3];
-        if(hit)document.getElementById('pr-'+id)?.classList.add('period-conflict');
-      });
+      if(m)spkMark('spkVenue',[m[1]+'|'+m[2]+'|'+m[3]]);
+      ensureVenueAllRaw(true).then(()=>spkRefresh('spkVenue'));
       showToast('有人比你早幾秒預約了這個時段（紅框），請改時段再送出','error');
       loadVenue();renderHomeVenuePreview();
     }else if(/實驗抽測期間暫停預約/.test(e.message||'')){
       const m=(e.message||'').match(/(\d{4}-\d{2}-\d{2}) (\S+) ([^\s（(]+)/);
-      if(m)periodRows.forEach(id=>{
-        if(document.getElementById('pr-date-'+id)?.value===m[1]&&document.getElementById('pr-period-'+id)?.value===m[2]&&document.getElementById('pr-venue-'+id)?.value===m[3])document.getElementById('pr-'+id)?.classList.add('period-conflict');
-      });
+      if(m)spkMark('spkVenue',[m[1]+'|'+m[2]+'|'+m[3]]);
       showToast(e.message,'error');loadVenue();
     }else showToast('申請失敗：'+e.message,'error');
   }
@@ -4010,6 +3947,7 @@ async function loadVenue(){
   }
   try{
     const [all]=await Promise.all([sb('GET','venue_bookings',{order:'created_at'}),loadVenueBlocksFront()]);
+    venueAllRaw=Array.isArray(all)?all:[];
     venueBookings=[];
     all.forEach(b=>{
       const periods=Array.isArray(b.periods)?b.periods:[];
@@ -4079,7 +4017,9 @@ function showVenueSlotInfo(dateStr,period,venue){
       <div style="font-size:12.5px;color:var(--text2);margin-top:2px">${statusLabel}${b.is_fixed?'　固定課程':''}</div>
     </div>`;
   }).join('');
-  showModal(`${dateStr} ${period} ${venue}`,rows,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
+  const keys=(typeof venueKeys==='function')?venueKeys():{};
+  const mine=bookings.find(b=>keys[b.id]&&!b.is_fixed&&dateStr>=todayStr());
+  showModal(`${dateStr} ${period} ${venue}`,rows+(mine?'<p style="margin-top:8px;font-size:12.5px;color:var(--text2)">這是你在這台裝置送出的預約，可以直接改時段。</p>':''),[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'},...(mine?[{label:'修改這張預約',cls:'btn-primary',fn:`closeModal();ensureVenueAllRaw().then(()=>openEditMyVenue(${ja(mine.id)}))`}]:[])]);
 }
 // 課表上可以連續點好幾格「＋」選時段，選好後一次填表
 let venuePicks=[];
@@ -4112,16 +4052,9 @@ function renderVenuePickBar(){
 function clearVenuePicks(){venuePicks=[];renderVenueTable(getWeekDates(venueWeekOffset));renderVenuePickBar();}
 function bookVenuePicks(){
   if(!venuePicks.length)return;
-  const [first,...rest]=venuePicks;
-  openVenueBookingModal(first.date,first.period,first.venue);
-  rest.forEach(x=>{
-    const id=Date.now()+Math.floor(Math.random()*100000);
-    periodRows.push(id);appendPeriodRow(id,x.date);
-    const ps=document.getElementById('pr-period-'+id);if(ps)ps.value=x.period;
-    const vs=document.getElementById('pr-venue-'+id);if(vs)vs.value=x.venue;
-  });
+  openVenueBookingModal(null,null,null,spkGroupsFrom(venuePicks));
 }
-function openVenueBookingModal(dateStr,period,venue){
+function openVenueBookingModal(dateStr,period,venue,presetGroups){
   if(dateStr&&period&&venue){
     const bk=blockFor(dateStr,venue,period);if(bk){showBlockModal(bk,venue);return;}
     const conflict=findVenueConflict(dateStr,period,venue);
@@ -4159,26 +4092,23 @@ function openVenueBookingModal(dateStr,period,venue){
     <div class="form-group"><label>備註說明</label><textarea id="vf-note" rows="2" maxlength="500" placeholder="說明用途…"></textarea></div>
     <div style="margin-top:10px">
       <div style="font-size:13px;font-weight:700;margin-bottom:6px">借用時段</div>
-      <div class="period-list" id="periodList"></div>
-      <button class="btn btn-secondary btn-sm" style="margin-top:6px" onclick="addPeriodRow()">＋ 新增時段</button>
+      <div id="spkVenue"></div>
     </div>
   `;
   showModal(dateStr?`場地預約 — ${dateStr} ${period}`:'場地預約申請',body,[
     {label:'取消',cls:'btn-secondary',fn:'closeModal()'},
     {label:'提交申請',cls:'btn-primary',fn:'submitVenueRequest()'}
   ]);
-  periodRows=[];
-  document.getElementById('periodList').innerHTML='';
-  if(dateStr&&period&&venue){
-    const id=Date.now()+Math.floor(Math.random()*1000);
-    periodRows.push(id);
-    appendPeriodRow(id,dateStr);
-    const periodSel=document.getElementById('pr-period-'+id);if(periodSel)periodSel.value=period;
-    const venueSel=document.getElementById('pr-venue-'+id);if(venueSel)venueSel.value=venue;
-  }else{
-    addPeriodRow();
-  }
+  const defV=venue||lastVenueUsed();
+  let groups=presetGroups||(dateStr&&period?[{date:dateStr,venue:defV,periods:[period]}]:[{date:todayStr(),venue:defV,periods:[]}]);
+  vfDraftPaused=true;   // 還原期間先不要存，免得把舊的草稿蓋成空白
+  const ap=vfDraftApply(groups);groups=ap.groups;
+  spkInit('spkVenue',{groups,venue:defV,taken:(d,p,v)=>venueTakenFront(d,p,v,document.getElementById('vf-purpose')?.value),
+    onChange:()=>{clearTimeout(window._vfdT);window._vfdT=setTimeout(vfDraftSave,250);}});
+  ensureVenueAllRaw().then(()=>spkRefresh('spkVenue'));
   setVenueRole(currentVenueRole||'老師');
+  vfDraftFill(ap.dr);
+  vfDraftPaused=false;
 }
 let venueLabFilter='';
 function setVenueLabFilter(lab){
@@ -4633,11 +4563,7 @@ let photoUploadFails=[];
 function getInlineVenueDraft(){
   const on=document.getElementById('inlineVenueEnabled')?.checked;
   if(!on)return null;
-  return inlinePeriodRows.map(id=>({
-    date:document.getElementById('ipr-date-'+id)?.value||'',
-    period:document.getElementById('ipr-period-'+id)?.value||'',
-    venue:document.getElementById('ipr-venue-'+id)?.value||''
-  }));
+  return spkGet('spkInline');
 }
 function fmtPeriodShort(p){
   if(!p.date)return `（未選日期）${escH(p.period)}`;
@@ -4779,6 +4705,7 @@ function closeCart(){document.getElementById('cartDrawer').classList.remove('ope
 function clearCart(){selectedItems={};if(appliedTemplate)clearAppliedTemplate();updateCartBadge();renderEquipList();renderCart();calcDeposit();if(typeof filterEquipBrowse==='function')filterEquipBrowse();}
 function updateCartBadge(){
   const items=Object.values(selectedItems);
+  if(typeof bfDraftSoon==='function')bfDraftSoon();
   setTimeout(updateBorrowDraftBar,0);
   setTimeout(renderBorrowSidePanel,0);
   const total=items.reduce((s,i)=>s+itemCount(i),0);
@@ -5325,20 +5252,15 @@ if(courseNoteBody){
   let inlinePeriods=[];
   const inlineGrade=document.getElementById('ivb-grade')?document.getElementById('ivb-grade').value.trim():'';
   if(doInlineVenue){
-    if(!inlinePeriodRows.length){showToast('已勾選同步場地但尚未新增時段','error');return;}
-    inlinePeriods=inlinePeriodRows.map(id=>({
-      date:document.getElementById('ipr-date-'+id).value,
-      period:document.getElementById('ipr-period-'+id).value,
-      venue:document.getElementById('ipr-venue-'+id).value,
-      status:'待審核'
-    }));
+    inlinePeriods=spkGet('spkInline').map(x=>({...x,status:'待審核'}));
+    if(!inlinePeriods.length){document.getElementById('inlineVenueBlock')?.scrollIntoView({behavior:'smooth',block:'center'});showToast('已勾選同步場地，但還沒點節次','error');return;}
     const perr=checkPeriodList(inlinePeriods);
     if(perr){showPage('borrow');document.getElementById('inlineVenueBlock')?.scrollIntoView({behavior:'smooth',block:'center'});showToast(perr,'error');return;}
     // 同步場地也要先檢查撞堂（包含別人「待審核」的申請）
     if(!isShareablePurpose(purpose)){
       const conflicts=await findPeriodConflicts(inlinePeriods);
       if(conflicts===null){showToast('無法確認場地是否已被預約，請稍後再試','error');return;}
-      if(conflicts.length){showConflictModal(conflicts);return;}
+      if(conflicts.length){spkMark('spkInline',conflicts.keys);showConflictModal(conflicts);return;}
     }
   }
 
@@ -5401,12 +5323,13 @@ if(courseNoteBody){
     if(doInlineVenue&&inlinePeriods.length){
       venueId='VEN-'+Date.now();
       try{
-        await sb('POST','venue_bookings',{body:{
+        await postVenueBooking({
           id:venueId,borrower_name:name,student_id:studentId||null,role:currentRole,
           purpose,periods:inlinePeriods,status:'待審核',
           note:`[關聯借用申請 ${id}]${note?' '+note:''}`,
           grade:inlineGrade||null,
-        },prefer:'return=minimal'});
+        });
+        rememberVenue(inlinePeriods[0].venue);
       }catch(ve){console.warn('場地預約同步失敗（器材借用仍成功）：',ve.message);venueFail=ve.message||'未知錯誤';venueId='';}
       // 送出後立刻刷新課表，讓自己和別人都看得到這筆「待審核」
       renderHomeVenuePreview();if(document.getElementById('page-venue').classList.contains('active'))loadVenue();
@@ -5441,6 +5364,7 @@ if(courseNoteBody){
   btn.disabled=false;btn.textContent='送出借用申請';
 }
 function resetForm(){
+  if(typeof draftDel==='function')draftDel('bfDraft2');
   ['f-name','f-student-id','f-supervisor','f-note'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.getElementById('f-purpose').value='';document.getElementById('f-venue').value='';
   document.getElementById('depositBanner').classList.remove('show');
@@ -5453,7 +5377,7 @@ function resetForm(){
   document.getElementById('inlineVenueEnabled').checked=false;
   document.getElementById('inlineVenuePeriods').style.display='none';
   if(document.getElementById('ivb-grade'))document.getElementById('ivb-grade').value='';
-  inlinePeriodRows=[];document.getElementById('inlinePeriodList').innerHTML='';
+  delete SPK.spkInline;const si=document.getElementById('spkInline');if(si)si.innerHTML='';
 }
 
 // ── 我的紀錄：記住身分（只存在這台裝置的瀏覽器，不會上傳；公用電腦不要勾）──
@@ -6671,7 +6595,7 @@ async function cbSubmit(){
     let venueId='',venueFail='';
     if(periods.length){
       venueId='VEN-'+Date.now();
-      try{await sb('POST','venue_bookings',{body:{id:venueId,borrower_name:name,student_id:null,role:'老師',purpose:'課程',periods,status:'待審核',note:`[關聯借用申請 ${id}]${cb.note?' '+cb.note.trim():''}`,grade:(cb.grade||'').trim()||null},prefer:'return=minimal'});
+      try{await postVenueBooking({id:venueId,borrower_name:name,student_id:null,role:'老師',purpose:'課程',periods,status:'待審核',note:`[關聯借用申請 ${id}]${cb.note?' '+cb.note.trim():''}`,grade:(cb.grade||'').trim()||null});rememberVenue(cb.room);
         if(typeof sxRunsForBooking==='function')for(const t of tpls)await sxRunsForBooking(venueId,periods,{tpl:t,title:''},name,(cb.grade||'').trim(),{purpose:'課程'});}
       catch(ve){venueFail=ve.message||'未知錯誤';venueId='';}
       renderHomeVenuePreview();
@@ -10073,5 +9997,391 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
 @media(min-width:1100px){header{padding-top:calc(28px + var(--sat))!important}}
 .lightbox-close{top:calc(16px + var(--sat))!important}
 </style>
+<style>
+/* ── 時段挑選器 spk（2026-12-11）：一天一張卡，節次可複選、可拖曳連選，前後台共用 ── */
+.spk{display:flex;flex-direction:column;gap:8px;}
+.spk-g{border:1.5px solid var(--border);border-radius:12px;background:var(--surface);padding:8px 10px 10px;}
+.spk-top{display:flex;gap:6px;align-items:center;}
+.spk-top input[type=date]{flex:1 1 140px;min-width:0;min-height:38px;}
+.spk-top select{flex:0 0 78px;min-width:0;min-height:38px;padding-left:8px;padding-right:4px;}
+.spk-top .spk-dow{font-size:13px;font-weight:700;color:var(--text2);white-space:nowrap;}
+.spk-x{border:none;background:none;color:var(--text2);font-size:18px;line-height:1;padding:4px 6px;cursor:pointer;flex-shrink:0;}
+.spk-x:hover{color:var(--danger);}
+.spk-pers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none;}
+@media(min-width:560px){.spk-pers{grid-template-columns:repeat(11,minmax(0,1fr));}}
+.spk-pers button{height:40px;border:1.5px solid var(--border);border-radius:8px;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:0;}
+.spk-pers button.off{font-size:12px;font-weight:600;color:var(--text2);background:var(--surface2);}
+.spk-pers button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+.spk-pers button.tk{background:var(--surface2);color:#b5ae9f;border-style:dashed;}
+.spk-pers button.tk.force.on{background:#b45309;border-color:#b45309;color:#fff;}
+.spk-pers button.bad{outline:2.5px solid var(--danger);outline-offset:-1px;}
+.spk-pers small{font-size:9.5px;font-weight:400;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.spk-q{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:6px;}
+.spk-q button{border:1px solid var(--border);background:none;border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;color:var(--text2);cursor:pointer;}
+.spk-q button:hover{border-color:var(--accent);color:var(--accent);}
+.spk-q .spk-sum{margin-left:auto;font-size:12.5px;color:var(--accent);font-weight:700;}
+.spk-foot{display:flex;flex-wrap:wrap;gap:6px;}
+.spk-foot button{border:1.5px dashed var(--border);background:none;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;color:var(--text);cursor:pointer;}
+.spk-foot button:hover{border-color:var(--accent);color:var(--accent);}
+.spk-total{font-size:12.5px;color:var(--text2);margin-left:auto;align-self:center;}
+</style>
+<script>
+// ── 時段挑選器（2026-12-11）──────────────────────────────
+// 一張卡＝一天＋一間實驗室，節次直接點（可以按住拖過去連選，或按「上午／下午／全天」）
+// 「＋ 隔天同樣節次」：連續好幾天都借同樣的節次；「＋ 另一天／另一間」：再開一張空的卡
+// 用法：spkInit(容器id,{groups:[{date,venue,periods:[]}],venue:預設實驗室,taken:(d,p,v)=>說明|'',force:後台可硬選,allowPast,onChange})
+//       spkGet(容器id) → [{date,period,venue}]；spkMark(容器id,['日期|節次|場地',...]) 標紅框
+const SPK={};
+const SPK_DOW='日一二三四五六';
+const SPK_SHORT=p=>p.startsWith('第')?p.replace('第','').replace('節',''):p;
+function spkToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function spkAddDays(ds,n){const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function spkNextSchoolDay(ds){let d=spkAddDays(ds,1);for(let i=0;i<7;i++){const g=new Date(d+'T00:00:00').getDay();if(g!==0&&g!==6)break;d=spkAddDays(d,1);}return d;}
+function spkInit(rootId,opts){
+  opts=opts||{};
+  const st={opts,gid:0,groups:[],bad:new Set()};
+  SPK[rootId]=st;
+  const gs=(opts.groups&&opts.groups.length)?opts.groups:[{date:opts.date||spkToday(),venue:opts.venue||VENUES[0],periods:[]}];
+  gs.forEach(g=>st.groups.push({gid:++st.gid,date:g.date||spkToday(),venue:VENUES.includes(g.venue)?g.venue:(opts.venue||VENUES[0]),set:new Set((g.periods||[]).filter(p=>PERIODS.includes(p)))}));
+  spkRender(rootId);
+}
+// 把一串 {date,period,venue} 收成「一天一間一張卡」
+function spkGroupsFrom(list){
+  const m=new Map();
+  (list||[]).forEach(x=>{const k=x.date+'|'+x.venue;if(!m.has(k))m.set(k,{date:x.date,venue:x.venue,periods:[]});m.get(k).periods.push(x.period);});
+  return [...m.values()].sort((a,b)=>(a.date+a.venue).localeCompare(b.date+b.venue));
+}
+function spkGet(rootId){
+  const st=SPK[rootId];if(!st)return [];
+  const seen=new Set(),out=[];
+  st.groups.forEach(g=>PERIODS.forEach(p=>{if(!g.set.has(p))return;const k=g.date+'|'+p+'|'+g.venue;if(seen.has(k))return;seen.add(k);out.push({date:g.date,period:p,venue:g.venue});}));
+  return out.sort((a,b)=>a.date.localeCompare(b.date)||PERIODS.indexOf(a.period)-PERIODS.indexOf(b.period)||a.venue.localeCompare(b.venue));
+}
+function spkMark(rootId,keys){const st=SPK[rootId];if(!st)return;st.bad=new Set(keys||[]);spkRender(rootId);}
+function spkSetVenue(rootId,venue){const st=SPK[rootId];if(!st||!VENUES.includes(venue))return;st.opts.venue=venue;st.groups.forEach(g=>{g.venue=venue;});spkRender(rootId);}
+function spkRefresh(rootId){if(SPK[rootId])spkRender(rootId);}
+function spkRender(rootId){
+  const root=document.getElementById(rootId),st=SPK[rootId];if(!root||!st)return;
+  const o=st.opts,min=o.allowPast?'':spkToday();
+  const total=spkGet(rootId).length;
+  root.classList.add('spk');
+  root.innerHTML=st.groups.map(g=>{
+    const dow=g.date?SPK_DOW[new Date(g.date+'T00:00:00').getDay()]:'';
+    const chips=PERIODS.map(p=>{
+      const on=g.set.has(p),k=g.date+'|'+p+'|'+g.venue;
+      const tk=o.taken?o.taken(g.date,p,g.venue):'';
+      const cls=[on?'on':'',tk?'tk':'',tk&&o.force?'force':'',st.bad.has(k)?'bad':'',p.startsWith('第')?'':'off'].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-p="${escH(p)}" ${tk?`title="${escH(tk)}"`:''}>${escH(SPK_SHORT(p))}${tk?`<small>${escH(String(tk).slice(0,4))}</small>`:''}</button>`;
+    }).join('');
+    const picked=PERIODS.filter(p=>g.set.has(p));
+    return `<div class="spk-g" data-gid="${g.gid}">
+      <div class="spk-top">
+        <input type="date" value="${escH(g.date)}" ${min?`min="${min}"`:''} lang="zh-TW" aria-label="日期" onchange="spkSetDate('${rootId}',${g.gid},this.value)">
+        <span class="spk-dow">${dow?'週'+dow:''}</span>
+        <select aria-label="實驗室" onchange="spkSetGVenue('${rootId}',${g.gid},this.value)">${VENUES.map(v=>`<option value="${escH(v)}" ${v===g.venue?'selected':''}>${escH(v.replace('實驗室',''))}</option>`).join('')}</select>
+        ${st.groups.length>1?`<button type="button" class="spk-x" aria-label="移除這天" onclick="spkDelGroup('${rootId}',${g.gid})">✕</button>`:''}
+      </div>
+      <div class="spk-pers">${chips}</div>
+      <div class="spk-q">
+        <button type="button" onclick="spkQuick('${rootId}',${g.gid},'am')">上午 1–4</button>
+        <button type="button" onclick="spkQuick('${rootId}',${g.gid},'pm')">下午 5–8</button>
+        <button type="button" onclick="spkQuick('${rootId}',${g.gid},'all')">全天 1–8</button>
+        ${picked.length?`<button type="button" onclick="spkQuick('${rootId}',${g.gid},'none')">清除</button>`:''}
+        <span class="spk-sum">${picked.length?spkRangeTxt(picked):'點節次，可按住拖曳連選'}</span>
+      </div>
+    </div>`;
+  }).join('')+`<div class="spk-foot">
+      <button type="button" onclick="spkAddGroup('${rootId}',true)">＋ 隔天同樣節次</button>
+      <button type="button" onclick="spkAddGroup('${rootId}',false)">＋ 另一天／另一間</button>
+      <span class="spk-total">${total?`共 ${total} 節`:''}</span>
+    </div>`;
+  root.querySelectorAll('.spk-pers').forEach(el=>spkBindDrag(rootId,el));
+  if(o.onChange)o.onChange(spkGet(rootId));
+}
+// 「第1～4節、第7節」這樣的摘要
+function spkRangeTxt(ps){
+  const idx=ps.map(p=>PERIODS.indexOf(p)).sort((a,b)=>a-b),runs=[];
+  idx.forEach(i=>{const r=runs[runs.length-1];if(r&&i===r[1]+1)r[1]=i;else runs.push([i,i]);});
+  return runs.map(([a,b])=>a===b?PERIODS[a]:(PERIODS[a].startsWith('第')&&PERIODS[b].startsWith('第')?`第${SPK_SHORT(PERIODS[a])}～${SPK_SHORT(PERIODS[b])}節`:`${PERIODS[a]}～${PERIODS[b]}`)).join('、');
+}
+function spkG(rootId,gid){const st=SPK[rootId];return st&&st.groups.find(g=>g.gid===gid);}
+function spkCanPick(rootId,g,p){
+  const o=SPK[rootId].opts;
+  if(!o.allowPast&&g.date<spkToday())return false;
+  const tk=o.taken?o.taken(g.date,p,g.venue):'';
+  return !tk||o.force;
+}
+function spkSetDate(rootId,gid,v){
+  const g=spkG(rootId,gid);if(!g)return;
+  const o=SPK[rootId].opts;
+  if(!v)return spkRender(rootId);
+  if(!o.allowPast&&v<spkToday()){showToast('不能預約今天以前的日期','error');return spkRender(rootId);}
+  g.date=v;spkDropTaken(rootId,g);SPK[rootId].bad.clear();spkRender(rootId);
+}
+function spkSetGVenue(rootId,gid,v){const g=spkG(rootId,gid);if(!g)return;g.venue=v;spkDropTaken(rootId,g);SPK[rootId].bad.clear();spkRender(rootId);}
+// 換了日期或實驗室，原本選的節次如果在新的地方已被借走，就自動拿掉並提示
+function spkDropTaken(rootId,g){
+  const o=SPK[rootId].opts;if(!o.taken||o.force)return;
+  const lost=[...g.set].filter(p=>o.taken(g.date,p,g.venue));
+  if(lost.length){lost.forEach(p=>g.set.delete(p));showToast(`${lost.map(SPK_SHORT).join('、')} 在這裡已有人借，已取消勾選`,'error');}
+}
+function spkQuick(rootId,gid,kind){
+  const g=spkG(rootId,gid);if(!g)return;
+  const want={am:['第1節','第2節','第3節','第4節'],pm:['第5節','第6節','第7節','第8節'],all:['第1節','第2節','第3節','第4節','第5節','第6節','第7節','第8節'],none:[]}[kind];
+  if(kind==='none'){g.set.clear();}
+  else{
+    const allOn=want.every(p=>g.set.has(p));
+    if(allOn)want.forEach(p=>g.set.delete(p));
+    else{let skip=0;want.forEach(p=>{if(spkCanPick(rootId,g,p))g.set.add(p);else skip++;});if(skip)showToast(`有 ${skip} 節已有人借，已跳過`,'error');}
+  }
+  SPK[rootId].bad.clear();spkRender(rootId);
+}
+function spkAddGroup(rootId,copy){
+  const st=SPK[rootId];if(!st)return;
+  const last=st.groups[st.groups.length-1];
+  if(st.groups.length>=20){showToast('一次最多 20 天','error');return;}
+  const date=last?spkNextSchoolDay(last.date):spkToday();
+  const g={gid:++st.gid,date,venue:last?last.venue:(st.opts.venue||VENUES[0]),set:new Set()};
+  if(copy&&last){let skip=0;last.set.forEach(p=>{if(spkCanPick(rootId,g,p))g.set.add(p);else skip++;});if(skip)showToast(`隔天有 ${skip} 節已有人借，已跳過`,'error');}
+  st.groups.push(g);spkRender(rootId);
+}
+function spkDelGroup(rootId,gid){const st=SPK[rootId];if(!st||st.groups.length<=1)return;st.groups=st.groups.filter(g=>g.gid!==gid);spkRender(rootId);}
+// 按住拖曳：第一格決定是「選」還是「取消」，拖過的格子都照做
+function spkBindDrag(rootId,el){
+  const gid=+el.parentElement.dataset.gid;
+  let mode=null;
+  const apply=btn=>{
+    if(!btn||!btn.dataset||!btn.dataset.p)return;
+    const g=spkG(rootId,gid),p=btn.dataset.p;if(!g)return;
+    if(mode==='add'){if(!spkCanPick(rootId,g,p))return;g.set.add(p);}else g.set.delete(p);
+    btn.classList.toggle('on',g.set.has(p));
+  };
+  el.addEventListener('pointerdown',e=>{
+    const btn=e.target.closest('button');if(!btn)return;
+    e.preventDefault();
+    const g=spkG(rootId,gid),p=btn.dataset.p;
+    if(!g.set.has(p)&&!spkCanPick(rootId,g,p)){
+      const tk=SPK[rootId].opts.taken?SPK[rootId].opts.taken(g.date,p,g.venue):'';
+      showToast(g.date<spkToday()?'不能預約今天以前的時段':`${p} 已有人借：${tk}`,'error');return;
+    }
+    mode=g.set.has(p)?'del':'add';apply(btn);
+  });
+  el.addEventListener('pointermove',e=>{if(!mode)return;const t=document.elementFromPoint(e.clientX,e.clientY);const btn=t&&t.closest&&t.closest('button');if(btn&&el.contains(btn))apply(btn);});
+  const end=()=>{if(!mode)return;mode=null;SPK[rootId].bad.clear();spkRender(rootId);};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')end();});
+}
+</script>
+<script>
+// ── 我的預約（2026-12-11）：在送出預約的那台裝置上，老師可以自己改時段、改班級、取消整張 ──
+// 送出時產生一把 48 字的隨機鑰匙存在這台瀏覽器，資料庫只存它的指紋（sha256）；指紋反推不回鑰匙，別人看得到也改不了
+const VKEY='venueEditKeys';
+function venueKeys(){try{const o=JSON.parse(localStorage.getItem(VKEY)||'{}');return (o&&typeof o==='object'&&!Array.isArray(o))?o:{};}catch(_){return {};}}
+function venueKeysSave(o){try{localStorage.setItem(VKEY,JSON.stringify(o));}catch(_){}}
+// 送出場地預約：順便帶上修改鑰匙的指紋（edit_hash）。資料庫還沒更新時自動退回舊做法，不會擋住預約
+async function postVenueBooking(body){
+  let key='',hash='';
+  try{
+    const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=new Uint32Array(48);
+    crypto.getRandomValues(r);key=[...r].map(x=>a[x%62]).join('');
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key));
+    hash=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }catch(_){key='';hash='';}
+  if(hash){
+    try{await sb('POST','venue_bookings',{body:{...body,edit_hash:hash},prefer:'return=minimal'});}
+    catch(e){
+      if(!/edit_hash|schema cache|column/i.test(e.message||''))throw e;
+      await sb('POST','venue_bookings',{body,prefer:'return=minimal'});return false;
+    }
+    const o=venueKeys();o[body.id]=key;venueKeysSave(o);return true;
+  }
+  await sb('POST','venue_bookings',{body,prefer:'return=minimal'});return false;
+}
+function myVenueMD(ds){const d=new Date(ds+'T00:00:00');return `${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`;}
+function myVenueSummary(periods){
+  return spkGroupsFrom(periods).map(g=>`${myVenueMD(g.date)} ${escH(g.venue.replace('實驗室',''))} ${escH(spkRangeTxt(g.periods))}`).join('<br>');
+}
+async function openMyVenueBookings(){
+  const keys=venueKeys();
+  const tip='<p style="margin-top:8px;font-size:13px;color:var(--text2)">只有<strong>送出預約的那台裝置</strong>能修改；換了手機、電腦或清掉瀏覽器資料，就請洽設備組。</p>';
+  if(!Object.keys(keys).length){showModal('我的預約','<p>這台裝置還沒有送出過場地預約。</p>'+tip,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);return;}
+  await ensureVenueAllRaw(true);
+  const alive=new Set(venueAllRaw.map(b=>b.id));let dirty=false;
+  Object.keys(keys).forEach(id=>{if(!alive.has(id)){delete keys[id];dirty=true;}}); // 已經被刪掉的單就不用記了
+  if(dirty)venueKeysSave(keys);
+  const t=todayStr();
+  const mine=venueAllRaw.filter(b=>keys[b.id]).map(b=>({b,fut:(b.periods||[]).filter(p=>p.date>=t&&p.status!=='已拒絕')})).filter(x=>x.fut.length);
+  if(!mine.length){showModal('我的預約','<p>這台裝置送出的預約，都已經過去了。</p>'+tip,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);return;}
+  const rows=mine.sort((x,y)=>x.fut[0].date.localeCompare(y.fut[0].date)).map(({b,fut})=>{
+    const pend=fut.filter(p=>p.status==='待審核').length;
+    return `<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--surface2)">
+      <div style="flex:1;min-width:0"><div style="font-weight:700">${escH(b.grade||'')}${b.grade?'・':''}${escH(b.purpose||'')}</div>
+        <div style="font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.5">${myVenueSummary(fut)}</div>
+        <div style="font-size:12px;margin-top:2px;color:${pend?'#b45309':'var(--accent)'}">${pend?`${pend} 節待審核`:'已核准'}</div></div>
+      <button class="btn btn-secondary btn-sm" onclick="openEditMyVenue(${ja(b.id)})">修改</button></div>`;
+  }).join('');
+  showModal('我的預約',rows+tip,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
+}
+function openEditMyVenue(id){
+  const b=(venueAllRaw||[]).find(x=>x.id===id);
+  if(!b||!venueKeys()[id]){showToast('這台裝置不能修改這張預約','error');return;}
+  if(b.is_fixed){showToast('固定課程請洽設備組修改','error');return;}
+  const t=todayStr();
+  const fut=(b.periods||[]).filter(p=>p.date>=t&&p.status!=='已拒絕');
+  const past=(b.periods||[]).filter(p=>p.date<t).length;
+  showModal('修改場地預約',`
+    <div style="font-size:13px;color:var(--text2);margin-bottom:8px">${escH(b.borrower_name)}・${escH(b.purpose||'')}　<span style="font-family:'DM Mono',monospace">${escH(b.id)}</span></div>
+    ${b.role==='老師'?`<div class="form-group"><label>年級／班級</label><input type="text" id="mv-grade" maxlength="20" value="${escH(b.grade||'')}" placeholder="例如：高一戊"></div>`:''}
+    <div id="spkEdit"></div>
+    <p style="margin-top:8px;font-size:12.5px;color:var(--text2);line-height:1.6">沒動到的時段保留原本的審核結果；新加或改過的時段會變回「待審核」。${past?`<br>今天以前的 ${past} 節不會變動。`:''}</p>`,[
+    {label:'取消整張預約',cls:'btn-danger',fn:`askCancelMyVenue(${ja(id)})`},
+    {label:'返回',cls:'btn-secondary',fn:'closeModal()'},
+    {label:'儲存修改',cls:'btn-primary',fn:`saveMyVenue(${ja(id)},false)`}
+  ]);
+  spkInit('spkEdit',{groups:fut.length?spkGroupsFrom(fut):[{date:t,venue:lastVenueUsed(),periods:[]}],taken:(d,p,v)=>venueTakenFront(d,p,v,b.purpose,b.id)});
+}
+function askCancelMyVenue(id){
+  const b=(venueAllRaw||[]).find(x=>x.id===id);if(!b)return;
+  const fut=(b.periods||[]).filter(p=>p.date>=todayStr()&&p.status!=='已拒絕');
+  showModal('取消整張預約？',`<p>今天起的 ${fut.length} 節會全部釋出給別人借：</p><div style="margin-top:6px;font-size:13px;line-height:1.6">${myVenueSummary(fut)}</div><p style="margin-top:8px;font-size:13px;color:var(--text2)">取消後不能復原。</p>`,[
+    {label:'返回修改',cls:'btn-secondary',fn:`openEditMyVenue(${ja(id)})`},
+    {label:'確定取消預約',cls:'btn-danger',fn:`saveMyVenue(${ja(id)},true)`}
+  ]);
+}
+let savingMyVenue=false;
+async function saveMyVenue(id,cancelAll){
+  if(savingMyVenue)return;
+  const key=venueKeys()[id];if(!key){showToast('這台裝置不能修改這張預約','error');return;}
+  const periods=cancelAll?[]:spkGet('spkEdit').map(x=>({date:x.date,period:x.period,venue:x.venue}));
+  if(!cancelAll&&!periods.length){showToast('一節都沒選；要整張取消請按「取消整張預約」','error');return;}
+  const gEl=document.getElementById('mv-grade');
+  savingMyVenue=true;
+  try{
+    const r=await sb('POST','rpc/update_my_venue_booking',{body:{p_id:id,p_key:key,p_periods:periods,p_grade:gEl?gEl.value.trim():null}});
+    if(r&&r.deleted){const o=venueKeys();delete o[id];venueKeysSave(o);}
+    closeModal();
+    showToast(cancelAll?'已取消這張預約':'已更新，改過的時段會重新審核','success');
+    venueAllRaw=null;
+    if(document.getElementById('page-venue').classList.contains('active'))loadVenue();
+    renderHomeVenuePreview();
+  }catch(e){
+    const msg=e.message||'';
+    if(/Could not find the function|PGRST202|404/i.test(msg))showToast('修改功能還沒開通（資料庫要先更新），請洽設備組','error');
+    else{
+      const m=msg.match(/(\d{4}-\d{2}-\d{2}) (\S+) ([^\s（(]+)/);
+      if(m&&!cancelAll){spkMark('spkEdit',[m[1]+'|'+m[2]+'|'+m[3]]);ensureVenueAllRaw(true).then(()=>spkRefresh('spkEdit'));}
+      showToast(/時段已被預約/.test(msg)?'紅框的時段剛被別人借走了，請改一下':'修改失敗：'+msg,'error');
+    }
+  }
+  savingMyVenue=false;
+}
+</script>
+<style>.draft-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:7px 10px;border-radius:8px;background:#fff7e0;border:1px solid #f0d78c;font-size:13px;color:#5c4400;}
+.draft-note button{margin-left:auto;border:1px solid #d9b85a;background:#fff;border-radius:6px;padding:2px 10px;font:inherit;font-size:12.5px;color:#5c4400;cursor:pointer;}</style>
+<script>
+// ── 沒送出的表單自動暫存（2026-12-11）────────────────────
+// 場地預約視窗、器材借用單：一邊填一邊存在這台裝置（12 小時內有效）
+// 關掉視窗、切到別頁、App 被手機關掉再打開，都會還原；送出成功或按「清除重填」就刪掉
+// 照片沒辦法暫存（檔案太大），需要重新選
+const DRAFT_TTL=12*3600*1000;
+function draftGet(k){try{const o=JSON.parse(localStorage.getItem(k)||'null');if(!o||typeof o!=='object'||Date.now()-(o.t||0)>DRAFT_TTL){localStorage.removeItem(k);return null;}return o;}catch(_){return null;}}
+function draftPut(k,o){try{localStorage.setItem(k,JSON.stringify({...o,t:Date.now()}));}catch(_){}}
+function draftDel(k){try{localStorage.removeItem(k);}catch(_){}}
+const dVal=id=>{const el=document.getElementById(id);return el?String(el.value||''):'';};
+const dSet=(id,v)=>{const el=document.getElementById(id);if(el&&v!=null)el.value=String(v);};
+function draftGroups(rootId){const st=SPK[rootId];return st?st.groups.map(g=>({date:g.date,venue:g.venue,periods:[...g.set]})):[];}
+function draftFutureGroups(gs){const t=todayStr();return (Array.isArray(gs)?gs:[]).filter(g=>g&&/^\d{4}-\d{2}-\d{2}$/.test(g.date)&&g.date>=t&&VENUES.includes(g.venue)).map(g=>({date:g.date,venue:g.venue,periods:(g.periods||[]).filter(p=>PERIODS.includes(p))}));}
+function draftMergeGroups(a,b){
+  const flat=[];[...a,...b].forEach(g=>(g.periods||[]).forEach(p=>flat.push({date:g.date,period:p,venue:g.venue})));
+  const seen=new Set(),uniq=flat.filter(x=>{const k=x.date+'|'+x.period+'|'+x.venue;if(seen.has(k))return false;seen.add(k);return true;});
+  const out=spkGroupsFrom(uniq);
+  // 只有日期、還沒點節次的卡也保留
+  [...a,...b].forEach(g=>{if(!(g.periods||[]).length&&!out.some(o=>o.date===g.date&&o.venue===g.venue))out.push({date:g.date,venue:g.venue,periods:[]});});
+  return out;
+}
+
+// ── 場地預約視窗 ──
+const VF_DRAFT='vfDraft2';
+const VF_FIELDS=['vf-name','vf-student-id','vf-supervisor','vf-purpose','vf-purpose-other','vf-grade','vf-exp','vf-note'];
+let vfDraftPaused=false;
+function vfDraftSave(){
+  if(vfDraftPaused||!document.getElementById('vf-name')||!SPK.spkVenue)return;
+  const f={};VF_FIELDS.forEach(id=>{f[id]=dVal(id);});
+  const typed=['vf-name','vf-student-id','vf-supervisor','vf-purpose-other','vf-grade','vf-exp','vf-note'].some(id=>f[id].trim());
+  if(!typed){draftDel(VF_DRAFT);return;}   // 只點了格子、什麼都還沒填，就不用記
+  draftPut(VF_DRAFT,{role:currentVenueRole,f,groups:draftGroups('spkVenue')});
+}
+function vfDraftClear(){draftDel(VF_DRAFT);}
+function vfDraftDiscard(){vfDraftClear();closeModal();openVenueBookingModal();}
+document.addEventListener('DOMContentLoaded',()=>{
+  const mb=document.getElementById('modalBody');
+  if(mb){const h=()=>{clearTimeout(window._vfdT);window._vfdT=setTimeout(vfDraftSave,250);};mb.addEventListener('input',h);mb.addEventListener('change',h);mb.addEventListener('click',h);}
+});
+// 打開視窗時：有暫存就還原；這次又點了新格子的話，新舊時段合在一起
+function vfDraftApply(groups){
+  const dr=draftGet(VF_DRAFT);
+  if(!dr)return {groups,dr:null};
+  const old=draftFutureGroups(dr.groups);
+  return {groups:old.length?draftMergeGroups(old,groups):groups,dr};
+}
+function vfDraftFill(dr){
+  if(!dr)return;
+  if(dr.role==='學生'||dr.role==='老師')setVenueRole(dr.role);
+  const f=dr.f||{};
+  dSet('vf-purpose',f['vf-purpose']);
+  if(!document.getElementById('vf-purpose').value){const s=document.getElementById('vf-purpose');if(s.options.length)s.selectedIndex=0;}
+  onVenuePurposeChange();
+  VF_FIELDS.filter(id=>id!=='vf-purpose').forEach(id=>dSet(id,f[id]));
+  const mb=document.getElementById('modalBody');
+  if(mb){const n=document.createElement('div');n.className='draft-note';n.innerHTML='已還原你上次沒送出的內容 <button type="button" onclick="vfDraftDiscard()">清空重填</button>';mb.prepend(n);}
+}
+
+// ── 器材借用單 ──
+const BF_DRAFT='bfDraft2';
+const BF_FIELDS=['f-name','f-student-id','f-supervisor','f-purpose','f-purpose-other','f-home-lab','f-borrow-date','f-return-date','f-venue','f-note','ivb-grade'];
+let bfDraftReady=false;
+function bfDraftSave(){
+  if(!bfDraftReady)return;
+  const f={};BF_FIELDS.forEach(id=>{f[id]=dVal(id);});
+  const items=selectedItems&&typeof selectedItems==='object'?selectedItems:{};
+  const typed=['f-name','f-student-id','f-supervisor','f-purpose-other','f-note','f-venue','ivb-grade'].some(id=>f[id].trim())||Object.keys(items).length;
+  if(!typed){draftDel(BF_DRAFT);return;}
+  draftPut(BF_DRAFT,{role:currentRole,f,items,inline:!!document.getElementById('inlineVenueEnabled')?.checked,groups:draftGroups('spkInline')});
+}
+function bfDraftSoon(){clearTimeout(window._bfdT);window._bfdT=setTimeout(bfDraftSave,300);}
+async function bfDraftRestore(){
+  try{await window._minDatesP;}catch(_){}
+  const dr=draftGet(BF_DRAFT);
+  if(dr){
+    try{
+      const f=dr.f||{},t=todayStr();
+      if(dr.role==='學生'||dr.role==='老師')setRole(dr.role);
+      // 器材：只收格式正確的（room、name 是字串，數量是正整數）
+      const items={};
+      Object.entries(dr.items||{}).forEach(([k,i])=>{if(i&&typeof i.room==='string'&&typeof i.name==='string'&&parseInt(i.quantity)>0)items[k]=i;});
+      selectedItems=items;
+      dSet('f-purpose',f['f-purpose']);lastPurposeValue=dVal('f-purpose');onPurposeChange(false);
+      ['f-name','f-student-id','f-supervisor','f-purpose-other','f-note'].forEach(id=>dSet(id,f[id]));
+      if(f['f-home-lab']!=null){dSet('f-home-lab',f['f-home-lab']);try{onHomeLabChange();}catch(_){}}
+      const bd=document.getElementById('f-borrow-date'),rd=document.getElementById('f-return-date');
+      if(f['f-borrow-date']&&f['f-borrow-date']>=t){bd.value=f['f-borrow-date'];bd.dispatchEvent(new Event('change'));}
+      if(f['f-return-date']&&f['f-return-date']>=(bd.value||t)){rd.value=f['f-return-date'];rd.dispatchEvent(new Event('change'));}
+      dSet('f-venue',f['f-venue']);onVenueSelectChange();
+      const gs=draftFutureGroups(dr.groups);
+      const cb=document.getElementById('inlineVenueEnabled');
+      if(cb&&document.getElementById('inlineVenueBlock')?.style.display!=='none'){
+        cb.checked=!!dr.inline;document.getElementById('inlineVenuePeriods').style.display=cb.checked?'block':'none';
+        if(cb.checked){initInlineSpk(gs.length?gs:null);}
+      }
+      dSet('ivb-grade',f['ivb-grade']);
+      updateCartBadge();renderEquipList();calcDeposit();if(typeof filterEquipBrowse==='function')filterEquipBrowse();
+      const n=Object.keys(items).length;
+      showToast(`已還原上次沒送出的借用單${n?`（${n} 項器材）`:''}，照片要重新選`,'success');
+    }catch(e){console.warn('借用單還原失敗',e);}
+  }
+  bfDraftReady=true;
+  const pb=document.getElementById('page-borrow');
+  if(pb){pb.addEventListener('input',bfDraftSoon);pb.addEventListener('change',bfDraftSoon);pb.addEventListener('click',bfDraftSoon);}
+}
+</script>
 </body>
 </html>
