@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14e · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14f · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -10556,7 +10556,8 @@ button.dw-c.free:hover.plus::before{content:none}
 }
 /* 字級：大（記在這台裝置） */
 body.dawn.dw-big main{zoom:1.15}
-@media(max-width:600px){body.dawn.dw-big main{zoom:1.12}body.dawn.dw-big .dw-half{display:inline-flex}}
+body.dawn.dw-big{--dwz:1.15}
+@media(max-width:600px){body.dawn.dw-big{--dwz:1.12}body.dawn.dw-big main{zoom:1.12}body.dawn.dw-big .dw-half{display:inline-flex}}
 .dw-fs{display:none}
 @media(min-width:901px){.dw-fs{display:inline-flex;align-items:center;gap:6px;margin-left:12px;font-size:13px;color:#cdd3f5}.dw-fs .dw-seg{background:rgba(255,255,255,.14)}.dw-fs .dw-seg button{color:#e8ecff;padding:5px 10px;min-height:30px}.dw-fs .dw-seg button.on{background:#fff;color:var(--dw-night)}}
 .dw-fsrow{border-top:1px solid var(--border);margin-top:4px;padding:10px 4px 2px;display:flex;align-items:center;gap:8px;font-size:15px}
@@ -10571,7 +10572,7 @@ body.dawn .brand-sub{display:none}
   body.dawn.on-home main{padding-top:0;overflow-x:visible}
   body.dawn.on-home{overflow-x:clip}
   body.dawn.on-home #page-home .hero2{margin-bottom:42px}
-  body.dawn #page-home .hero2{border-radius:0;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:76px 32px 0 52px;min-height:330px;overflow:visible;
+  body.dawn #page-home .hero2{border-radius:0;margin-left:calc(50% - 50vw / var(--dwz,1));margin-right:calc(50% - 50vw / var(--dwz,1));padding:calc(76px / var(--dwz,1)) 32px 0 52px;min-height:330px;overflow:visible;
     background:linear-gradient(180deg,#141d45 0%,#232a5e 30%,#4d3f7e 62%,#9a6a92 84%,#f0a27e 100%)}
   body.dawn #page-home .hero2-slogan,body.dawn #page-home .hero2-stock{display:none!important}
   body.dawn #page-home .dw-hrow .hero2-title{font-size:26px}
@@ -10592,7 +10593,7 @@ body.dawn .brand-sub{display:none}
   body.dawn.on-home header{background:#141d45;box-shadow:none}
   body.dawn.on-home main{padding-top:0;overflow-x:visible}
   body.dawn.on-home{overflow-x:clip}
-  body.dawn #page-home .hero2{border-radius:0;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);margin-bottom:14px;padding:12px 16px 22px;gap:12px}
+  body.dawn #page-home .hero2{border-radius:0;margin-left:calc(50% - 50vw / var(--dwz,1));margin-right:calc(50% - 50vw / var(--dwz,1));margin-bottom:14px;padding:12px 16px 22px;gap:12px}
 }
 @media(prefers-reduced-motion:reduce){.dw-box *{transition:none!important}}
 </style>
