@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14g · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15a · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -10401,7 +10401,7 @@ body.dawn header{background:linear-gradient(90deg,#0e1636,#1f2a5c 65%,#3a2f6e)}
   body.dawn header{position:relative;inset:auto;width:auto;height:64px;flex-direction:row;align-items:center;justify-content:flex-start;padding:0 32px;gap:24px;box-shadow:none}
   body.dawn .brand{padding:0}
   body.dawn .brand-ico{width:28px;height:28px}
-  body.dawn .brand-text{flex-direction:row;align-items:baseline;gap:8px}
+  body.dawn .brand-text{flex-direction:column;align-items:flex-end;gap:0}
   body.dawn .desk-nav{flex-direction:row;flex-grow:0;margin-left:auto;gap:2px}
   body.dawn .desk-nav button{font-size:15px;padding:9px 12px;gap:6px}
   body.dawn .desk-nav button .ico{width:17px;height:17px}
@@ -10574,7 +10574,13 @@ body.dawn.dw-big{--dwz:1.15}
 @media(min-width:901px){.dw-fsrow{display:none}}
 
 /* ── 12/14 電腦版首頁：天空從最上面開始、頂列在天空裡（照設計稿第 2 張）── */
-body.dawn .brand-sub{display:none}
+/* 「找東西？交給我」當小字，放在「曉明・實驗室」右下方 */
+body.dawn .brand-text{display:flex;flex-direction:column;align-items:flex-end;gap:0}
+body.dawn .brand-text h1{line-height:1.15}
+body.dawn .brand-sub{display:block;font-family:'LXGW WenKai TC','Noto Sans TC',serif;font-size:12px;letter-spacing:1px;color:#ffd9a8;line-height:1.2;margin-top:1px}
+body.dawn #page-home .hero2-title{display:none}
+/* 週次下拉選單：字置中 */
+body.dawn #hvWeekSel{text-align:center;text-align-last:center}
 @media(min-width:901px){
   body.dawn.on-home header{position:absolute;top:0;left:0;right:0;background:transparent;box-shadow:none;z-index:120}
   body.dawn.on-home main{padding-top:0;overflow-x:visible}
@@ -10873,7 +10879,7 @@ body.dawn .brand-sub{display:none}
   setInterval(()=>{if(document.getElementById('page-home')?.classList.contains('active')&&st.view==='day'&&st.day===todayStr())try{render();}catch(_){}},60000);
   (function(){const h=$('#page-home .hero2'),t=h&&h.querySelector('.hero2-title'),d=h&&h.querySelector('.hero2-date');if(t&&d&&!h.querySelector('.dw-hrow')){const r=document.createElement('div');r.className='dw-hrow';t.before(r);r.append(t,d);}})();
   (function(){const b=$('header .brand');if(!b)return;const ic=b.querySelector('.brand-ico');if(ic){ic.setAttribute('viewBox','0 0 24 24');ic.innerHTML='<path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#ffd9a8" stroke="none"/>';}
-    const h=b.querySelector('h1');if(h)h.textContent='曉明・實驗室';})();
+    const h=b.querySelector('h1');if(h)h.textContent='曉明・實驗室';const sb=b.querySelector('.brand-sub');if(sb)sb.textContent='找東西？交給我';})();
   drawFs();drawQuick();
   if(Array.isArray(hvAll))render();
 })();
