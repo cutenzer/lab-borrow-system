@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-03a · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14a · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -9724,7 +9724,8 @@ body.fm-tipping .fm-btn{box-shadow:0 0 0 1px rgba(255,255,255,.85),0 0 0 7px rgb
 (function(){
   const LS={get:(k,d)=>{try{const v=localStorage.getItem('fmf_'+k);return v===null?d:v;}catch(_){return d;}},set:(k,v)=>{try{localStorage.setItem('fmf_'+k,v);}catch(_){}}};
   // 排法：首頁在正上方，往左（逆時針）是常用的器材、藥品、借用單、預約場地；右半邊是實驗列表、教室尋寶、我的記錄
-  const PAGES=[['home','首頁'],['equipment','器材'],['chemicals','藥品'],['borrow','借用單'],['venue','預約<br>場地'],['semester','實驗<br>列表'],['floorplan','教室<br>尋寶'],['myrecords','我的<br>記錄']];
+  // 2026-12-14：浮標只放 4 個最常用的；其他頁在右上「選單」
+  const PAGES=[['borrow','借用單'],['equipment','器材'],['chemicals','藥品'],['venue','預約<br>場地']];
   const SIZE={s:48,m:56,l:64};
   const R=92,PAD=40,MOVE=6,FLING=0.9,IDLE=3000;
   const MQ=window.matchMedia('(max-width:900px)');
@@ -10383,5 +10384,389 @@ async function bfDraftRestore(){
   if(pb){pb.addEventListener('input',bfDraftSoon);pb.addEventListener('change',bfDraftSoon);pb.addEventListener('click',bfDraftSoon);}
 }
 </script>
+<!-- ══════════════════════════════════════════════════════════════════
+     2026-12-14「同一片天空・清晨」前台改版（dawn-1214）
+     ‧ 只加在檔尾，原本的程式都沒有刪；把下面 DAWN_ON 改成 false 就回到黑色版外觀
+     ‧ 內容：天空色頂列＋首頁天空、拿掉首頁四張入口卡、「常找」標籤、
+             本週實驗室（直式；單日／整週；上課時間；現在第幾節；點空格預約；點色塊看細節；放大看）、
+             抽測只標被占用的實驗室、午休底色、字級「標準｜大」、浮動選單只放 4 個常用頁
+     ══════════════════════════════════════════════════════════════════ -->
+<style id="dawn-1214">
+/* ── 顏色：夜空藍＋晨光 ── */
+body.dawn{--dw-night:#141d45;--dw-night2:#2d2f6e;--dw-gold:#e0b64a;--dw-noon:#fde7c2;--dw-noon2:#f6cf8a;--dw-line:#cfc3ae;--dw-line2:#bfb29a}
+body.dawn header{background:linear-gradient(90deg,#0e1636,#1f2a5c 65%,#3a2f6e)}
+/* 電腦（1100 以上）：左側欄改成頂部一排選單（跟 901～1099 一樣），整個寬度給內容 */
+@media(min-width:1100px){
+  body.dawn{padding-left:0}
+  body.dawn header{position:relative;inset:auto;width:auto;height:64px;flex-direction:row;align-items:center;justify-content:flex-start;padding:0 32px;gap:24px;box-shadow:none}
+  body.dawn .brand{padding:0}
+  body.dawn .brand-ico{width:28px;height:28px}
+  body.dawn .brand-text{flex-direction:row;align-items:baseline;gap:8px}
+  body.dawn .desk-nav{flex-direction:row;flex-grow:0;margin-left:auto;gap:2px}
+  body.dawn .desk-nav button{font-size:15px;padding:9px 12px;gap:6px}
+  body.dawn .desk-nav button .ico{width:17px;height:17px}
+  body.dawn .side-foot{display:none}
+  body.dawn main{max-width:1240px}
+}
+@media(min-width:901px){
+  body.dawn .desk-nav button{color:#cdd3f5}
+  body.dawn .desk-nav button.active{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 -2px 0 #ffd9a8}
+}
+/* 各頁上方的深色橫幅 → 天空 */
+body.dawn .hero2{background:linear-gradient(180deg,#141d45 0%,#2d2f6e 50%,#5a4a86 100%)}
+body.dawn .hero2-art{display:none}
+body.dawn .hero2-line{display:none}
+body.dawn .hero2-date{color:#cdd3f5}
+body.dawn .hero2-search{background:#fff;box-shadow:0 12px 28px rgba(14,22,54,.3)}
+body.dawn .hero2-search button{background:var(--dw-night)}
+/* 首頁：天空帶晨光、拿掉四張入口卡 */
+body.dawn #page-home .hero2{background:linear-gradient(180deg,#141d45 0%,#2d2f6e 45%,#8a5a8c 82%,#f2a37f 100%);padding:18px 16px 18px;gap:10px}
+body.dawn #page-home .entry-cards{display:none}
+body.dawn #page-home .hero2-slogan{color:#e8ecff}
+@media(min-width:901px){body.dawn #page-home .hero2{padding:30px 44px 28px;gap:14px}}
+.dw-arc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dw-arc text{font:13px 'Noto Sans TC',sans-serif;fill:#e8ecff}
+@media(max-width:900px){.dw-arc text{display:none}}
+body.dawn #page-home .hero2>*:not(.dw-arc):not(.dw-arc-lb){position:relative}
+body.dawn #page-home .hero2-slogan{position:relative;right:auto;top:auto;width:auto;transform:none;font-size:15px;color:#e8ecff;margin:0}
+@media(max-width:900px){body.dawn #page-home .hero2-slogan{display:none}}
+.dw-quick{order:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:#e8ecff}
+.dw-quick button{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:5px 12px;font:700 13.5px 'Noto Sans TC',sans-serif;cursor:pointer;min-height:32px}
+.dw-quick button:hover{background:rgba(255,255,255,.28)}
+/* 首頁課表：原本的輪播收起來，改成「本週實驗室」 */
+body.dawn #homeVenuePreview{display:none}
+.dw-box{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.dw-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dw-seg{display:inline-flex;background:#efe9dd;border-radius:10px;padding:3px}
+.dw-seg button{border:0;background:none;font:700 14px 'Noto Sans TC',sans-serif;color:#3a3f4f;padding:7px 14px;border-radius:8px;cursor:pointer;min-height:36px}
+.dw-seg button.on{background:var(--dw-night);color:#fff}
+.dw-labs{display:flex;gap:6px;flex-wrap:wrap}
+.dw-labs button{border:0;border-radius:999px;padding:6px 13px;font:700 14px 'Noto Sans TC',sans-serif;background:#f3eee5;color:var(--c,#3a3f4f);cursor:pointer;min-height:36px}
+.dw-labs button.on{background:var(--dw-night);color:#fff}
+.dw-sp{flex:1}
+.dw-btn{border:1px solid #d8d0c2;background:#fff;border-radius:10px;padding:7px 14px;font:700 14px 'Noto Sans TC',sans-serif;color:var(--dw-night);cursor:pointer;min-height:38px}
+.dw-btn.book{background:var(--accent2,#b8651f);border-color:transparent;color:#fff;border-radius:20px}
+.dw-note{font-size:13.5px;line-height:1.55;color:#7a5200;background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border:1px solid var(--dw-gold);border-radius:10px;padding:7px 12px}
+.dw-card{background:#fff;border:1px solid #e6dfd2;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.dw-days{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px}
+.dw-days button{border:0;border-radius:12px;padding:8px 6px;background:#f6f2ea;color:#1c1f2a;font:14px 'Noto Sans TC',sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;line-height:1.3;min-width:0}
+.dw-days button b{font-size:15px}
+.dw-days button small{font-size:12px;color:#6a6f80}
+.dw-days button em{font-style:normal;font-size:11.5px;font-weight:700;color:#7a5200}
+.dw-days button.on{background:var(--dw-night);color:#fff;box-shadow:inset 0 -3px 0 #ffd166}
+.dw-days button.on small{color:#cdd3f5}.dw-days button.on em{color:#ffd166}
+.dw-days button.hol{background:#fdf2f8;color:#831843}.dw-days button.hol em{color:#be185d}
+.dw-now{background:#fff8e6;border:1.5px solid var(--dw-gold);border-radius:10px;padding:8px 12px;font-size:15px;font-weight:700;color:#5a3c00}
+.dw-hol{background:#fdf2f8;border:1px solid #f9a8d4;color:#831843;border-radius:10px;padding:7px 12px;font-size:14px;font-weight:700}
+.dw-half{display:none}
+/* 單日：一欄一間實驗室，上到下是節次 */
+.dw-grid{display:grid;gap:4px}
+.dw-h{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;font-size:15px;font-weight:700;color:var(--c);border-bottom:3px solid var(--c)}
+.dw-h small{font-size:12px;font-weight:400;color:#6a6f80}
+.dw-p{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;font-size:13px;font-weight:700;color:#3a3f4f;background:#efe9dd;line-height:1.2;text-align:center}
+.dw-p small{font-size:11.5px;font-weight:400;color:#6a6f80}
+.dw-p.off{background:#e7dfcf;color:#7a6a4a}
+.dw-p.noon{background:var(--dw-noon2);color:#6b4300}
+.dw-p.now{box-shadow:inset 0 0 0 2px var(--dw-gold);color:#7a5200}
+.dw-c{border:1px solid var(--dw-line);background:#fff;border-radius:8px;font:12.5px 'Noto Sans TC',sans-serif;color:#8a93c4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 4px;min-width:0;overflow:hidden;line-height:1.25;text-align:center}
+button.dw-c{cursor:pointer}
+button.dw-c.free:hover,button.dw-c.free:focus-visible{border:2px solid var(--dw-night);background:#eef0fb;color:var(--dw-night);outline:none}
+button.dw-c.free:hover::after{content:'＋ 預約';font-weight:700;font-size:13px}
+.dw-c.plus::before{content:'＋';font-size:17px;line-height:1}
+button.dw-c.free:hover.plus::before{content:none}
+.dw-c.off{background:#efe9dd;border-color:#d9cfbd}
+.dw-c.noon{background:var(--dw-noon);border-color:#e9c487}
+.dw-c.past{background:#f6f3ee;border-color:#e4ddd0}
+.dw-c.blk{background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border-color:#e9c487;color:#7a5200}
+.dw-c.exam{background:#7a5200;border-color:#7a5200;color:#fff;font-weight:900}
+.dw-c.closed{background:repeating-linear-gradient(135deg,#e2e8f0 0 6px,#f8fafc 6px 12px);border-color:#cbd5e1;color:#475569}
+.dw-c.bk{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
+.dw-c.bk small{font-weight:400;opacity:.9;font-size:11.5px}
+.dw-c.bk.pend{background:#fff;color:var(--c);border:2px dashed var(--c)}
+.dw-c.multi{background:#fff;border-color:var(--c);color:var(--c);font-weight:700}
+.dw-c.holday:not(.bk){background:#fdf2f8;border-color:#f9a8d4}
+.dw-c.bk.holday{opacity:.55}
+/* 整週：一欄一天 */
+.dw-wk{display:grid;border:1.5px solid var(--dw-line2);border-radius:10px;overflow:hidden}
+.dw-wk>*{border-top:1px solid var(--dw-line);border-left:1px solid var(--dw-line);min-width:0}
+.dw-wh{background:var(--dw-night);color:#fff;font-size:14px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.25;border-top:0}
+.dw-wh.today{background:var(--dw-night2);box-shadow:inset 0 -3px 0 #ffd166}
+.dw-wh.hol{background:#be185d}.dw-wh.closed{background:#475569}
+.dw-wh em{font-style:normal;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;margin-top:2px;background:#ffedd5;color:#9a3412}
+.dw-wh em.exam{background:#ea580c;color:#fff}.dw-wh em.h{background:#fff;color:#be185d}
+.dw-wl{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#efe9dd;color:#3a3f4f;border-left:0;line-height:1.2;text-align:center}
+.dw-wl small{font-size:11px;font-weight:400;color:#6a6f80}
+.dw-wl.off{background:#e7dfcf;color:#7a6a4a}.dw-wl.noon{background:var(--dw-noon2);color:#6b4300}
+.dw-wc{display:flex;flex-wrap:wrap;gap:3px;align-items:center;justify-content:center;padding:3px;background:#fff;cursor:pointer;border-right:0;border-bottom:0;font:inherit}
+.dw-wc.off{background:#f5f0e6}.dw-wc.noon{background:var(--dw-noon)}.dw-wc.today{background:#f5f6fd}
+.dw-wc.hol{background:#fdf2f8}.dw-wc.closed{background:repeating-linear-gradient(135deg,#e2e8f0 0 5px,#f8fafc 5px 10px)}
+.dw-wc.blk{background:#fffbea;box-shadow:inset 6px 0 0 var(--dw-gold)}
+.dw-wc.blkall{background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px)}
+.dw-wc:hover{outline:2px solid var(--dw-night);outline-offset:-2px}
+.dw-chip{display:inline-flex;align-items:center;gap:3px;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:700;background:var(--c);color:#fff;white-space:nowrap}
+.dw-chip.pend{background:#fff;color:var(--c);border:1.5px dashed var(--c)}
+.dw-chip.fade{opacity:.4}
+.dw-ex{font-size:11px;font-weight:900;color:#fff;background:#7a5200;border-radius:5px;padding:1px 6px}
+.dw-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#6a6f80}
+.dw-legend a{color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline}
+@media(max-width:600px){
+  .dw-card{padding:8px}
+  .dw-days button{padding:6px 2px}.dw-days button b{font-size:13.5px}.dw-days button em{display:none}
+  .dw-h{font-size:13px}.dw-p{font-size:11px}.dw-p small{font-size:9.5px}
+  .dw-c{font-size:11px;border-radius:6px;padding:1px 2px}.dw-c.bk small{font-size:10px}
+  .dw-wh{font-size:12px}.dw-wh em{font-size:9.5px}
+  .dw-wl{font-size:11px}.dw-wl small{display:none}
+  .dw-chip{padding:1px 4px;font-size:11px}.dw-chip span{display:none}
+  .dw-labs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%}
+  .dw-labs button{padding:6px 0;font-size:13px;min-width:0}
+  .dw-now{font-size:14px}
+  .dw-arc,.dw-arc-lb{display:none}
+  .dw-bar .dw-seg{order:0}.dw-bar .dw-sp{order:1}.dw-bar .dw-btn{order:2}.dw-bar .dw-labs{order:3}
+}
+/* 字級：大（記在這台裝置） */
+body.dawn.dw-big main{zoom:1.15}
+@media(max-width:600px){body.dawn.dw-big main{zoom:1.12}body.dawn.dw-big .dw-half{display:inline-flex}}
+.dw-fs{display:none}
+@media(min-width:901px){.dw-fs{display:inline-flex;align-items:center;gap:6px;margin-left:12px;font-size:13px;color:#cdd3f5}.dw-fs .dw-seg{background:rgba(255,255,255,.14)}.dw-fs .dw-seg button{color:#e8ecff;padding:5px 10px;min-height:30px}.dw-fs .dw-seg button.on{background:#fff;color:var(--dw-night)}}
+.dw-fsrow{border-top:1px solid var(--border);margin-top:4px;padding:10px 4px 2px;display:flex;align-items:center;gap:8px;font-size:15px}
+.dw-fsrow b{margin-right:auto;color:var(--text,#1c1f2a)}
+.dw-fsrow .dw-seg button{width:auto;text-align:center}
+@media(min-width:901px){.dw-fsrow{display:none}}
+@media(prefers-reduced-motion:reduce){.dw-box *{transition:none!important}}
+</style>
+<script id="dawn-1214-js">
+(function(){
+  const DAWN_ON=true;            // ← 改成 false：回到黑色版外觀（資料不受影響）
+  if(!DAWN_ON)return;
+  document.body.classList.add('dawn');
+  const LS={get:(k,d)=>{try{const v=localStorage.getItem('dw_'+k);return v===null?d:v;}catch(_){return d;}},set:(k,v)=>{try{localStorage.setItem('dw_'+k,v);}catch(_){}}};
+  // 實驗室順序與顏色：跟「實驗室使用次數」同一套
+  const LABS=['化學','理化','物理','生物','地科'];
+  const COL={'化學':'#b5612a','理化':'#7a4b8f','物理':'#3d5a99','生物':'#2f7a4f','地科':'#8a6a1f'};
+  // 上課時間（設備組 2026-12-14 提供）；早休、午休、晚上只用來判斷「過了沒」
+  const TIMES={'早休':['07:30','08:00'],'第1節':['08:00','08:50'],'第2節':['09:00','09:50'],'第3節':['10:00','10:50'],'第4節':['11:00','11:50'],
+    '午休':['11:50','13:10'],'第5節':['13:10','14:00'],'第6節':['14:10','15:00'],'第7節':['15:10','16:00'],'第8節':['16:10','17:00'],'晚上':['17:00','21:30']};
+  const QUICK_DEFAULT=['燒杯','顯微鏡','硫酸銅','CB02'];
+  const isOff=p=>p==='早休'||p==='午休'||p==='晚上';
+  const pShort=p=>/^第\d節$/.test(p)?p:p;
+  const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
+  const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};
+  const st={view:LS.get('view','day'),lab:'',day:null,half:null};
+  const $=s=>document.querySelector(s);
+
+  // 這一節過了沒（今天以前的日子全部算過了）
+  function isPast(ds,p){const t=todayStr();if(ds<t)return true;if(ds>t)return false;return nowMin()>=mins(TIMES[p][1]);}
+  function nowInfo(){
+    const n=nowMin(),ps=PERIODS.filter(p=>!isOff(p));
+    const cur=ps.find(p=>n>=mins(TIMES[p][0])&&n<mins(TIMES[p][1]));
+    const next=ps.find(p=>mins(TIMES[p][0])>n);
+    return {cur,next};
+  }
+  function nowText(){
+    const {cur,next}=nowInfo(),T=p=>TIMES[p];
+    if(cur)return `現在　${cur}（${T(cur)[0]}–${T(cur)[1]}）`+(next?`　·　下一節　${next} ${T(next)[0]}`:'');
+    if(next)return nowMin()<mins('08:00')?`今天第1節 08:00 開始`:`現在下課　·　下一節　${next} ${T(next)[0]}`;
+    return '今天的課都上完了';
+  }
+  // 這週的每一節（已拒絕的不算）
+  function weekList(dates){
+    const a=fmtDate(dates[0]),b=fmtDate(dates[6]),out=[];
+    (Array.isArray(hvAll)?hvAll:[]).forEach(bk=>(Array.isArray(bk.periods)?bk.periods:[]).forEach(p=>{
+      if(p.date>=a&&p.date<=b){const s=p.status||bk.status;if(s!=='已拒絕')out.push({...bk,displayDate:p.date,displayPeriod:p.period,displayVenue:p.venue,periodStatus:s});}
+    }));
+    return out;
+  }
+  const lineOne=b=>{const g=(b.grade||'').trim();if(g)return g+(b.purpose&&b.purpose!=='課程'?' '+b.purpose:'');return ({'自主學習':'自主','科學研究方法':'科研'}[b.purpose])||b.purpose||'';};
+  const lineTwo=b=>(b.role==='學生'&&b.student_id)?b.student_id:(b.borrower_name||'');
+  const isPend=b=>b.periodStatus==='待審核'&&!b.is_fixed;
+
+  // ── 首頁天空：弧線上 5 顆星＝本週各實驗室節數 ──
+  function drawArc(list,dates){
+    const hero=$('#page-home .hero2');if(!hero)return;
+    let svg=hero.querySelector('.dw-arc');
+    if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','dw-arc');svg.setAttribute('aria-hidden','true');hero.prepend(svg);}
+    const W=hero.clientWidth||1000,H=hero.clientHeight||300;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+    if(hvOffset!==0&&svg.dataset.done&&svg.dataset.w==String(W))return;svg.dataset.w=String(W);
+    const n=LABS.map(l=>list.filter(x=>x.displayVenue===VENUE_LAB_FULL[l]&&(x.periodStatus==='已核准'||x.is_fixed)).length);
+    const narrow=W<700,x0=narrow?W*.42:W*.5,x1=W,yb=H-6,yt=narrow?H*.35:H*.2;
+    const qx=(x0+x1)/2,pt=t=>[(1-t)*(1-t)*x0+2*(1-t)*t*qx+t*t*x1,(1-t)*(1-t)*yb+2*(1-t)*t*(2*yt-yb)+t*t*yb];
+    const pts=[.14,.32,.5,.68,.86].map(pt);
+    svg.innerHTML=`<path d="M${x0} ${yb} Q ${qx} ${2*yt-yb} ${x1} ${yb}" fill="none" stroke="#ffd9a8" stroke-width="1.4" stroke-dasharray="2 6" opacity=".85" vector-effect="non-scaling-stroke"/>`+
+      LABS.map((l,i)=>{const r=(n[i]?Math.min(10,4+n[i]*.7):2.5)*(narrow?.7:1),[x,y]=pts[i];return `<circle cx="${x}" cy="${y}" r="${r}" fill="${COL[l]}" stroke="#fff" stroke-width=".8" vector-effect="non-scaling-stroke"/>`;}).join('');
+    // 字放 HTML 層，免得被拉伸
+    let lb=hero.querySelector('.dw-arc-lb');
+    if(!lb){lb=document.createElement('div');lb.className='dw-arc-lb';lb.setAttribute('aria-hidden','true');lb.style.cssText='position:absolute;inset:0;pointer-events:none';hero.prepend(lb);}
+    lb.innerHTML=!narrow?LABS.map((l,i)=>`<span style="position:absolute;left:${pts[i][0]}px;top:${pts[i][1]}px;transform:translate(-50%,-190%);font-size:12.5px;color:#e8ecff;white-space:nowrap;opacity:${n[i]?1:.65}">${l} ${n[i]}</span>`).join(''):'';
+    svg.dataset.done='1';
+  }
+  // ── 常找：從後台設定讀（deposit_settings.quick_terms），沒設定就用預設 ──
+  let quick=null;
+  async function loadQuick(){
+    if(quick)return quick;
+    try{const r=await sb('GET','deposit_settings',{});const q=Array.isArray(r)&&r[0]&&Array.isArray(r[0].quick_terms)?r[0].quick_terms:null;
+      quick=(q&&q.length?q:QUICK_DEFAULT).map(s=>String(s).trim()).filter(Boolean).slice(0,8);}catch(e){quick=QUICK_DEFAULT;}
+    return quick;
+  }
+  async function drawQuick(){
+    const hero=$('#page-home .hero2');if(!hero||hero.querySelector('.dw-quick'))return;
+    const q=await loadQuick();
+    const box=document.createElement('div');box.className='dw-quick';
+    box.innerHTML='<span>常找：</span>'+q.map(w=>`<button type="button" data-q="${escH(w)}">${escH(w)}</button>`).join('');
+    box.addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;const inp=$('#heroSearch');if(inp){inp.value=b.dataset.q;heroSearchLive(inp.value);inp.focus({preventScroll:true});}});
+    hero.appendChild(box);
+  }
+
+  // ── 本週實驗室 ──
+  function ensureBox(){
+    let box=$('#dwBox');
+    if(!box){const pv=$('#homeVenuePreview');if(!pv)return null;box=document.createElement('div');box.id='dwBox';box.className='dw-box';pv.after(box);box.addEventListener('click',onClick);}
+    return box;
+  }
+  function blkNotes(dates){
+    const a=fmtDate(dates[0]),b=fmtDate(dates[6]);
+    return (venueBlocksFront||[]).filter(k=>k.start_date<=b&&k.end_date>=a).map(k=>{
+      const labs=(k.venues||[]).map(v=>v.replace('實驗室','')).join('、');
+      const range=k.start_date===k.end_date?blkMd(k.start_date):`${blkDayTxt(k,k.start_date)} → ${blkDayTxt(k,k.end_date)}`;
+      const ep=blkPeriodsTxt(k.exam_periods);
+      return `<b>${escH(k.label||'實驗抽測')}</b>：${escH(labs)} ${escH(range)}暫停預約${ep?`，${escH(blkMd(k.center_date))} ${escH(ep)}抽測`:''}`;
+    });
+  }
+  function render(){
+    const box=ensureBox();if(!box)return;
+    if(!Array.isArray(hvAll)){box.innerHTML='';return;}
+    const dates=getWeekDates(hvOffset),list=weekList(dates),today=todayStr();
+    drawArc(list,dates);
+    let shown=dates.slice(0,5);
+    if(!VISIT_MODE)[5,6].forEach(i=>{const ds=fmtDate(dates[i]);if(list.some(x=>x.displayDate===ds))shown.push(dates[i]);});
+    const ds5=shown.map(fmtDate);
+    if(!st.day||!ds5.includes(st.day))st.day=ds5.includes(today)?today:ds5[0];
+    const labs=st.lab?[st.lab]:LABS;
+    const big=document.body.classList.contains('dw-big')&&window.innerWidth<=600;
+    if(st.half===null){st.half=nowMin()>=mins('12:00')?'pm':'am';}
+    const periods=big?PERIODS.filter((p,i)=>st.half==='am'?i<=5:i>=5):PERIODS;
+    const notes=blkNotes(dates);
+    const bar=`<div class="dw-bar">
+      <span class="dw-seg" role="group" aria-label="單日或整週"><button type="button" data-a="view" data-v="day" class="${st.view==='day'?'on':''}" aria-pressed="${st.view==='day'}">單日</button><button type="button" data-a="view" data-v="week" class="${st.view==='week'?'on':''}" aria-pressed="${st.view==='week'}">整週</button></span>
+      <span class="dw-labs" role="group" aria-label="看哪一間">${['',...LABS].map(l=>`<button type="button" data-a="lab" data-v="${l}" class="${st.lab===l?'on':''}" style="--c:${COL[l]||'#3a3f4f'}" aria-pressed="${st.lab===l}">${l?l:'全部'}</button>`).join('')}</span>
+      <span class="dw-sp"></span>
+      <button type="button" class="dw-btn" data-a="zoom">放大看</button>
+      <button type="button" class="dw-btn book" data-a="book">我要預約</button></div>`;
+    const note=notes.length?`<div class="dw-note">${notes.join('<br>')}</div>`:'';
+    box.innerHTML=bar+note+`<div class="dw-card">${st.view==='day'?dayHtml(shown,list,labs,periods,big):weekHtml(shown,list,labs,today)}
+      <div class="dw-legend"><span>${st.view==='day'?'一欄一間實驗室 · 點空格預約 · 點色塊看細節':'一欄一天 · 點格子看那一天'}</span><span>虛線框＝待審核</span><span>${st.view==='day'?'黃斜紋':'格子左邊黃條'}＝抽測暫停（只限被占用的實驗室）</span><span>淡橘＝午休</span></div></div>`;
+  }
+  function dayHtml(shown,list,labs,periods,big){
+    const ds=st.day,today=todayStr(),hol=holidayShown(ds);
+    const tabs=`<div class="dw-days" style="--n:${shown.length}">${shown.map(d=>{
+      const s=fmtDate(d),items=list.filter(x=>x.displayDate===s&&labs.some(l=>x.displayVenue===VENUE_LAB_FULL[l]));
+      const ok=items.filter(x=>!isPend(x)).length,pd=items.length-ok,h=holidayShown(s);
+      const bl=blockedLabsOn(s,labs);const k=bl.length?blockFor(s,VENUE_LAB_FULL[bl[0]]):null;
+      const tag=h?(h.label||(holClosed(h)?'停課':'假期')):(k?(s===k.center_date?'抽測日':(blkHalf(k,s)==='pm'?'下午暫停':blkHalf(k,s)==='am'?'上午暫停':'暫停')):'');
+      const nw=window.innerWidth<=600;return `<button type="button" data-a="day" data-v="${s}" class="${s===ds?'on':''} ${h?'hol':''}" aria-pressed="${s===ds}" aria-label="${escH(s+' '+ok+' 節'+(pd?' '+pd+' 待審':''))}"><b>週${DAYS[(d.getDay()+6)%7]}${nw?'':' '+fmtDateTW(d)}${s===today?(nw?'':' 今天'):''}</b>${nw?`<small>${fmtDateTW(d)}${s===today?' 今':''}</small>`:''}<small>${ok}${nw?'':' 節'}${pd?(nw?'+'+pd:`＋${pd} 待審`):''}${nw?' 節':''}</small>${tag?`<em>${escH(tag)}</em>`:''}</button>`;}).join('')}</div>`;
+    const now=ds===today?`<div class="dw-now">${escH(nowText())}</div>`:'';
+    const holBar=hol?`<div class="dw-hol">${escH(hol.label||'')}${holClosed(hol)?'（停課，這天的預約不會上課）':'（放假）'}</div>`:'';
+    const half=big?`<span class="dw-seg dw-half" role="group" aria-label="上午或下午"><button type="button" data-a="half" data-v="am" class="${st.half==='am'?'on':''}">上午</button><button type="button" data-a="half" data-v="pm" class="${st.half==='pm'?'on':''}">下午</button></span>`:'';
+    const narrow=window.innerWidth<=600;
+    const lw=narrow?(big?48:38):76;
+    const rowsH=periods.map(p=>isOff(p)?(narrow?(big?28:22):28):(narrow?(big?54:42):48));
+    const {cur}=nowInfo();
+    let cells='';
+    // 左邊節次欄
+    cells+=`<span style="grid-row:1;grid-column:1"></span>`;
+    periods.forEach((p,i)=>{const t=TIMES[p];const cls=p==='午休'?'noon':isOff(p)?'off':'';
+      cells+=`<span class="dw-p ${cls} ${ds===today&&p===cur?'now':''}" style="grid-row:${i+2};grid-column:1">${isOff(p)?escH(narrow?p.slice(0,1):p):`${narrow?p.slice(1,-1):escH(p)}<small>${narrow?t[0].replace(/^0/,''):t[0]}</small>`}</span>`;});
+    labs.forEach((l,ci)=>{
+      const vf=VENUE_LAB_FULL[l],col=ci+2;
+      const mine=list.filter(x=>x.displayDate===ds&&x.displayVenue===vf);
+      const n=mine.filter(x=>!isPend(x)).length;
+      cells+=`<div class="dw-h" style="--c:${COL[l]};grid-row:1;grid-column:${col}">${escH(narrow?l:l+'實驗室')}<small>${n?n+' 節':'空'}</small></div>`;
+      for(let i=0;i<periods.length;i++){
+        const p=periods[i],here=mine.filter(x=>x.displayPeriod===p);
+        const off=p==='午休'?'noon':isOff(p)?'off':'';
+        if(here.length===1){
+          const b=here[0];let span=1;
+          while(i+span<periods.length&&PERIODS.indexOf(periods[i+span])===PERIODS.indexOf(p)+span&&!isOff(periods[i+span])&&!isOff(p)){
+            const nx=mine.filter(x=>x.displayPeriod===periods[i+span]);if(nx.length===1&&nx[0].id===b.id&&isPend(nx[0])===isPend(b))span++;else break;}
+          const t1=lineOne(b),t2=lineTwo(b);
+          cells+=`<button type="button" class="dw-c bk ${isPend(b)?'pend':''} ${hol?'holday':''}" style="--c:${COL[l]};grid-row:${i+2}/span ${span};grid-column:${col}" data-a="info" data-d="${ds}" data-p="${p}" data-v="${vf}" aria-label="${escH(l+' '+p+' '+t1+' '+t2)}"><span>${escH(t1)}${!narrow&&t2?' · '+escH(t2):''}</span>${narrow&&t2?`<small>${escH(t2)}</small>`:''}${isPend(b)?'<small>待審核</small>':''}</button>`;
+          i+=span-1;continue;
+        }
+        if(here.length>1){cells+=`<button type="button" class="dw-c multi" style="--c:${COL[l]};grid-row:${i+2};grid-column:${col}" data-a="info" data-d="${ds}" data-p="${p}" data-v="${vf}">${here.length} 組</button>`;continue;}
+        const k=blockFor(ds,vf,p);
+        if(k){const ex=blkIsExam(k,ds,p);cells+=`<button type="button" class="dw-c ${ex?'exam':'blk'}" style="grid-row:${i+2};grid-column:${col}" data-a="blk" data-d="${ds}" data-p="${p}" data-v="${vf}" aria-label="${escH(l+' '+p+(ex?' 抽測':' 暫停預約'))}">${ex?(narrow?'考':'抽測'):''}</button>`;continue;}
+        const h=holidayShown(ds,p);
+        if(h&&holClosed(h)){cells+=`<span class="dw-c closed" style="grid-row:${i+2};grid-column:${col}"></span>`;continue;}
+        if(isPast(ds,p)){cells+=`<span class="dw-c past ${off}" style="grid-row:${i+2};grid-column:${col}"></span>`;continue;}
+        const plus=ds===today&&!off;   // 今天還沒上的空節次：淡淡的「＋」
+        cells+=`<button type="button" class="dw-c free ${off} ${plus?'plus':''} ${h?'holday':''}" style="grid-row:${i+2};grid-column:${col}" data-a="new" data-d="${ds}" data-p="${p}" data-v="${vf}" aria-label="${escH('預約 '+l+'實驗室 '+ds+' '+p)}"></button>`;
+      }
+    });
+    return tabs+now+holBar+half+`<div class="dw-grid" style="grid-template-columns:${lw}px repeat(${labs.length},minmax(0,1fr));grid-template-rows:${narrow?34:40}px ${rowsH.map(h=>h+'px').join(' ')}">${cells}</div>`;
+  }
+  function weekHtml(shown,list,labs,today){
+    const narrow=window.innerWidth<=600,lw=narrow?32:72;
+    let h=`<div class="dw-wk" style="grid-template-columns:${lw}px repeat(${shown.length},minmax(0,1fr))"><span class="dw-wh" style="border-left:0"></span>`;
+    shown.forEach(d=>{const s=fmtDate(d),ho=holidayShown(s),bl=blockedLabsOn(s,labs);const k=bl.length?blockFor(s,VENUE_LAB_FULL[bl[0]]):null;
+      let tag='';if(ho)tag=`<em class="h">${escH(ho.label||'')}</em>`;else if(k){const c=s===k.center_date,hz=blkHalf(k,s);tag=`<em class="${c?'exam':''}">${narrow?(c?'抽測':(hz?hz==='pm'?'下停':'上停':'暫停')):escH(c?'抽測'+(blkPeriodsTxt(k.exam_periods)?' '+blkPeriodsTxt(k.exam_periods):''):(hz==='pm'?'下午暫停':hz==='am'?'上午暫停':'暫停'))+(st.lab?'':'・'+bl.map(x=>x.slice(0,1)).join(''))}</em>`;}
+      h+=`<div class="dw-wh ${s===today?'today':''} ${ho?(holClosed(ho)?'closed':'hol'):(isWeekendDate(d)?'hol':'')}"><b>週${DAYS[(d.getDay()+6)%7]}</b><span>${fmtDateTW(d)}</span>${tag}</div>`;});
+    PERIODS.forEach(p=>{const t=TIMES[p],off=p==='午休'?'noon':isOff(p)?'off':'';
+      h+=`<div class="dw-wl ${off}" style="height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px">${isOff(p)?escH(narrow?p.slice(0,1):p):(narrow?p.slice(1,-1):`${escH(p)}<small>${t[0]}</small>`)}</div>`;
+      shown.forEach(d=>{const s=fmtDate(d),ho=holidayShown(s,p);
+        const items=list.filter(x=>x.displayDate===s&&x.displayPeriod===p&&labs.some(l=>x.displayVenue===VENUE_LAB_FULL[l]));
+        const bl=labs.filter(l=>blockFor(s,VENUE_LAB_FULL[l],p));
+        const ex=bl.some(l=>blkIsExam(blockFor(s,VENUE_LAB_FULL[l],p),s,p));
+        const cls=[off,s===today?'today':'',ho?(holClosed(ho)?'closed':'hol'):'',bl.length?(bl.length===labs.length?'blkall':'blk'):''].filter(Boolean).join(' ');
+        const chips=items.sort((a,b)=>LABS.indexOf(a.displayVenue.replace('實驗室',''))-LABS.indexOf(b.displayVenue.replace('實驗室',''))).map(x=>{const l=x.displayVenue.replace('實驗室','');
+          return `<span class="dw-chip ${isPend(x)?'pend':''} ${ho?'fade':''}" style="--c:${COL[l]||'#666'}"><b>${escH(l.slice(0,1))}</b><span>${escH((x.grade||'').trim()||lineOne(x))}</span></span>`;}).join('');
+        h+=`<button type="button" class="dw-wc ${cls}" style="height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px" data-a="day" data-v="${s}" data-go="1" aria-label="${escH(s+' '+p+' '+items.length+' 筆')}">${chips}${ex?`<span class="dw-ex">${narrow?'考':'抽測'}</span>`:''}</button>`;});
+    });
+    return h+'</div>';
+  }
+  function useWeekForVenue(){venueBookings=weekList(getWeekDates(hvOffset));}   // 預約視窗、細節視窗用場地頁同一份資料
+  function onClick(e){
+    const b=e.target.closest('[data-a]');if(!b||!b.closest('#dwBox'))return;
+    const a=b.dataset.a,v=b.dataset.v;
+    if(a==='view'){st.view=v;LS.set('view',v);render();}
+    else if(a==='lab'){st.lab=v;render();}
+    else if(a==='day'){st.day=v;if(b.dataset.go){st.view='day';LS.set('view','day');}render();if(b.dataset.go)$('#dwBox').scrollIntoView({behavior:'smooth',block:'start'});}
+    else if(a==='half'){st.half=v;render();}
+    else if(a==='zoom'){openHomeVenueZoom(st.lab||'');}
+    else if(a==='book'){goHomeVenue(st.lab||'');}
+    else if(a==='info'){useWeekForVenue();showVenueSlotInfo(b.dataset.d,b.dataset.p,b.dataset.v);}
+    else if(a==='blk'){const k=blockFor(b.dataset.d,b.dataset.v,b.dataset.p);if(k){
+      const free=LABS.map(l=>VENUE_LAB_FULL[l]).filter(vf=>vf!==b.dataset.v&&!blockFor(b.dataset.d,vf,b.dataset.p)&&!weekList(getWeekDates(hvOffset)).some(x=>x.displayDate===b.dataset.d&&x.displayPeriod===b.dataset.p&&x.displayVenue===vf));
+      showModal(`${k.label||'實驗抽測'}期間暫停預約`,`<p>${escH(blkMsg(k,b.dataset.v))}</p>${free.length?`<p style="margin-top:10px">同一節還空著：<b>${escH(free.map(x=>x.replace('實驗室','')).join('、'))}</b></p>`:''}`,[{label:'我知道了',cls:'btn-primary',fn:'closeModal()'}]);}}
+    else if(a==='new'){useWeekForVenue();openVenueBookingModal(b.dataset.d,b.dataset.p,b.dataset.v);}
+  }
+  // 原本的首頁課表照樣先跑（抓資料、產生「放大看」的完整表格），跑完再畫新的
+  const orig=window.renderHomeVenuePreview;
+  window.renderHomeVenuePreview=async function(){
+    await orig.apply(this,arguments);
+    const t=window._autoCarouselTimers&&window._autoCarouselTimers.homeVenuePreview;if(t){clearInterval(t);delete window._autoCarouselTimers.homeVenuePreview;}
+    try{render();}catch(err){console.error('dawn render',err);}
+  };
+  window.closeHomeVenueZoom=function(){document.getElementById('venueZoomOverlay').classList.remove('show');};
+  // 標題：本週課表 → 本週實驗室
+  const origSel=window.hvRenderWeekSel;
+  window.hvRenderWeekSel=function(){origSel.apply(this,arguments);const t=$('#hvTitle');if(t&&t.firstChild&&t.firstChild.nodeType===3)t.firstChild.nodeValue=t.firstChild.nodeValue.replace('課表','實驗室');};
+  // ── 字級：標準｜大 ──
+  function setBig(v){document.body.classList.toggle('dw-big',v);LS.set('big',v?'1':'0');
+    document.querySelectorAll('[data-fs]').forEach(x=>{const on=(x.dataset.fs==='big')===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});
+    st.half=null;render();}
+  const fsSeg=()=>`<span class="dw-seg" role="group" aria-label="字級"><button type="button" data-fs="std">標準</button><button type="button" data-fs="big" style="font-size:16px">大</button></span>`;
+  function drawFs(){
+    const hd=$('header');if(hd&&!hd.querySelector('.dw-fs')){const w=document.createElement('div');w.className='dw-fs';w.innerHTML='字級 '+fsSeg();hd.appendChild(w);}
+    const menu=$('#navMenu');if(menu&&!menu.querySelector('.dw-fsrow')){const r=document.createElement('div');r.className='dw-fsrow';r.innerHTML='<b>字級</b>'+fsSeg();r.addEventListener('click',e=>e.stopPropagation());menu.appendChild(r);}
+    document.querySelectorAll('[data-fs]').forEach(x=>x.addEventListener('click',()=>setBig(x.dataset.fs==='big')));
+    setBig(LS.get('big','0')==='1');
+  }
+  let rT=null;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{try{render();}catch(_){}},200);});
+  // 每分鐘更新「現在第幾節」
+  setInterval(()=>{if(document.getElementById('page-home')?.classList.contains('active')&&st.view==='day'&&st.day===todayStr())try{render();}catch(_){}},60000);
+  drawFs();drawQuick();
+  if(Array.isArray(hvAll))render();
+})();
+</script>
+
 </body>
 </html>
