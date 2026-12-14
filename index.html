@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15d · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15e · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -10769,7 +10769,7 @@ body.dawn #hvWeekSel{text-align:center;text-align-last:center}
       const bl=blockedLabsOn(s,labs);const k=bl.length?blockFor(s,VENUE_LAB_FULL[bl[0]]):null;
       const tag=h?(h.label||(holClosed(h)?'停課':'假期')):(k?(s===k.center_date?'抽測日':(blkHalf(k,s)==='pm'?'下午暫停':blkHalf(k,s)==='am'?'上午暫停':'暫停')):'');
       const nw=window.innerWidth<=600;return `<button type="button" data-a="day" data-v="${s}" class="${s===ds?'on':''} ${h?'hol':''}" aria-pressed="${s===ds}" aria-label="${escH(s+' '+ok+' 節'+(pd?' '+pd+' 待審':''))}"><b>週${DAYS[(d.getDay()+6)%7]}${nw?'':' '+fmtDateTW(d)}${s===today?(nw?'':' 今天'):''}</b>${nw?`<small>${fmtDateTW(d)}${s===today?' 今':''}</small>`:''}${pd?`<small>${nw?pd+' 待審':pd+' 筆待審'}</small>`:''}${tag?`<em>${escH(tag)}</em>`:''}</button>`;}).join('')}</div>`;
-    const nt=ds===today?nowText():'';const now=nt?`<div class="dw-now">${escH(nt)}</div>`:'';
+    const now='';   // 星空 12/15：不要「現在第幾節」這一條
     const holBar=hol?`<div class="dw-hol">${escH(hol.label||'')}${holClosed(hol)?'（停課，這天的預約不會上課）':'（放假）'}</div>`:'';
     const half=big?`<span class="dw-seg dw-half" role="group" aria-label="上午或下午"><button type="button" data-a="half" data-v="am" class="${st.half==='am'?'on':''}">上午</button><button type="button" data-a="half" data-v="pm" class="${st.half==='pm'?'on':''}">下午</button></span>`:'';
     const narrow=window.innerWidth<=600;
