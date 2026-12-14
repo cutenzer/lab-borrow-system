@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15c · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15d · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -10453,6 +10453,7 @@ body.dawn #homeVenuePreview{display:none}
 .dw-labs button{border:0;border-radius:999px;padding:6px 13px;font:700 14px 'Noto Sans TC',sans-serif;background:#f3eee5;color:var(--c,#3a3f4f);cursor:pointer;min-height:36px}
 .dw-labs button.on{background:var(--dw-night);color:#fff}
 .dw-sp{flex:1}
+#dwBox .hv-week{flex:none}
 .dw-btn{border:1px solid #d8d0c2;background:#fff;border-radius:10px;padding:7px 14px;font:700 14px 'Noto Sans TC',sans-serif;color:var(--dw-night);cursor:pointer;min-height:38px}
 .dw-q{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid #d8d0c2;background:#fff;color:var(--dw-night);font:700 16px 'Noto Sans TC',sans-serif;cursor:pointer}
 .dw-btn.book{background:var(--accent2,#b8651f);border-color:transparent;color:#fff;border-radius:20px}
@@ -10730,8 +10731,13 @@ body.dawn #hvWeekSel{text-align:center;text-align-last:center}
       return `<b>${escH(k.label||'實驗抽測')}</b>：${escH(labs)} ${escH(range)}暫停預約${ep?`，${escH(blkMd(k.center_date))} ${escH(ep)}抽測`:''}`;
     });
   }
+  // 電腦版：週次下拉放進同一排（整週 和 放大看 中間），省一整排；手機放回原位
+  function parkWeek(){const w=$('#hvWeek'),h=$('#page-home .hv-head');if(w&&h&&w.parentNode!==h)h.appendChild(w);}
+  function placeWeek(){const w=$('#hvWeek'),z=$('#dwBox [data-a="zoom"]'),h=$('#page-home .hv-head');if(!w||!z)return;
+    const wide=window.innerWidth>600;if(wide){z.before(w);if(h)h.style.display='none';}else{parkWeek();if(h)h.style.display='';}}
   function render(){
     const box=ensureBox();if(!box)return;
+    parkWeek();
     if(!Array.isArray(hvAll)){box.innerHTML='';return;}
     const dates=getWeekDates(hvOffset),list=weekList(dates),today=todayStr();
     drawArc(list,dates);weekSum();
@@ -10753,6 +10759,7 @@ body.dawn #hvWeekSel{text-align:center;text-align-last:center}
       <button type="button" class="dw-q" data-a="help" aria-label="顏色和記號說明" title="顏色和記號說明">?</button></div>`;
     const note=notes.length?`<button type="button" class="dw-note" data-a="note">${notes.join('<br>')}</button>`:'';
     box.innerHTML=bar+note+`<div class="dw-card">${st.view==='day'?dayHtml(shown,list,labs,periods,big):weekHtml(shown,list,labs,today)}</div>`;
+    placeWeek();
   }
   function dayHtml(shown,list,labs,periods,big){
     const ds=st.day,today=todayStr(),hol=holidayShown(ds);
@@ -10906,6 +10913,8 @@ body.dawn #hvWeekSel{text-align:center;text-align-last:center}
     b.addEventListener('click',e=>{e.stopPropagation();showModal(h.name,helpHtml(h),[{label:'知道了',cls:'btn-primary',fn:'closeModal()'}]);});
     const first=[...t.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());if(first)first.after(b);else t.appendChild(b);});}
   drawHelps();
+  // 庫存那段程式晚一點才會把提示字改成「在 1,571 項…」；電腦版改回設計稿的短句
+  [1500,4000].forEach(t=>setTimeout(()=>{const q=$('#heroSearch');if(q&&window.innerWidth>=901)q.placeholder='搜尋器材、藥品、櫃位、CAS…';},t));
   drawFs();drawQuick();
   if(Array.isArray(hvAll))render();
 })();
