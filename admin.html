@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-03a';
+const ADMIN_VERSION='2026-12-14a';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -15335,5 +15335,108 @@ function spkBindDrag(rootId,el){
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')end();});
 }
 </script>
+<!-- ══════════════════════════════════════════════════════════════════
+     2026-12-14「同一片天空・夜裡」後台改版（dawn-adm-1214）
+     ‧ 只加在檔尾，原本的程式沒有刪；把 DAWN_ADM_ON 改成 false 就回到原本外觀
+     ‧ 內容：左側窄軌改夜空藍、總覽顯示「現在第幾節」、場地課表的節次寫上課時間、午休整排淡橘底、
+             設定 → 借用目的與保證金 多一張「首頁常找標籤」卡（前台搜尋框下面那排字）
+     ‧ 常找標籤要先在 Supabase 執行「常找標籤.sql」加欄位；沒加之前前台會用預設的四個字
+     ══════════════════════════════════════════════════════════════════ -->
+<style id="dawn-adm-1214">
+@media(min-width:1100px){
+  body.dawn-adm .tabs{background:linear-gradient(180deg,#0b1230 0%,#141d45 62%,#1f2a5c 100%)!important}
+  body.dawn-adm .tabs .tab.active{box-shadow:inset 0 -2px 0 #ffd9a8}
+}
+@media(max-width:1099px){body.dawn-adm header{background:linear-gradient(90deg,#0e1636,#1f2a5c)!important}}
+body.dawn-adm .venue-table .period-cell small{display:block;font-size:10.5px;font-weight:400;color:#6a6f80;line-height:1.1}
+body.dawn-adm .venue-table tr.dw-noon>td{background-color:#fde7c2}
+body.dawn-adm .venue-table tr.dw-noon>td.holiday-col,body.dawn-adm .venue-table tr.dw-noon>td.closed-col{background-color:revert-layer}
+body.dawn-adm .venue-table tr.dw-noon .period-cell{background:#f6cf8a!important;color:#6b4300}
+.dw-ovnow{display:inline-block;margin-left:10px;padding:1px 10px;border-radius:999px;background:#fff8e6;border:1px solid #e0b64a;color:#5a3c00;font-weight:700;font-size:13px}
+.qt-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qt-row input{flex:1;min-width:220px}
+.qt-prev{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.qt-prev span{background:#141d45;color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+.qt-msg{font-size:13px;margin-top:6px}.qt-msg.bad{color:var(--danger)}
+</style>
+<script id="dawn-adm-1214-js">
+(function(){
+  const DAWN_ADM_ON=true;        // ← 改成 false：回到原本外觀
+  if(!DAWN_ADM_ON)return;
+  document.body.classList.add('dawn-adm');
+  // 上課時間（跟前台同一份；設備組 2026-12-14 提供）
+  const TIMES={'第1節':['08:00','08:50'],'第2節':['09:00','09:50'],'第3節':['10:00','10:50'],'第4節':['11:00','11:50'],
+    '第5節':['13:10','14:00'],'第6節':['14:10','15:00'],'第7節':['15:10','16:00'],'第8節':['16:10','17:00']};
+  const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
+  function nowText(){
+    const d=new Date(),n=d.getHours()*60+d.getMinutes(),ps=Object.keys(TIMES);
+    const cur=ps.find(p=>n>=mins(TIMES[p][0])&&n<mins(TIMES[p][1])),next=ps.find(p=>mins(TIMES[p][0])>n);
+    if(cur)return `現在 ${cur}（${TIMES[cur][0]}–${TIMES[cur][1]}）`;
+    if(next)return n<mins('08:00')?'第1節 08:00 開始':`下課中・下一節 ${next} ${TIMES[next][0]}`;
+    return '今天的課都上完了';
+  }
+  // 總覽：日期旁邊加「現在第幾節」
+  function paintNow(){const s=document.getElementById('ovDate');if(!s)return;let t=s.querySelector('.dw-ovnow');if(!t){t=document.createElement('span');t.className='dw-ovnow';s.appendChild(t);}t.textContent=nowText();}
+  if(typeof window.renderOverview==='function'){const o=window.renderOverview;window.renderOverview=function(){const r=o.apply(this,arguments);try{paintNow();}catch(_){}return r;};}
+  setInterval(()=>{try{paintNow();}catch(_){}},60000);
+  // 場地課表：節次寫上課時間、午休整排淡橘
+  function decorateVenue(){
+    document.querySelectorAll('.venue-table td.period-cell').forEach(td=>{
+      if(td.dataset.dw)return;td.dataset.dw='1';
+      const p=td.textContent.trim();
+      if(TIMES[p])td.insertAdjacentHTML('beforeend',`<small>${TIMES[p][0]}</small>`);
+      if(p==='午休'){const tr=td.closest('tr');if(tr){tr.classList.add('dw-noon');
+        // 「全部實驗室」時午休一格佔好幾列（rowspan），同一節的其他列也一起塗
+        const rs=parseInt(td.getAttribute('rowspan')||'1',10);let n=tr.nextElementSibling;for(let i=1;i<rs&&n;i++,n=n.nextElementSibling)n.classList.add('dw-noon');}}
+    });
+  }
+  if(typeof window.renderAdminVenueTable==='function'){const o=window.renderAdminVenueTable;window.renderAdminVenueTable=function(){const r=o.apply(this,arguments);try{decorateVenue();}catch(_){}return r;};}
+  // ── 設定 → 借用目的與保證金：首頁常找標籤 ──
+  let row=null,busy=false;
+  const clean=s=>String(s||'').split(/[,，、\n]/).map(x=>x.replace(/[<>"'`]/g,'').trim().slice(0,12)).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).slice(0,8);
+  async function fetchRow(){try{const r=await sb('GET','deposit_settings',{});row=Array.isArray(r)&&r[0]?r[0]:null;}catch(_){row=null;}return row;}
+  function card(){
+    let c=document.getElementById('qtCard');
+    if(!c){const head=document.querySelector('#panel-purposes .pg-head');if(!head)return null;
+      head.insertAdjacentHTML('afterend',`<div class="card set-sec" id="qtCard"><div class="card-title">首頁常找標籤</div>
+        <p class="hint" style="margin-bottom:8px">前台首頁搜尋框下面那排可以點的字。用頓號或逗號分開，最多 8 個，每個 12 字內。例如學期初放這學期常用的器材，抽測前換成抽測要用的。</p>
+        <div class="qt-row"><input type="text" id="qtIn" maxlength="120" placeholder="燒杯、顯微鏡、硫酸銅、CB02"><button type="button" class="btn btn-primary" id="qtSave">儲存</button></div>
+        <div class="qt-prev" id="qtPrev"></div><div class="qt-msg" id="qtMsg"></div></div>`);
+      c=document.getElementById('qtCard');
+      c.querySelector('#qtIn').addEventListener('input',e=>prev(clean(e.target.value)));
+      c.querySelector('#qtSave').addEventListener('click',save);
+    }
+    return c;
+  }
+  function prev(list){const p=document.getElementById('qtPrev');if(!p)return;p.innerHTML='';list.forEach(w=>{const s=document.createElement('span');s.textContent=w;p.appendChild(s);});}
+  function paint(){
+    if(!card())return;
+    const inp=document.getElementById('qtIn'),m=document.getElementById('qtMsg'),b=document.getElementById('qtSave');
+    const missing=row&&!('quick_terms' in row);
+    if(row&&Array.isArray(row.quick_terms)&&!inp.dataset.touched){inp.value=row.quick_terms.join('、');}
+    prev(clean(inp.value));
+    inp.disabled=b.disabled=!row||missing;
+    m.className='qt-msg'+(missing||!row?' bad':'');
+    m.textContent=!row?'讀不到設定，請重新整理':missing?'資料庫還沒有這個欄位：請先在 Supabase 的 SQL Editor 執行「常找標籤.sql」（沒執行前，前台會用預設的：燒杯、顯微鏡、硫酸銅、CB02）':'';
+  }
+  async function save(){
+    if(busy||!row)return;const list=clean(document.getElementById('qtIn').value);
+    if(!list.length){showToast('至少要有一個字','error');return;}
+    busy=true;document.getElementById('qtSave').disabled=true;
+    try{await sb('PATCH','deposit_settings',{filter:'id=eq.'+encodeURIComponent(row.id),body:{quick_terms:list},prefer:'return=minimal'});
+      row.quick_terms=list;document.getElementById('qtIn').value=list.join('、');showToast('已儲存：前台重新整理後就會看到','success');}
+    catch(e){showToast('儲存失敗：'+e.message,'error');}
+    finally{busy=false;paint();}
+  }
+  document.addEventListener('input',e=>{if(e.target&&e.target.id==='qtIn')e.target.dataset.touched='1';});
+  if(typeof window.showTab==='function'){const s=window.showTab;window.showTab=function(tab){const out=s.apply(this,arguments);
+    if(tab==='purposes'){card();paint();fetchRow().then(paint);}
+    if(tab==='venue')setTimeout(()=>{try{decorateVenue();}catch(_){}},0);
+    if(tab==='overview')setTimeout(()=>{try{paintNow();}catch(_){}},0);
+    return out;};}
+  try{paintNow();}catch(_){}
+})();
+</script>
+
 </body>
-</html>
+</html>ㄒ
