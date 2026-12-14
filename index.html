@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14a · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14b · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -10445,8 +10445,9 @@ body.dawn #homeVenuePreview{display:none}
 .dw-labs button.on{background:var(--dw-night);color:#fff}
 .dw-sp{flex:1}
 .dw-btn{border:1px solid #d8d0c2;background:#fff;border-radius:10px;padding:7px 14px;font:700 14px 'Noto Sans TC',sans-serif;color:var(--dw-night);cursor:pointer;min-height:38px}
+.dw-q{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid #d8d0c2;background:#fff;color:var(--dw-night);font:700 16px 'Noto Sans TC',sans-serif;cursor:pointer}
 .dw-btn.book{background:var(--accent2,#b8651f);border-color:transparent;color:#fff;border-radius:20px}
-.dw-note{font-size:13.5px;line-height:1.55;color:#7a5200;background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border:1px solid var(--dw-gold);border-radius:10px;padding:7px 12px}
+.dw-note{display:block;width:100%;text-align:left;font-family:inherit;cursor:pointer;font-size:13.5px;line-height:1.55;color:#7a5200;background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border:1px solid var(--dw-gold);border-radius:10px;padding:7px 12px}
 .dw-card{background:#fff;border:1px solid #e6dfd2;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .dw-days{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px}
 .dw-days button{border:0;border-radius:12px;padding:8px 6px;background:#f6f2ea;color:#1c1f2a;font:14px 'Noto Sans TC',sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;line-height:1.3;min-width:0}
@@ -10516,12 +10517,31 @@ button.dw-c.free:hover.plus::before{content:none}
   .dw-c{font-size:11px;border-radius:6px;padding:1px 2px}.dw-c.bk small{font-size:10px}
   .dw-wh{font-size:12px}.dw-wh em{font-size:9.5px}
   .dw-wl{font-size:11px}.dw-wl small{display:none}
-  .dw-chip{padding:1px 4px;font-size:11px}.dw-chip span{display:none}
+  .dw-chip{padding:1px 3px;font-size:11px;gap:0}.dw-chip span{display:none}
+  .dw-wc{gap:2px;padding:2px 1px}
   .dw-labs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%}
   .dw-labs button{padding:6px 0;font-size:13px;min-width:0}
   .dw-now{font-size:14px}
   .dw-arc,.dw-arc-lb{display:none}
-  .dw-bar .dw-seg{order:0}.dw-bar .dw-sp{order:1}.dw-bar .dw-btn{order:2}.dw-bar .dw-labs{order:3}
+  /* 手機：上面的控制列壓成兩排 */
+  body.dawn #page-home .hv-head{flex-wrap:nowrap;gap:6px;margin-bottom:0}
+  body.dawn #page-home .hv-head .card-title{font-size:17px;white-space:nowrap;flex:none}
+  body.dawn #page-home .hv-head .hv-tag{display:none}
+  body.dawn #page-home .hv-week{flex:1;min-width:0;flex-wrap:nowrap;gap:4px;justify-content:flex-end}
+  body.dawn #page-home .hv-sel{flex:1;min-width:0}
+  body.dawn #page-home .hv-sel select{width:100%;max-width:none;font-size:13px;padding:0 2px}
+  body.dawn #page-home .hv-nav{width:30px;flex:none}
+  body.dawn #page-home .hv-now{display:none}
+  .dw-box{gap:8px;margin-top:8px}
+  .dw-bar{gap:6px;flex-wrap:wrap}
+  .dw-seg button{padding:5px 12px;min-height:34px;font-size:13.5px}
+  .dw-btn{padding:5px 12px;min-height:34px;font-size:13.5px}
+  .dw-q{width:34px;height:34px}
+  .dw-lg{display:none}
+  .dw-labs{gap:4px}.dw-labs button{min-height:32px;padding:4px 0;font-size:13px}
+  .dw-note{font-size:12.5px;padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dw-note br{display:none}
+  .dw-bar .dw-seg{order:0}.dw-bar .dw-sp{order:1}.dw-bar .dw-btn,.dw-bar .dw-q{order:2}.dw-bar .dw-labs{order:3}
 }
 /* 字級：大（記在這台裝置） */
 body.dawn.dw-big main{zoom:1.15}
@@ -10640,20 +10660,20 @@ body.dawn.dw-big main{zoom:1.15}
     if(!VISIT_MODE)[5,6].forEach(i=>{const ds=fmtDate(dates[i]);if(list.some(x=>x.displayDate===ds))shown.push(dates[i]);});
     const ds5=shown.map(fmtDate);
     if(!st.day||!ds5.includes(st.day))st.day=ds5.includes(today)?today:ds5[0];
-    const labs=st.lab?[st.lab]:LABS;
+    const labs=st.view==='week'&&st.lab?[st.lab]:LABS;   // 單日一律顯示全部實驗室；整週才分
     const big=document.body.classList.contains('dw-big')&&window.innerWidth<=600;
     if(st.half===null){st.half=nowMin()>=mins('12:00')?'pm':'am';}
     const periods=big?PERIODS.filter((p,i)=>st.half==='am'?i<=5:i>=5):PERIODS;
     const notes=blkNotes(dates);
     const bar=`<div class="dw-bar">
       <span class="dw-seg" role="group" aria-label="單日或整週"><button type="button" data-a="view" data-v="day" class="${st.view==='day'?'on':''}" aria-pressed="${st.view==='day'}">單日</button><button type="button" data-a="view" data-v="week" class="${st.view==='week'?'on':''}" aria-pressed="${st.view==='week'}">整週</button></span>
-      <span class="dw-labs" role="group" aria-label="看哪一間">${['',...LABS].map(l=>`<button type="button" data-a="lab" data-v="${l}" class="${st.lab===l?'on':''}" style="--c:${COL[l]||'#3a3f4f'}" aria-pressed="${st.lab===l}">${l?l:'全部'}</button>`).join('')}</span>
+      ${st.view==='week'?`<span class="dw-labs" role="group" aria-label="看哪一間">${['',...LABS].map(l=>`<button type="button" data-a="lab" data-v="${l}" class="${st.lab===l?'on':''}" style="--c:${COL[l]||'#3a3f4f'}" aria-pressed="${st.lab===l}">${l?l:'全部'}</button>`).join('')}</span>`:''}
       <span class="dw-sp"></span>
-      <button type="button" class="dw-btn" data-a="zoom">放大看</button>
-      <button type="button" class="dw-btn book" data-a="book">我要預約</button></div>`;
-    const note=notes.length?`<div class="dw-note">${notes.join('<br>')}</div>`:'';
-    box.innerHTML=bar+note+`<div class="dw-card">${st.view==='day'?dayHtml(shown,list,labs,periods,big):weekHtml(shown,list,labs,today)}
-      <div class="dw-legend"><span>${st.view==='day'?'一欄一間實驗室 · 點空格預約 · 點色塊看細節':'一欄一天 · 點格子看那一天'}</span><span>虛線框＝待審核</span><span>${st.view==='day'?'黃斜紋':'格子左邊黃條'}＝抽測暫停（只限被占用的實驗室）</span><span>淡橘＝午休</span></div></div>`;
+      <button type="button" class="dw-btn" data-a="zoom">放大<span class="dw-lg">看</span></button>
+      <button type="button" class="dw-btn book" data-a="book"><span class="dw-lg">我要</span>預約</button>
+      <button type="button" class="dw-q" data-a="help" aria-label="顏色和記號說明" title="顏色和記號說明">?</button></div>`;
+    const note=notes.length?`<button type="button" class="dw-note" data-a="note">${notes.join('<br>')}</button>`:'';
+    box.innerHTML=bar+note+`<div class="dw-card">${st.view==='day'?dayHtml(shown,list,labs,periods,big):weekHtml(shown,list,labs,today)}</div>`;
   }
   function dayHtml(shown,list,labs,periods,big){
     const ds=st.day,today=todayStr(),hol=holidayShown(ds);
@@ -10710,7 +10730,7 @@ body.dawn.dw-big main{zoom:1.15}
       let tag='';if(ho)tag=`<em class="h">${escH(ho.label||'')}</em>`;else if(k){const c=s===k.center_date,hz=blkHalf(k,s);tag=`<em class="${c?'exam':''}">${narrow?(c?'抽測':(hz?hz==='pm'?'下停':'上停':'暫停')):escH(c?'抽測'+(blkPeriodsTxt(k.exam_periods)?' '+blkPeriodsTxt(k.exam_periods):''):(hz==='pm'?'下午暫停':hz==='am'?'上午暫停':'暫停'))+(st.lab?'':'・'+bl.map(x=>x.slice(0,1)).join(''))}</em>`;}
       h+=`<div class="dw-wh ${s===today?'today':''} ${ho?(holClosed(ho)?'closed':'hol'):(isWeekendDate(d)?'hol':'')}"><b>週${DAYS[(d.getDay()+6)%7]}</b><span>${fmtDateTW(d)}</span>${tag}</div>`;});
     PERIODS.forEach(p=>{const t=TIMES[p],off=p==='午休'?'noon':isOff(p)?'off':'';
-      h+=`<div class="dw-wl ${off}" style="height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px">${isOff(p)?escH(narrow?p.slice(0,1):p):(narrow?p.slice(1,-1):`${escH(p)}<small>${t[0]}</small>`)}</div>`;
+      h+=`<div class="dw-wl ${off}" style="min-height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px">${isOff(p)?escH(narrow?p.slice(0,1):p):(narrow?p.slice(1,-1):`${escH(p)}<small>${t[0]}</small>`)}</div>`;
       shown.forEach(d=>{const s=fmtDate(d),ho=holidayShown(s,p);
         const items=list.filter(x=>x.displayDate===s&&x.displayPeriod===p&&labs.some(l=>x.displayVenue===VENUE_LAB_FULL[l]));
         const bl=labs.filter(l=>blockFor(s,VENUE_LAB_FULL[l],p));
@@ -10718,10 +10738,12 @@ body.dawn.dw-big main{zoom:1.15}
         const cls=[off,s===today?'today':'',ho?(holClosed(ho)?'closed':'hol'):'',bl.length?(bl.length===labs.length?'blkall':'blk'):''].filter(Boolean).join(' ');
         const chips=items.sort((a,b)=>LABS.indexOf(a.displayVenue.replace('實驗室',''))-LABS.indexOf(b.displayVenue.replace('實驗室',''))).map(x=>{const l=x.displayVenue.replace('實驗室','');
           return `<span class="dw-chip ${isPend(x)?'pend':''} ${ho?'fade':''}" style="--c:${COL[l]||'#666'}"><b>${escH(l.slice(0,1))}</b><span>${escH((x.grade||'').trim()||lineOne(x))}</span></span>`;}).join('');
-        h+=`<button type="button" class="dw-wc ${cls}" style="height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px" data-a="day" data-v="${s}" data-go="1" aria-label="${escH(s+' '+p+' '+items.length+' 筆')}">${chips}${ex?`<span class="dw-ex">${narrow?'考':'抽測'}</span>`:''}</button>`;});
+        h+=`<button type="button" class="dw-wc ${cls}" style="min-height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px" data-a="day" data-v="${s}" data-go="1" aria-label="${escH(s+' '+p+' '+items.length+' 筆')}">${chips}${ex?`<span class="dw-ex">${narrow?'考':'抽測'}</span>`:''}</button>`;});
     });
     return h+'</div>';
   }
+  const sw=(css,t)=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0"><span style="flex:none;width:44px;height:22px;border-radius:6px;${css}"></span><span>${t}</span></div>`;
+  const HELP=sw('background:#3d5a99','有課（顏色＝實驗室）')+sw('background:#fff;border:2px dashed #3d5a99','待審核')+sw('background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border:1px solid #e9c487','抽測暫停預約')+sw('background:#7a5200','抽測')+sw('background:#fff;box-shadow:inset 6px 0 0 #e0b64a;border:1px solid #cfc3ae','整週：這格有實驗室暫停')+sw('background:#fde7c2','午休')+sw('background:#fdf2f8;border:1px solid #f9a8d4','假日')+'<p style="margin-top:8px;font-size:13.5px;color:var(--text2)">點空格可以預約，點色塊看是誰借的。</p>';
   function useWeekForVenue(){venueBookings=weekList(getWeekDates(hvOffset));}   // 預約視窗、細節視窗用場地頁同一份資料
   function onClick(e){
     const b=e.target.closest('[data-a]');if(!b||!b.closest('#dwBox'))return;
@@ -10730,8 +10752,10 @@ body.dawn.dw-big main{zoom:1.15}
     else if(a==='lab'){st.lab=v;render();}
     else if(a==='day'){st.day=v;if(b.dataset.go){st.view='day';LS.set('view','day');}render();if(b.dataset.go)$('#dwBox').scrollIntoView({behavior:'smooth',block:'start'});}
     else if(a==='half'){st.half=v;render();}
-    else if(a==='zoom'){openHomeVenueZoom(st.lab||'');}
-    else if(a==='book'){goHomeVenue(st.lab||'');}
+    else if(a==='zoom'){openHomeVenueZoom(st.view==='week'?st.lab||'':'');}
+    else if(a==='book'){goHomeVenue(st.view==='week'?st.lab||'':'');}
+    else if(a==='note'){showModal('暫停預約',`<p style="line-height:1.8">${blkNotes(getWeekDates(hvOffset)).join('<br>')}</p>`,[{label:'知道了',cls:'btn-primary',fn:'closeModal()'}]);}
+    else if(a==='help'){showModal('顏色和記號',HELP,[{label:'知道了',cls:'btn-primary',fn:'closeModal()'}]);}
     else if(a==='info'){useWeekForVenue();showVenueSlotInfo(b.dataset.d,b.dataset.p,b.dataset.v);}
     else if(a==='blk'){const k=blockFor(b.dataset.d,b.dataset.v,b.dataset.p);if(k){
       const free=LABS.map(l=>VENUE_LAB_FULL[l]).filter(vf=>vf!==b.dataset.v&&!blockFor(b.dataset.d,vf,b.dataset.p)&&!weekList(getWeekDates(hvOffset)).some(x=>x.displayDate===b.dataset.d&&x.displayPeriod===b.dataset.p&&x.displayVenue===vf));
