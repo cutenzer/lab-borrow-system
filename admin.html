@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-14c';
+const ADMIN_VERSION='2026-12-15a';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -15380,8 +15380,7 @@ body.dawn-adm .venue-table tr.dw-edge .period-cell{background:#d5ddee!important;
   }
   // 總覽：日期旁邊加「現在第幾節」
   function paintNow(){const s=document.getElementById('ovDate');if(!s)return;let t=s.querySelector('.dw-ovnow');if(!t){t=document.createElement('span');t.className='dw-ovnow';s.appendChild(t);}t.textContent=nowText();}
-  if(typeof window.renderOverview==='function'){const o=window.renderOverview;window.renderOverview=function(){const r=o.apply(this,arguments);try{paintNow();}catch(_){}return r;};}
-  setInterval(()=>{try{paintNow();}catch(_){}},60000);
+  // 星空 12/15：不要「現在第幾節」，總覽不顯示
   // 場地課表：節次寫上課時間、午休整排淡橘
   function decorateVenue(){
     document.querySelectorAll('.venue-table td.period-cell').forEach(td=>{
@@ -15436,9 +15435,7 @@ body.dawn-adm .venue-table tr.dw-edge .period-cell{background:#d5ddee!important;
   if(typeof window.showTab==='function'){const s=window.showTab;window.showTab=function(tab){const out=s.apply(this,arguments);
     if(tab==='purposes'){card();paint();fetchRow().then(paint);}
     if(tab==='venue')setTimeout(()=>{try{decorateVenue();}catch(_){}},0);
-    if(tab==='overview')setTimeout(()=>{try{paintNow();}catch(_){}},0);
     return out;};}
-  try{paintNow();}catch(_){}
 })();
 </script>
 
