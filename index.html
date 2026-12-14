@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14f · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14g · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -10517,6 +10517,14 @@ button.dw-c.free:hover.plus::before{content:none}
 .dw-chip.pend{background:#fff;color:var(--c);border:1.5px dashed var(--c)}
 .dw-chip.fade{opacity:.4}
 .dw-ex{font-size:11px;font-weight:900;color:#fff;background:#7a5200;border-radius:5px;padding:1px 6px}
+.dw-lcs{display:flex;flex-direction:column;gap:6px}
+.dw-lc{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 12px;border:1px solid #e6dfd2;border-radius:10px;background:#f6f3ee;font:15px 'Noto Sans TC',sans-serif;color:#6a6f80;text-align:left}
+.dw-lc i{flex:none;width:12px;height:12px;border-radius:50%}
+.dw-lc b{flex:none;color:#1c1f2a;width:3em}
+.dw-lc span{flex:1;min-width:0}
+.dw-lc.free{background:#fff;border-color:#cfc3ae;cursor:pointer;color:#2f7a4f}
+.dw-lc.free em{font-style:normal;font-weight:700;color:#fff;background:#141d45;border-radius:8px;padding:5px 14px}
+.dw-lc.free:hover{border-color:#141d45}
 .dw-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#6a6f80}
 .dw-legend a{color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline}
 @media(max-width:600px){
@@ -10790,12 +10798,34 @@ body.dawn .brand-sub{display:none}
         const cls=[off,s===today?'today':'',ho?(holClosed(ho)?'closed':'hol'):'',bl.length?(bl.length===labs.length?'blkall':'blk'):''].filter(Boolean).join(' ');
         const chips=items.sort((a,b)=>LABS.indexOf(a.displayVenue.replace('實驗室',''))-LABS.indexOf(b.displayVenue.replace('實驗室',''))).map(x=>{const l=x.displayVenue.replace('實驗室','');
           return `<span class="dw-chip ${isPend(x)?'pend':''} ${ho?'fade':''}" style="--c:${COL[l]||'#666'}"><b>${escH(l.slice(0,1))}</b><span>${escH((x.grade||'').trim()||lineOne(x))}</span></span>`;}).join('');
-        h+=`<button type="button" class="dw-wc ${cls}" style="min-height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px" data-a="day" data-v="${s}" data-go="1" aria-label="${escH(s+' '+p+' '+items.length+' 筆')}">${chips}${ex?`<span class="dw-ex">${narrow?'考':'抽測'}</span>`:''}</button>`;});
+        h+=`<button type="button" class="dw-wc ${cls}" style="min-height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px" data-a="cell" data-d="${s}" data-p="${p}" aria-label="${escH(s+' '+p+' '+items.length+' 筆，點了預約或看細節')}">${chips}${ex?`<span class="dw-ex">${narrow?'考':'抽測'}</span>`:''}</button>`;});
     });
     return h+'</div>';
   }
   const sw=(css,t)=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0"><span style="flex:none;width:44px;height:22px;border-radius:6px;${css}"></span><span>${t}</span></div>`;
   const HELP=sw('background:#3d5a99','有課（顏色＝實驗室）')+sw('background:#fff;border:2px dashed #3d5a99','待審核')+sw('background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border:1px solid #e9c487','抽測暫停預約')+sw('background:#7a5200','抽測')+sw('background:#fff6d6;border:1px solid #cfc3ae','整週：這格有實驗室暫停（淡黃）')+sw('background:#fde7c2','午休')+sw('background:#fdf2f8;border:1px solid #f9a8d4','假日')+'<p style="margin-top:8px;font-size:13.5px;color:var(--text2)">點空格可以預約，點色塊看是誰借的。</p>';
+  // 整週：點格子直接在這裡選實驗室預約（不跳去單日）
+  function cellPick(d,p){
+    useWeekForVenue();
+    const labs=st.lab?[st.lab]:LABS,past=isPast(d,p),hol=holidayShown(d,p);
+    if(labs.length===1){const vf=VENUE_LAB_FULL[labs[0]];
+      if(venueBookings.some(x=>x.displayDate===d&&x.displayPeriod===p&&x.displayVenue===vf))return showVenueSlotInfo(d,p,vf);
+      const k=blockFor(d,vf,p);if(k)return showBlockModal(k,vf);
+      if(past)return showToast('這一節已經過了','error');
+      return openVenueBookingModal(d,p,vf);}
+    const rows=labs.map(l=>{const vf=VENUE_LAB_FULL[l],dot=`<i style="background:${COL[l]}"></i>`;
+      const here=venueBookings.filter(x=>x.displayDate===d&&x.displayPeriod===p&&x.displayVenue===vf);
+      if(here.length)return `<div class="dw-lc">${dot}<b>${l}</b><span>${here.map(x=>escH(lineOne(x)+' · '+lineTwo(x))+(isPend(x)?'（待審）':'')).join('、')}</span></div>`;
+      const k=blockFor(d,vf,p);if(k)return `<div class="dw-lc">${dot}<b>${l}</b><span>${blkIsExam(k,d,p)?escH(k.label||'實驗抽測'):'暫停預約'}</span></div>`;
+      if(hol&&holClosed(hol))return `<div class="dw-lc">${dot}<b>${l}</b><span>停課</span></div>`;
+      if(past)return `<div class="dw-lc">${dot}<b>${l}</b><span>已經過了</span></div>`;
+      return `<button type="button" class="dw-lc free" onclick="closeModal();dwBook('${d}','${p}','${vf}')">${dot}<b>${l}</b><span>空著</span><em>預約</em></button>`;}).join('');
+    const dd=new Date(d+'T00:00:00');
+    showModal(`${dd.getMonth()+1}/${dd.getDate()}（${DAYS[(dd.getDay()+6)%7]}）${p}${TIMES[p]&&!isOff(p)?' '+TIMES[p][0]:''}`,`<div class="dw-lcs">${rows}</div>`,
+      [{label:'看這天',cls:'btn-secondary',fn:`closeModal();dwDay('${d}')`},{label:'關閉',cls:'btn-primary',fn:'closeModal()'}]);
+  }
+  window.dwBook=(d,p,v)=>{useWeekForVenue();openVenueBookingModal(d,p,v);};
+  window.dwDay=d=>{st.day=d;st.view='day';LS.set('view','day');render();const b=$('#dwBox');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});};
   function useWeekForVenue(){venueBookings=weekList(getWeekDates(hvOffset));}   // 預約視窗、細節視窗用場地頁同一份資料
   function onClick(e){
     const b=e.target.closest('[data-a]');if(!b||!b.closest('#dwBox'))return;
@@ -10812,6 +10842,7 @@ body.dawn .brand-sub{display:none}
     else if(a==='blk'){const k=blockFor(b.dataset.d,b.dataset.v,b.dataset.p);if(k){
       const free=LABS.map(l=>VENUE_LAB_FULL[l]).filter(vf=>vf!==b.dataset.v&&!blockFor(b.dataset.d,vf,b.dataset.p)&&!weekList(getWeekDates(hvOffset)).some(x=>x.displayDate===b.dataset.d&&x.displayPeriod===b.dataset.p&&x.displayVenue===vf));
       showModal(`${k.label||'實驗抽測'}期間暫停預約`,`<p>${escH(blkMsg(k,b.dataset.v))}</p>${free.length?`<p style="margin-top:10px">同一節還空著：<b>${escH(free.map(x=>x.replace('實驗室','')).join('、'))}</b></p>`:''}`,[{label:'我知道了',cls:'btn-primary',fn:'closeModal()'}]);}}
+    else if(a==='cell'){cellPick(b.dataset.d,b.dataset.p);}
     else if(a==='new'){useWeekForVenue();openVenueBookingModal(b.dataset.d,b.dataset.p,b.dataset.v);}
   }
   // 原本的首頁課表照樣先跑（抓資料、產生「放大看」的完整表格），跑完再畫新的
