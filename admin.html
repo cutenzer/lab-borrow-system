@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-14a';
+const ADMIN_VERSION='2026-12-14b';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -15398,8 +15398,8 @@ body.dawn-adm .venue-table tr.dw-noon .period-cell{background:#f6cf8a!important;
   function card(){
     let c=document.getElementById('qtCard');
     if(!c){const head=document.querySelector('#panel-purposes .pg-head');if(!head)return null;
-      head.insertAdjacentHTML('afterend',`<div class="card set-sec" id="qtCard"><div class="card-title">首頁常找標籤</div>
-        <p class="hint" style="margin-bottom:8px">前台首頁搜尋框下面那排可以點的字。用頓號或逗號分開，最多 8 個，每個 12 字內。例如學期初放這學期常用的器材，抽測前換成抽測要用的。</p>
+      head.insertAdjacentHTML('afterend',`<div class="card set-sec" id="qtCard"><div class="card-title">首頁常找標籤 <span title="前台首頁搜尋框下面那排可以點的字。用頓號或逗號分開，最多 8 個，每個 12 字內。" style="display:inline-flex;width:20px;height:20px;border-radius:50%;border:1px solid var(--border);align-items:center;justify-content:center;font-size:12px;cursor:help;vertical-align:middle">?</span></div>
+        
         <div class="qt-row"><input type="text" id="qtIn" maxlength="120" placeholder="燒杯、顯微鏡、硫酸銅、CB02"><button type="button" class="btn btn-primary" id="qtSave">儲存</button></div>
         <div class="qt-prev" id="qtPrev"></div><div class="qt-msg" id="qtMsg"></div></div>`);
       c=document.getElementById('qtCard');
@@ -15439,4 +15439,4 @@ body.dawn-adm .venue-table tr.dw-noon .period-cell{background:#f6cf8a!important;
 </script>
 
 </body>
-</html>ㄒ
+</html>
