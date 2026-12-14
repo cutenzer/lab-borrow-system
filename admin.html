@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-14b';
+const ADMIN_VERSION='2026-12-14c';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -15352,6 +15352,9 @@ body.dawn-adm .venue-table .period-cell small{display:block;font-size:10.5px;fon
 body.dawn-adm .venue-table tr.dw-noon>td{background-color:#fde7c2}
 body.dawn-adm .venue-table tr.dw-noon>td.holiday-col,body.dawn-adm .venue-table tr.dw-noon>td.closed-col{background-color:revert-layer}
 body.dawn-adm .venue-table tr.dw-noon .period-cell{background:#f6cf8a!important;color:#6b4300}
+body.dawn-adm .venue-table tr.dw-edge>td{background-color:#e8edf7}
+body.dawn-adm .venue-table tr.dw-edge>td.holiday-col,body.dawn-adm .venue-table tr.dw-edge>td.closed-col{background-color:revert-layer}
+body.dawn-adm .venue-table tr.dw-edge .period-cell{background:#d5ddee!important;color:#3d4f73}
 .dw-ovnow{display:inline-block;margin-left:10px;padding:1px 10px;border-radius:999px;background:#fff8e6;border:1px solid #e0b64a;color:#5a3c00;font-weight:700;font-size:13px}
 .qt-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .qt-row input{flex:1;min-width:220px}
@@ -15385,6 +15388,7 @@ body.dawn-adm .venue-table tr.dw-noon .period-cell{background:#f6cf8a!important;
       if(td.dataset.dw)return;td.dataset.dw='1';
       const p=td.textContent.trim();
       if(TIMES[p])td.insertAdjacentHTML('beforeend',`<small>${TIMES[p][0]}</small>`);
+      if(p==='早休'||p==='晚上'){const tr=td.closest('tr');if(tr){tr.classList.add('dw-edge');const rs=parseInt(td.getAttribute('rowspan')||'1',10);let n=tr.nextElementSibling;for(let i=1;i<rs&&n;i++,n=n.nextElementSibling)n.classList.add('dw-edge');}}
       if(p==='午休'){const tr=td.closest('tr');if(tr){tr.classList.add('dw-noon');
         // 「全部實驗室」時午休一格佔好幾列（rowspan），同一節的其他列也一起塗
         const rs=parseInt(td.getAttribute('rowspan')||'1',10);let n=tr.nextElementSibling;for(let i=1;i<rs&&n;i++,n=n.nextElementSibling)n.classList.add('dw-noon');}}
