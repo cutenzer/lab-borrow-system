@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14d · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14e · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -10587,6 +10587,13 @@ body.dawn .brand-sub{display:none}
 @media(min-width:1100px){body.dawn .desk-nav{margin-left:28px}body.dawn .dw-fs{margin-left:auto}}
 .dw-wsum{color:#cdd3f5}
 @media(max-width:900px){.dw-wsum{display:none}}
+/* 手機：天空也從最上面開始、左右滿版；頂列跟天空同色，往下捲還是會固定在上面 */
+@media(max-width:900px){
+  body.dawn.on-home header{background:#141d45;box-shadow:none}
+  body.dawn.on-home main{padding-top:0;overflow-x:visible}
+  body.dawn.on-home{overflow-x:clip}
+  body.dawn #page-home .hero2{border-radius:0;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);margin-bottom:14px;padding:12px 16px 22px;gap:12px}
+}
 @media(prefers-reduced-motion:reduce){.dw-box *{transition:none!important}}
 </style>
 <script id="dawn-1214-js">
