@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14c · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-14d · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -10563,6 +10563,30 @@ body.dawn.dw-big main{zoom:1.15}
 .dw-fsrow b{margin-right:auto;color:var(--text,#1c1f2a)}
 .dw-fsrow .dw-seg button{width:auto;text-align:center}
 @media(min-width:901px){.dw-fsrow{display:none}}
+
+/* ── 12/14 電腦版首頁：天空從最上面開始、頂列在天空裡（照設計稿第 2 張）── */
+body.dawn .brand-sub{display:none}
+@media(min-width:901px){
+  body.dawn.on-home header{position:absolute;top:0;left:0;right:0;background:transparent;box-shadow:none;z-index:120}
+  body.dawn.on-home main{padding-top:0;overflow-x:visible}
+  body.dawn.on-home{overflow-x:clip}
+  body.dawn.on-home #page-home .hero2{margin-bottom:42px}
+  body.dawn #page-home .hero2{border-radius:0;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:76px 32px 0 52px;min-height:330px;overflow:visible;
+    background:linear-gradient(180deg,#141d45 0%,#232a5e 30%,#4d3f7e 62%,#9a6a92 84%,#f0a27e 100%)}
+  body.dawn #page-home .hero2-slogan,body.dawn #page-home .hero2-stock{display:none!important}
+  body.dawn #page-home .dw-hrow .hero2-title{font-size:26px}
+  body.dawn #page-home .dw-hrow .hero2-date{font-family:'Noto Sans TC',sans-serif;font-size:15px;color:#cdd3f5}
+  body.dawn #page-home .hero2-search{margin-top:auto;align-self:center;width:min(760px,70%);max-width:none;height:60px;border-radius:18px;padding:0 8px 0 22px;transform:translateY(50%);box-shadow:0 18px 40px rgba(20,29,69,.25);z-index:3}
+  body.dawn #page-home .hero2-search input{font-size:17px}
+  body.dawn #page-home .hero2-search button{height:44px;padding:0 22px;border-radius:12px;font-size:15px}
+  body.dawn .desk-nav button .ico{display:none}
+  body.dawn .desk-nav button{font-size:15.5px;padding:8px 10px;border-radius:0;background:none!important;color:#e8ecff}
+  body.dawn .desk-nav button.active{box-shadow:inset 0 -2px 0 #ffd9a8;color:#fff;font-weight:700}
+  body.dawn .desk-nav button:hover{color:#fff}
+}
+@media(min-width:1100px){body.dawn .desk-nav{margin-left:28px}body.dawn .dw-fs{margin-left:auto}}
+.dw-wsum{color:#cdd3f5}
+@media(max-width:900px){.dw-wsum{display:none}}
 @media(prefers-reduced-motion:reduce){.dw-box *{transition:none!important}}
 </style>
 <script id="dawn-1214-js">
@@ -10619,16 +10643,24 @@ body.dawn.dw-big main{zoom:1.15}
     const W=hero.clientWidth||1000,H=hero.clientHeight||300;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
     if(hvOffset!==0&&svg.dataset.done&&svg.dataset.w==String(W))return;svg.dataset.w=String(W);
     const n=LABS.map(l=>list.filter(x=>x.displayVenue===VENUE_LAB_FULL[l]&&(x.periodStatus==='已核准'||x.is_fixed)).length);
-    const narrow=W<700,x0=narrow?W*.42:W*.5,x1=W,yb=H-6,yt=narrow?H*.35:H*.2;
-    const qx=(x0+x1)/2,pt=t=>[(1-t)*(1-t)*x0+2*(1-t)*t*qx+t*t*x1,(1-t)*(1-t)*yb+2*(1-t)*t*(2*yt-yb)+t*t*yb];
-    const pts=[.14,.32,.5,.68,.86].map(pt);
-    svg.innerHTML=`<path d="M${x0} ${yb} Q ${qx} ${2*yt-yb} ${x1} ${yb}" fill="none" stroke="#ffd9a8" stroke-width="1.4" stroke-dasharray="2 6" opacity=".85" vector-effect="non-scaling-stroke"/>`+
-      LABS.map((l,i)=>{const r=(n[i]?Math.min(10,4+n[i]*.7):2.5)*(narrow?.7:1),[x,y]=pts[i];return `<circle cx="${x}" cy="${y}" r="${r}" fill="${COL[l]}" stroke="#fff" stroke-width=".8" vector-effect="non-scaling-stroke"/>`;}).join('');
-    // 字放 HTML 層，免得被拉伸
+    const ord=LABS.map((l,i)=>i).sort((a,b)=>n[b]-n[a]);
+    const x0=W*.04,x1=W*.96,yb=H-4,peak=H*.5,cy=2*peak-yb,qx=W/2;
+    const pt=t=>[(1-t)*(1-t)*x0+2*(1-t)*t*qx+t*t*x1,(1-t)*(1-t)*yb+2*(1-t)*t*cy+t*t*yb];
+    const T=[.2,.4,.6,.76,.9],P={};ord.forEach((li,k)=>P[li]=pt(T[k]));
+    svg.innerHTML=`<path d="M${x0} ${yb} Q ${qx} ${cy} ${x1} ${yb}" fill="none" stroke="#ffd9a8" stroke-width="1.4" stroke-dasharray="2 6" opacity=".8"/>`+
+      LABS.map((l,i)=>{const [x,y]=P[i];return n[i]?`<circle cx="${x}" cy="${y}" r="17" fill="${COL[l]}" opacity=".25"/><circle cx="${x}" cy="${y}" r="9" fill="${COL[l]}" stroke="#fff" stroke-width="1"/>`:`<circle cx="${x}" cy="${y}" r="4" fill="#c3b8e6"/>`;}).join('');
     let lb=hero.querySelector('.dw-arc-lb');
     if(!lb){lb=document.createElement('div');lb.className='dw-arc-lb';lb.setAttribute('aria-hidden','true');lb.style.cssText='position:absolute;inset:0;pointer-events:none';hero.prepend(lb);}
-    lb.innerHTML=!narrow?LABS.map((l,i)=>`<span style="position:absolute;left:${pts[i][0]}px;top:${pts[i][1]}px;transform:translate(-50%,-190%);font-size:12.5px;color:#e8ecff;white-space:nowrap;opacity:${n[i]?1:.65}">${l} ${n[i]}</span>`).join(''):'';
+    lb.innerHTML=W>=900?LABS.map((l,i)=>`<span style="position:absolute;left:${P[i][0]+(n[i]?22:10)}px;top:${P[i][1]}px;transform:translateY(-50%);font-size:14px;color:#e8ecff;white-space:nowrap;opacity:${n[i]?1:.7}">${l} ${n[i]}${n[i]?' 節':''}</span>`).join(''):'';
     svg.dataset.done='1';
+  }
+  function weekSum(){
+    const row=$('#page-home .dw-hrow');if(!row)return;
+    const l=weekList(getWeekDates(0)).filter(x=>LABS.some(k=>x.displayVenue===VENUE_LAB_FULL[k]));
+    const ok=l.filter(x=>!isPend(x)).length,pd=l.length-ok;
+    let sp=row.querySelector('.dw-wsum');if(!sp){sp=document.createElement('span');sp.className='dw-wsum hero2-date';row.appendChild(sp);}
+    sp.textContent=`・本週 ${ok} 節${pd?`＋${pd} 待審`:''}`;
+    const q=$('#heroSearch');if(q&&window.innerWidth>=901)q.placeholder='搜尋器材、藥品、櫃位、CAS…';
   }
   // ── 常找：從後台設定讀（deposit_settings.quick_terms），沒設定就用預設 ──
   let quick=null;
@@ -10667,7 +10699,7 @@ body.dawn.dw-big main{zoom:1.15}
     const box=ensureBox();if(!box)return;
     if(!Array.isArray(hvAll)){box.innerHTML='';return;}
     const dates=getWeekDates(hvOffset),list=weekList(dates),today=todayStr();
-    drawArc(list,dates);
+    drawArc(list,dates);weekSum();
     let shown=dates.slice(0,5);
     if(!VISIT_MODE)[5,6].forEach(i=>{const ds=fmtDate(dates[i]);if(list.some(x=>x.displayDate===ds))shown.push(dates[i]);});
     const ds5=shown.map(fmtDate);
@@ -10801,6 +10833,8 @@ body.dawn.dw-big main{zoom:1.15}
   // 每分鐘更新「現在第幾節」
   setInterval(()=>{if(document.getElementById('page-home')?.classList.contains('active')&&st.view==='day'&&st.day===todayStr())try{render();}catch(_){}},60000);
   (function(){const h=$('#page-home .hero2'),t=h&&h.querySelector('.hero2-title'),d=h&&h.querySelector('.hero2-date');if(t&&d&&!h.querySelector('.dw-hrow')){const r=document.createElement('div');r.className='dw-hrow';t.before(r);r.append(t,d);}})();
+  (function(){const b=$('header .brand');if(!b)return;const ic=b.querySelector('.brand-ico');if(ic){ic.setAttribute('viewBox','0 0 24 24');ic.innerHTML='<path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#ffd9a8" stroke="none"/>';}
+    const h=b.querySelector('h1');if(h)h.textContent='曉明・實驗室';})();
   drawFs();drawQuick();
   if(Array.isArray(hvAll))render();
 })();
