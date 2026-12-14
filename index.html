@@ -2064,7 +2064,7 @@ body.wk-open{overflow:hidden}
       <button type="button" class="link" id="forgetMeBtn" style="display:none" onclick="forgetMe()">不是我／清除</button>
     </div>
     <button class="btn btn-primary" onclick="loadMyRecords()" style="margin-bottom:14px">查詢</button>
-    <div id="myRecordsList"><div class="empty"><p>老師填完整姓名；學生填姓名＋學號</p></div></div>
+    <div id="myRecordsList"></div>
   </div>
 </div>
 
@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15a · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15c · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -5394,7 +5394,7 @@ function forgetMe(){
   const cb=document.getElementById('rememberMe');if(cb)cb.checked=false;
   window._myRec=null;
   const list=document.getElementById('myRecordsList');
-  if(list)list.innerHTML='<div class="empty"><p>老師填完整姓名；學生填姓名＋學號</p></div>';
+  if(list)list.innerHTML='';
   updateForgetBtn();showToast('已清除這台裝置記住的資料','success');
 }
 // 借用表單：姓名、學號空著的話，帶入「我的紀錄」記住的資料
@@ -10579,6 +10579,19 @@ body.dawn .brand-text{display:flex;flex-direction:column;align-items:flex-end;ga
 body.dawn .brand-text h1{line-height:1.15}
 body.dawn .brand-sub{display:block;font-family:'LXGW WenKai TC','Noto Sans TC',serif;font-size:12px;letter-spacing:1px;color:#ffd9a8;line-height:1.2;margin-top:1px}
 body.dawn #page-home .hero2-title{display:none}
+/* 器材、藥品數量：手機放在日期右邊當小字（電腦版不顯示） */
+@media(max-width:900px){
+  body.dawn #page-home .dw-hrow{align-items:baseline}
+  body.dawn #page-home .dw-hrow .hero2-stock{order:0;display:inline-flex;gap:0 6px;font-size:11px;color:#cdd3f5;letter-spacing:0}
+  body.dawn #page-home .dw-hrow .hero2-stock[hidden]{display:none}
+  body.dawn #page-home .dw-hrow .hero2-stock b{font-size:11.5px;margin:0 2px;color:#fff}
+  body.dawn #page-home .dw-hrow .hero2-stock em{display:none}
+  body.dawn #page-home .dw-hrow .hero2-stock i{opacity:.4}
+}
+/* 說明文字收進「?」 */
+body.dawn #venueLegend,body.dawn #page-chemicals .card>.info-box,body.dawn #page-floorplan .card>.info-box,body.dawn #page-floorplan .card>.hint{display:none}
+.dw-qs{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:8px;border-radius:50%;border:1px solid var(--border,#ddd6c7);background:var(--surface,#fff);color:var(--text2,#6a6f80);font:700 14px 'Noto Sans TC',sans-serif;cursor:pointer;vertical-align:middle;flex:none;padding:0}
+.dw-qs:hover{color:var(--dw-night,#141d45);border-color:var(--dw-night,#141d45)}
 /* 週次下拉選單：字置中 */
 body.dawn #hvWeekSel{text-align:center;text-align-last:center}
 @media(min-width:901px){
@@ -10877,9 +10890,22 @@ body.dawn #hvWeekSel{text-align:center;text-align-last:center}
   let rT=null;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{try{render();}catch(_){}},200);});
   // 每分鐘更新「現在第幾節」
   setInterval(()=>{if(document.getElementById('page-home')?.classList.contains('active')&&st.view==='day'&&st.day===todayStr())try{render();}catch(_){}},60000);
-  (function(){const h=$('#page-home .hero2'),t=h&&h.querySelector('.hero2-title'),d=h&&h.querySelector('.hero2-date');if(t&&d&&!h.querySelector('.dw-hrow')){const r=document.createElement('div');r.className='dw-hrow';t.before(r);r.append(t,d);}})();
+  (function(){const h=$('#page-home .hero2'),t=h&&h.querySelector('.hero2-title'),d=h&&h.querySelector('.hero2-date');if(t&&d&&!h.querySelector('.dw-hrow')){const r=document.createElement('div');r.className='dw-hrow';t.before(r);r.append(t,d);const k=h.querySelector('.hero2-stock');if(k)r.appendChild(k);}})();
   (function(){const b=$('header .brand');if(!b)return;const ic=b.querySelector('.brand-ico');if(ic){ic.setAttribute('viewBox','0 0 24 24');ic.innerHTML='<path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#ffd9a8" stroke="none"/>';}
     const h=b.querySelector('h1');if(h)h.textContent='曉明・實驗室';const sb=b.querySelector('.brand-sub');if(sb)sb.textContent='找東西？交給我';})();
+  // ── 說明文字一律收進「?」（星空 12/15：除非特別說要放出來，說明不要佔版面）──
+  const HELPS=[
+    {page:'venue',title:'#page-venue .vh-head',name:'場地課表怎麼看',src:['#venueLegend']},
+    {page:'chemicals',title:'#page-chemicals .card-title',name:'藥品查詢',src:['#page-chemicals .card>.info-box']},
+    {page:'floorplan',title:'#page-floorplan .card-title',name:'教室尋寶怎麼用',src:['#page-floorplan .card>.info-box','#page-floorplan .card>.hint']},
+    {page:'myrecords',title:'#page-myrecords .card-title',name:'查借用記錄',text:'老師填完整姓名；學生填姓名＋學號。'}
+  ];
+  function helpHtml(h){if(h.text)return `<p>${escH(h.text)}</p>`;return h.src.map(q=>{const e=$(q);if(!e)return '';if(e.id==='venueLegend')return `<div class="venue-legend" style="flex-direction:column;align-items:flex-start;gap:8px;font-size:15px;color:var(--text)">${e.innerHTML}</div>`;return `<div style="margin-bottom:8px;line-height:1.7">${e.innerHTML}</div>`;}).join('');}
+  function drawHelps(){HELPS.forEach(h=>{const t=$(h.title);if(!t||t.querySelector('.dw-qs'))return;
+    const b=document.createElement('button');b.type='button';b.className='dw-qs';b.textContent='?';b.setAttribute('aria-label',h.name);b.title=h.name;
+    b.addEventListener('click',e=>{e.stopPropagation();showModal(h.name,helpHtml(h),[{label:'知道了',cls:'btn-primary',fn:'closeModal()'}]);});
+    const first=[...t.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());if(first)first.after(b);else t.appendChild(b);});}
+  drawHelps();
   drawFs();drawQuick();
   if(Array.isArray(hvAll))render();
 })();
