@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15f · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15g · 實驗抽測期間暫停預約</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -11011,6 +11011,10 @@ body.dw15 .venue-table .lab-生物{color:#3f8a60}body.dw15 .venue-table .lab-化
 body.dw15 .vt-dot.vbl-生物,body.dw15 .vb-lab.vbl-生物{background:#3f8a60}body.dw15 .vt-dot.vbl-化學,body.dw15 .vb-lab.vbl-化學{background:#bc6a35}body.dw15 .vt-dot.vbl-理化,body.dw15 .vb-lab.vbl-理化{background:#8c65a6}body.dw15 .vt-dot.vbl-物理,body.dw15 .vb-lab.vbl-物理{background:#5277b8}body.dw15 .vt-dot.vbl-地科,body.dw15 .vb-lab.vbl-地科{background:#9a7a2c}
 /* 實驗室使用次數：表頭下一條淡陰影，捲動時看得出上面還有 */
 body.dw15 .lu-t thead th{box-shadow:0 1px 0 var(--border),0 7px 8px -7px rgba(40,30,10,.25)}
+/* 「回本週」放左邊、位置一直留著（在本週時透明），點 ‹ › 時旁邊的按鈕不會跳動 */
+.dw-ghost{visibility:hidden!important;pointer-events:none!important}
+body.dw15 #vhNow[hidden]{display:inline-block!important;visibility:hidden;pointer-events:none}
+body.dw15 .hv-week .hv-now{margin-right:2px}
 /* 手機：購物車併進浮動選單（浮動選單開著才併；關掉就照舊顯示購物車）*/
 @media(max-width:900px){body.dw15.fm-on #cartFab{display:none!important}}
 .fm-btn[data-n]{opacity:1!important}   /* 有選器材時圓鈕不要變淡，數字才看得到 */
@@ -11082,6 +11086,19 @@ body.dw15 #page-venue>.card,body.dw15 #page-chemicals>.card,body.dw15 #page-myre
       wrap.scrollTop=fit.length?fit[fit.length-1]:0;
     };
   }
+  // ── 3b. 「回本週」移到最左邊，而且一直佔位置（星空 12/15：在右邊會突然跳出來，容易誤點）──
+  function backFirst(box,btnSel,firstSel,cls,onClick){
+    if(!box)return;const first=box.querySelector(firstSel);if(!first)return;
+    let b=box.querySelector(btnSel);
+    if(!b){b=document.createElement('button');b.type='button';b.className=cls+' dw-ghost';b.textContent='回本週';b.tabIndex=-1;b.setAttribute('aria-hidden','true');}
+    if(b.nextElementSibling!==first)first.before(b);
+  }
+  if(typeof window.hvRenderWeekSel==='function'){
+    const oh=window.hvRenderWeekSel;
+    window.hvRenderWeekSel=function(){const r=oh.apply(this,arguments);try{backFirst(document.getElementById('hvWeek'),'.hv-now','.hv-nav','hv-now');}catch(_){}return r;};
+    try{backFirst(document.getElementById('hvWeek'),'.hv-now','.hv-nav','hv-now');}catch(_){}
+  }
+  (function(){const w=document.querySelector('#page-venue .vh-week'),n=document.getElementById('vhNow'),a=w&&w.querySelector('.vh-arw');if(w&&n&&a&&n.nextElementSibling!==a)a.before(n);})();
   // ── 4. 手機：購物車的數字掛在浮動選單圓鈕上 ──
   function syncFmBadge(){const fb=document.querySelector('.fm-btn'),cb=document.getElementById('cartBadge');if(!fb||!cb)return;
     const n=parseInt(cb.textContent,10)||0;if(n>0)fb.dataset.n=n>99?'99+':String(n);else delete fb.dataset.n;}
