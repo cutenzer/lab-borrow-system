@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-15b';
+const ADMIN_VERSION='2026-12-15c';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -15441,7 +15441,7 @@ body.dawn-adm .venue-table tr.dw-edge .period-cell{background:#d5ddee!important;
 <!-- ══════════════════════════════════════════════════════════════════
      2026-12-15「同一套語言」後台（dawn-adm-1215）
      ‧ 只加在檔尾；把 DW_ADM15_ON 改成 false 就回到 12/14 的樣子
-     ‧ 內容：顏色＝實驗室（跟前台同一套，跨科第 6 色）、場地「全部實驗室」改成「一天 × 五間」、
+     ‧ 內容：顏色＝實驗室（跟前台同一套，跨科第 6 色；場地課表版面維持原本）、
              說明文字收進「?」、器材借用沒有待審核就先開「尚未歸還」、用途篩選讀資料庫
      ‧ 學期實驗紀錄（含 A3／Excel 安排表）的顏色不動：SR_COL 在原程式先複製了一份舊顏色
      ══════════════════════════════════════════════════════════════════ -->
@@ -15452,20 +15452,8 @@ body.dw15a .venue-booking.dwl.st-pending{background:#fff!important;color:var(--c
 body.dw15a .venue-booking.dwl.st-conflict{outline:2px solid #b42318!important;outline-offset:-2px}
 body.dw15a .venue-booking.dwl.st-rejected{opacity:.5;text-decoration:line-through}
 body.dw15a .venue-booking.dwl .vb-tag{background:rgba(255,255,255,.9);color:#1c1f2a}
-/* 一天 × 五間 */
-.dwa-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 10px}
-.dwa-days[hidden]{display:none}
-.dwa-days button{border:0;border-radius:10px;padding:7px 4px;background:#f3eee5;color:#1c1f2a;font:14px 'Noto Sans TC',sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;line-height:1.3;min-width:0}
-.dwa-days button b{font-size:14.5px}
-.dwa-days button small{font-size:12px;color:#6a6f80}
-.dwa-days button em{font-style:normal;font-size:11.5px;font-weight:700;color:#7a5200}
-.dwa-days button.wk{background:#fdf2f8}
-.dwa-days button.today{box-shadow:inset 0 -3px 0 #e0b64a}
-.dwa-days button.on{background:#141d45;color:#fff}.dwa-days button.on small{color:#cdd3f5}.dwa-days button.on em{color:#ffd166}
-.venue-table.dwa-day th.dwa-lh{color:#fff;background:var(--c)!important;font-size:14px}
-.venue-table.dwa-day th.dwa-lh small{display:block;font-size:11.5px;font-weight:400;opacity:.9}
-.venue-table.dwa-day td.vcell{min-width:120px}
-@media(max-width:700px){.dwa-days{grid-template-columns:repeat(7,minmax(44px,1fr));overflow-x:auto}.dwa-days button{padding:6px 2px}.dwa-days button em{display:none}.venue-table.dwa-day td.vcell{min-width:64px}}
+/* 「實驗室」欄的字也用同一套顏色 */
+body.dw15a .venue-table .lab-生物{color:#3f8a60}body.dw15a .venue-table .lab-化學{color:#bc6a35}body.dw15a .venue-table .lab-理化{color:#8c65a6}body.dw15a .venue-table .lab-物理{color:#5277b8}body.dw15a .venue-table .lab-地科{color:#9a7a2c}
 /* 說明收進「?」 */
 body.dw15a .pg-head>p,body.dw15a #panel-venue .vn-legend,body.dw15a #luHint,body.dw15a .cb2-legend,body.dw15a #tplList .empty p+p,body.dw15a .ctx-tip.dwa-hide{display:none!important}
 .dwa-q{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:10px;border-radius:50%;border:1px solid var(--border,#ddd6c7);background:var(--surface,#fff);color:var(--text2,#6a6f80);font:700 14px 'Noto Sans TC',sans-serif;cursor:pointer;vertical-align:middle;padding:0}
@@ -15484,78 +15472,25 @@ body.dw15a .pg-head>p,body.dw15a #panel-venue .vn-legend,body.dw15a #luHint,body
   try{['化學','理化','物理','生物','地科'].forEach(k=>{SUBJ_COLOR[k]=COL[k];});}catch(_){}
   try{LABS.forEach(l=>{const k=String(l[0]).replace('實驗室','');if(COL[k])l[1]=COL[k];});}catch(_){}
   const ORDER=['化學','理化','物理','生物','地科'];
-  const FULL={'化學':'化學實驗室','理化':'理化實驗室','物理':'物理實驗室','生物':'生物實驗室','地科':'地科實驗室'};
-  const TIMES={'第1節':'08:00','第2節':'09:00','第3節':'10:00','第4節':'11:00','第5節':'13:10','第6節':'14:10','第7節':'15:10','第8節':'16:10'};
   const colorFor=(b,lab)=>isComp(b)?COL['複合']:(COL[lab]||'#6a6f80');
-  // ── 2. 場地：「全部實驗室」＝一天 × 五間（跟前台首頁同一張）；選某一間＝那間 × 一週（原本的） ──
-  let admDay=null,last=null;
-  function chip(b,ds,period,vf,lab){
-    const st=b.periodStatus==='已拒絕'?'st-rejected':(b.periodStatus==='待審核'?'st-pending':'st-approved');
-    const cf=b.periodStatus==='待審核'&&venueSlotConflict(ds,period,vf,b.id);
-    const tag=cf?'<span class="vb-tag">衝突</span>':b.periodStatus==='待審核'?'<span class="vb-tag">待審</span>':'';
-    return `<div style="--c:${colorFor(b,lab)}" class="venue-booking dwl ${st}${cf?' st-conflict':''}" data-bid="${escH(b.id)}" title="${venueLabel(b)}" onclick="clickAdminBooking(${ja(b.id)},'${ds}','${period}','${vf}')"><span class="vb-txt">${venueLabel(b).replace(/-/g,'-<wbr>')}</span>${tag}</div>`;
-  }
-  function dayTabs(dates,expanded){
-    let box=document.getElementById('dwaDays');
-    const wrap=document.querySelector('#panel-venue .venue-table-wrap');if(!wrap)return;
-    if(!box){box=document.createElement('div');box.id='dwaDays';box.className='dwa-days';box.setAttribute('role','group');box.setAttribute('aria-label','看哪一天');wrap.before(box);
-      box.addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||!last)return;admDay=b.dataset.d;window.renderAdminVenueTable(last[0],last[1]);});}
-    const today=fmtDate(new Date());
-    box.innerHTML=dates.map((d,i)=>{const ds=fmtDate(d),h=holidayForDate(ds);
-      const pend=expanded.filter(b=>b.displayDate===ds&&b.periodStatus==='待審核').length;
-      const bl=ORDER.filter(l=>blockForA(ds,FULL[l]));const k=bl.length?blockForA(ds,FULL[bl[0]]):null;
-      const tag=h?holTag(h):(k?(ds===k.center_date?'抽測':'暫停'):'');
-      return `<button type="button" data-d="${ds}" class="${ds===admDay?'on':''} ${ds===today?'today':''} ${isWeekendDate(d)||h?'wk':''}" aria-pressed="${ds===admDay}"><b>週${DAYS[i]}</b><small>${fmtDateTW(d)}${ds===today?' 今天':''}</small>${pend?`<small>${pend} 待審</small>`:''}${tag?`<em>${escH(tag)}</em>`:''}</button>`;}).join('');
-    box.hidden=false;
-  }
-  function renderDay(dates,expanded){
-    const table=document.getElementById('adminVenueTable');if(!table)return;
-    const ds5=dates.map(fmtDate),today=fmtDate(new Date());
-    if(!admDay||!ds5.includes(admDay))admDay=ds5.includes(today)?today:ds5[0];
-    dayTabs(dates,expanded);
-    const ds=admDay;
-    const mine=l=>expanded.filter(b=>b.displayDate===ds&&b.displayVenue===FULL[l]);
-    let h=`<thead><tr><th>節次</th>${ORDER.map(l=>{const n=mine(l).filter(b=>b.periodStatus!=='已拒絕').length;return `<th class="dwa-lh" style="--c:${COL[l]}">${window.innerWidth<=700?l:l+'實驗室'}<small>${n?n+' 節':'空'}</small></th>`;}).join('')}</tr></thead><tbody>`;
-    PERIODS.forEach((period,pi)=>{
-      const edge=period==='早休'||period==='晚上',noon=period==='午休';
-      h+=`<tr class="period-group-start ${pi%2?'band-shade':''} ${noon?'dw-noon':''} ${edge?'dw-edge':''}"><td class="period-cell" data-dw="1">${period}${TIMES[period]?`<small>${TIMES[period]}</small>`:''}</td>`;
-      ORDER.forEach(l=>{
-        const vf=FULL[l],hc=holCls(holidayForDate(ds,period));
-        const here=mine(l).filter(b=>b.displayPeriod===period);
-        const blk=blockForA(ds,vf,period),bex=blkIsExamA(blk,ds,period);
-        h+=`<td class="vcell ${hc} ${here.length?'has-bk':''} ${here.length>1?'multi':''} ${blk?'blk-cell':''}" onclick="vcellTap(event,'${ds}','${period}','${vf}')">`;
-        if(blk)h+=`<div class="vblk-a ${bex?'exam':''}" title="${escH(blk.label||'實驗抽測')}：前台暫停預約，後台仍可新增">${escH(bex?(blk.label||'實驗抽測'):'暫停預約')}</div>`;
-        here.forEach(b=>{h+=chip(b,ds,period,vf,l);});
-        h+=`<button class="venue-add-admin" onclick="openAdminAddVenue('${ds}','${period}','${vf}')" aria-label="${escH('新增 '+l+'實驗室 '+ds+' '+period)}">＋</button></td>`;
-      });
-      h+='</tr>';
-    });
-    table.innerHTML=h+'</tbody>';
-    table.classList.add('dwa-day');
-  }
+  // ── 2. 場地課表：版面照原本（全部實驗室＝一週大表；選一間＝那間一週），只把色塊換成實驗室顏色（跨科第 6 色）──
+  //    （12/15 一度改成「一天 × 五間」，星空要求拉回原本的）
   if(typeof window.renderAdminVenueTable==='function'){
     const prev=window.renderAdminVenueTable;
-    window.renderAdminVenueTable=function(dates,expanded){
-      last=[dates,expanded];
-      const table=document.getElementById('adminVenueTable');
-      if(!adminVenueLabFilter){renderDay(dates,expanded);return;}
-      if(table)table.classList.remove('dwa-day');
-      const box=document.getElementById('dwaDays');if(box)box.hidden=true;
+    window.renderAdminVenueTable=function(){
       const r=prev.apply(this,arguments);
-      // 只看一間：色塊也換成實驗室顏色（跨科第 6 色）
-      try{const lab=adminVenueLabFilter;table.querySelectorAll('.venue-booking[data-bid]').forEach(el=>{
-        const b=allVenueBookings.find(x=>String(safeId(x.id))===el.dataset.bid||String(x.id)===el.dataset.bid);
-        el.className=el.className.replace(/\bcat-\S+/g,'').trim()+' dwl';el.style.setProperty('--c',colorFor(b,lab));});}catch(_){}
-      return r;
-    };
-  }
-  // 第一次打開（沒選過哪一間）：預設「全部實驗室」＝一天 × 五間
-  if(typeof window.initAdminVenueLab==='function'){
-    const oi=window.initAdminVenueLab;
-    window.initAdminVenueLab=function(){
-      const was=adminVenueLabInit;let saved=null;try{saved=localStorage.getItem('adminVenueLab');}catch(_){}
-      const r=oi.apply(this,arguments);
-      if(!was&&saved===null){adminVenueLabFilter='';document.querySelectorAll('#adminVenueLabTabs .purpose-tab').forEach(t=>t.classList.toggle('active',t.dataset.lab===''));}
+      try{
+        const table=document.getElementById('adminVenueTable');
+        table.querySelectorAll('.venue-booking[data-bid]').forEach(el=>{
+          // 哪一間：只看一間時就是那間；全部實驗室時看這一列的實驗室欄，早休／午休那種合併列看色塊前面的 [化學]
+          let lab=adminVenueLabFilter;
+          if(!lab){const lc=el.closest('tr')&&el.closest('tr').querySelector('td.lab-cell');lab=(lc&&lc.textContent.trim())||'';
+            if(!lab){const m=/^\[(.+?)\]/.exec(el.getAttribute('title')||'');lab=m?m[1]:'';}}
+          const b=allVenueBookings.find(x=>String(safeId(x.id))===el.dataset.bid||String(x.id)===el.dataset.bid);
+          el.className=el.className.replace(/\bcat-\S+/g,'').replace(/\s+/g,' ').trim()+' dwl';
+          el.style.setProperty('--c',colorFor(b,lab));
+        });
+      }catch(_){}
       return r;
     };
   }
@@ -15564,7 +15499,7 @@ body.dw15a .pg-head>p,body.dw15a #panel-venue .vn-legend,body.dw15a #luHint,body
   const VENUE_HELP=()=>ORDER.map(l=>sw('background:'+COL[l],l+'實驗室')).join('')+sw('background:'+COL['複合'],'跨科課程（科學研究方法）')
     +sw('background:#fff;outline:2px dashed '+COL['物理']+';outline-offset:-2px','待審核')+sw('background:#fff;outline:2px solid #b42318;outline-offset:-2px','撞到已核准')
     +sw('background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border:1px solid #e9c487','抽測／暫停：前台不能預約，後台仍可新增')
-    +'<p style="margin-top:10px;font-size:14px;color:var(--text2)">左邊選「全部實驗室」：一天 × 五間，上面點哪一天；選某一間：那間 × 一週。滑過格子出現 ＋ 可新增。</p>';
+    +'<p style="margin-top:10px;font-size:14px;color:var(--text2)">滑過格子出現 ＋ 可新增。</p>';
   const EXTRA={
     'panel-venue':VENUE_HELP,
     'panel-chemicals':()=>{const l=document.querySelector('.cb2-legend');return l?`<p style="margin-top:8px">${escH(l.textContent.trim())}</p>`:'';},
