@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-15c';
+const ADMIN_VERSION='2026-12-15d';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -15454,6 +15454,12 @@ body.dw15a .venue-booking.dwl.st-rejected{opacity:.5;text-decoration:line-throug
 body.dw15a .venue-booking.dwl .vb-tag{background:rgba(255,255,255,.9);color:#1c1f2a}
 /* 「實驗室」欄的字也用同一套顏色 */
 body.dw15a .venue-table .lab-生物{color:#3f8a60}body.dw15a .venue-table .lab-化學{color:#bc6a35}body.dw15a .venue-table .lab-理化{color:#8c65a6}body.dw15a .venue-table .lab-物理{color:#5277b8}body.dw15a .venue-table .lab-地科{color:#9a7a2c}
+/* 「回本週」放左邊、位置一直留著（在本週時透明），點 ‹ › 時不會跳動 */
+.dw-ghost{visibility:hidden!important;pointer-events:none!important}
+body.dw15a .vn-today[hidden]{display:inline-block!important;visibility:hidden;pointer-events:none}
+body.dw15a .lu-nav .lu-back{margin-left:0;margin-right:4px}
+body.dw15a .lu-nav>button[aria-label="下一週"]{margin-left:auto}   /* 週次文字長短不同時，› 也固定在右邊 */
+body.dw15a .ws-d .sr-jump,body.dw15a .srm-r .sr-jump{margin-right:4px}
 /* 說明收進「?」 */
 body.dw15a .pg-head>p,body.dw15a #panel-venue .vn-legend,body.dw15a #luHint,body.dw15a .cb2-legend,body.dw15a #tplList .empty p+p,body.dw15a .ctx-tip.dwa-hide{display:none!important}
 .dwa-q{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:10px;border-radius:50%;border:1px solid var(--border,#ddd6c7);background:var(--surface,#fff);color:var(--text2,#6a6f80);font:700 14px 'Noto Sans TC',sans-serif;cursor:pointer;vertical-align:middle;padding:0}
@@ -15511,7 +15517,20 @@ body.dw15a .pg-head>p,body.dw15a #panel-venue .vn-legend,body.dw15a #luHint,body
     const b=document.createElement('button');b.type='button';b.className='dwa-q';b.textContent='?';b.setAttribute('aria-label',title+'說明');b.title=title+'說明';
     b.addEventListener('click',e=>{e.stopPropagation();modal(title,getHtml());});host.appendChild(b);
   }
+  // 「回本週」移到最左邊、一直佔位置（星空 12/15）
+  function backFirst(box,btnSel,firstSel,cls){
+    if(!box)return;const first=box.querySelector(':scope > '+firstSel);if(!first)return;
+    let b=box.querySelector(':scope > '+btnSel);
+    if(!b){b=document.createElement('button');b.type='button';b.className=cls+' dw-ghost';b.textContent='回本週';b.tabIndex=-1;b.setAttribute('aria-hidden','true');}
+    if(b.nextElementSibling!==first)first.before(b);
+  }
+  function backs(){
+    backFirst(document.querySelector('#panel-venue .vn-nav'),'.vn-today','.vn-arrow','vn-today');
+    document.querySelectorAll('.lu-nav').forEach(n=>backFirst(n,'.lu-back','button:not(.lu-back)','lu-back'));
+    document.querySelectorAll('.ws-d,.srm-r').forEach(n=>backFirst(n,'.sr-jump','.ws-wk','sr-jump'));
+  }
   function sweep(){
+    try{backs();}catch(_){}
     document.querySelectorAll('.panel .pg-head').forEach(hd=>{
       const h2=hd.querySelector(':scope > h2'),p=hd.querySelector(':scope > p');if(!h2||!p)return;
       const pid=(hd.closest('.panel')||{}).id||'';
