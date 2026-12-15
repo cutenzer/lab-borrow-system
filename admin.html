@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-15a';
+const ADMIN_VERSION='2026-12-15b';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -5351,7 +5351,7 @@ async function doReturn(id,damaged,damageNote,depositAmount){
       comp+=q*p; if(q>0)lost[item.room+'__'+item.name]=(lost[item.room+'__'+item.name]||0)+q;
     });
     const finalRefund=damaged?Math.max(0,(depositAmount||0)-comp):depositAmount;
-    const body={status:damaged?'已歸還-損壞':'已歸還',actual_return:today,deposit_status:damaged?'損壞-照價賠償':'待退還'};
+    const body={status:damaged?'已歸還-損壞':'已歸還',actual_return:today,deposit_status:damaged?'損壞-照價賠償':((parseInt(depositAmount)||0)>0?'待退還':'不需要')};   // 2026-12-15：沒收保證金的單歸還後不再標「待退還」
     if(damaged){body.damage_note=damageNote;body.final_refund=finalRefund;}
     await sb('PATCH','borrow_records',{filter:'id=eq.'+id,body,prefer:'return=minimal'});
     // 推導模型：正常歸還不必加回 available（改狀態後自動回補）；損壞品視為報廢，從 total 扣除
@@ -11369,7 +11369,7 @@ function teSetChem(id){
 }
 // ── 學期實驗紀錄（後台）：這學期每一週做了什麼實驗；可以新增、補填、修改、刪除，也可以決定預約要不要出現在前台學期頁 ──
 const SR_SUBJ=['物理','化學','生物','地科','理化'];
-const SR_COL=SUBJ_COLOR;
+const SR_COL={...SUBJ_COLOR};   // 2026-12-15：複製一份，學期實驗紀錄／安排表維持原本顏色（其他畫面改成新的實驗室顏色）
 const SR_TYPE_FROM_PURPOSE={'探究':'探究','菁英':'菁英','選修':'選修','競賽':'競賽培訓','能力競賽':'競賽培訓','課程':'一般'}; // 前台的借用目的叫「能力競賽」（2026-11-01 補）
 let srRuns=[],srBks=[],srTerm=null,srSubj='全部',srMode='all',srLoaded=false;
 function srTpl(id){return tplById(id);}
@@ -15349,9 +15349,9 @@ function spkBindDrag(rootId,el){
 }
 @media(max-width:1099px){body.dawn-adm header{background:linear-gradient(90deg,#0e1636,#1f2a5c)!important}}
 body.dawn-adm .venue-table .period-cell small{display:block;font-size:10.5px;font-weight:400;color:#6a6f80;line-height:1.1}
-body.dawn-adm .venue-table tr.dw-noon>td{background-color:#fde7c2}
+body.dawn-adm .venue-table tr.dw-noon>td{background-color:#eee8dc}
 body.dawn-adm .venue-table tr.dw-noon>td.holiday-col,body.dawn-adm .venue-table tr.dw-noon>td.closed-col{background-color:revert-layer}
-body.dawn-adm .venue-table tr.dw-noon .period-cell{background:#f6cf8a!important;color:#6b4300}
+body.dawn-adm .venue-table tr.dw-noon .period-cell{background:#ddd5c5!important;color:#4f4a3f}
 body.dawn-adm .venue-table tr.dw-edge>td{background-color:#e8edf7}
 body.dawn-adm .venue-table tr.dw-edge>td.holiday-col,body.dawn-adm .venue-table tr.dw-edge>td.closed-col{background-color:revert-layer}
 body.dawn-adm .venue-table tr.dw-edge .period-cell{background:#d5ddee!important;color:#3d4f73}
@@ -15436,6 +15436,182 @@ body.dawn-adm .venue-table tr.dw-edge .period-cell{background:#d5ddee!important;
     if(tab==='purposes'){card();paint();fetchRow().then(paint);}
     if(tab==='venue')setTimeout(()=>{try{decorateVenue();}catch(_){}},0);
     return out;};}
+})();
+</script>
+<!-- ══════════════════════════════════════════════════════════════════
+     2026-12-15「同一套語言」後台（dawn-adm-1215）
+     ‧ 只加在檔尾；把 DW_ADM15_ON 改成 false 就回到 12/14 的樣子
+     ‧ 內容：顏色＝實驗室（跟前台同一套，跨科第 6 色）、場地「全部實驗室」改成「一天 × 五間」、
+             說明文字收進「?」、器材借用沒有待審核就先開「尚未歸還」、用途篩選讀資料庫
+     ‧ 學期實驗紀錄（含 A3／Excel 安排表）的顏色不動：SR_COL 在原程式先複製了一份舊顏色
+     ══════════════════════════════════════════════════════════════════ -->
+<style id="dawn-adm-1215">
+/* 場地色塊：顏色＝實驗室、白字；待審核白底虛線；衝突紅框照舊 */
+body.dw15a .venue-booking.dwl{background:var(--c)!important;color:#fff!important;outline:0}
+body.dw15a .venue-booking.dwl.st-pending{background:#fff!important;color:var(--c)!important;outline:2px dashed var(--c);outline-offset:-2px}
+body.dw15a .venue-booking.dwl.st-conflict{outline:2px solid #b42318!important;outline-offset:-2px}
+body.dw15a .venue-booking.dwl.st-rejected{opacity:.5;text-decoration:line-through}
+body.dw15a .venue-booking.dwl .vb-tag{background:rgba(255,255,255,.9);color:#1c1f2a}
+/* 一天 × 五間 */
+.dwa-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.dwa-days[hidden]{display:none}
+.dwa-days button{border:0;border-radius:10px;padding:7px 4px;background:#f3eee5;color:#1c1f2a;font:14px 'Noto Sans TC',sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;line-height:1.3;min-width:0}
+.dwa-days button b{font-size:14.5px}
+.dwa-days button small{font-size:12px;color:#6a6f80}
+.dwa-days button em{font-style:normal;font-size:11.5px;font-weight:700;color:#7a5200}
+.dwa-days button.wk{background:#fdf2f8}
+.dwa-days button.today{box-shadow:inset 0 -3px 0 #e0b64a}
+.dwa-days button.on{background:#141d45;color:#fff}.dwa-days button.on small{color:#cdd3f5}.dwa-days button.on em{color:#ffd166}
+.venue-table.dwa-day th.dwa-lh{color:#fff;background:var(--c)!important;font-size:14px}
+.venue-table.dwa-day th.dwa-lh small{display:block;font-size:11.5px;font-weight:400;opacity:.9}
+.venue-table.dwa-day td.vcell{min-width:120px}
+@media(max-width:700px){.dwa-days{grid-template-columns:repeat(7,minmax(44px,1fr));overflow-x:auto}.dwa-days button{padding:6px 2px}.dwa-days button em{display:none}.venue-table.dwa-day td.vcell{min-width:64px}}
+/* 說明收進「?」 */
+body.dw15a .pg-head>p,body.dw15a #panel-venue .vn-legend,body.dw15a #luHint,body.dw15a .cb2-legend,body.dw15a #tplList .empty p+p,body.dw15a .ctx-tip.dwa-hide{display:none!important}
+.dwa-q{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:10px;border-radius:50%;border:1px solid var(--border,#ddd6c7);background:var(--surface,#fff);color:var(--text2,#6a6f80);font:700 14px 'Noto Sans TC',sans-serif;cursor:pointer;vertical-align:middle;padding:0}
+.dwa-q:hover,.dwa-q:focus-visible{color:#141d45;border-color:#141d45;outline:none}
+.dwa-sw{display:flex;align-items:center;gap:10px;padding:4px 0}
+.dwa-sw i{flex:none;width:44px;height:22px;border-radius:6px}
+</style>
+<script id="dawn-adm-1215-js">
+(function(){
+  const DW_ADM15_ON=true;        // ← 改成 false：回到 12/14 的樣子
+  if(!DW_ADM15_ON)return;
+  document.body.classList.add('dw15a');
+  // ── 1. 顏色：跟前台同一套（中間色、白字）；跨科（科學研究方法）第 6 色 ──
+  const COL={'化學':'#bc6a35','理化':'#8c65a6','物理':'#5277b8','生物':'#3f8a60','地科':'#9a7a2c','複合':'#c0566f'};
+  const isComp=b=>!!b&&[b.purpose,b.course_type].some(x=>/^(科學研究方法|科研方法|科學研究)$/.test(String(x||'').trim()));
+  try{['化學','理化','物理','生物','地科'].forEach(k=>{SUBJ_COLOR[k]=COL[k];});}catch(_){}
+  try{LABS.forEach(l=>{const k=String(l[0]).replace('實驗室','');if(COL[k])l[1]=COL[k];});}catch(_){}
+  const ORDER=['化學','理化','物理','生物','地科'];
+  const FULL={'化學':'化學實驗室','理化':'理化實驗室','物理':'物理實驗室','生物':'生物實驗室','地科':'地科實驗室'};
+  const TIMES={'第1節':'08:00','第2節':'09:00','第3節':'10:00','第4節':'11:00','第5節':'13:10','第6節':'14:10','第7節':'15:10','第8節':'16:10'};
+  const colorFor=(b,lab)=>isComp(b)?COL['複合']:(COL[lab]||'#6a6f80');
+  // ── 2. 場地：「全部實驗室」＝一天 × 五間（跟前台首頁同一張）；選某一間＝那間 × 一週（原本的） ──
+  let admDay=null,last=null;
+  function chip(b,ds,period,vf,lab){
+    const st=b.periodStatus==='已拒絕'?'st-rejected':(b.periodStatus==='待審核'?'st-pending':'st-approved');
+    const cf=b.periodStatus==='待審核'&&venueSlotConflict(ds,period,vf,b.id);
+    const tag=cf?'<span class="vb-tag">衝突</span>':b.periodStatus==='待審核'?'<span class="vb-tag">待審</span>':'';
+    return `<div style="--c:${colorFor(b,lab)}" class="venue-booking dwl ${st}${cf?' st-conflict':''}" data-bid="${escH(b.id)}" title="${venueLabel(b)}" onclick="clickAdminBooking(${ja(b.id)},'${ds}','${period}','${vf}')"><span class="vb-txt">${venueLabel(b).replace(/-/g,'-<wbr>')}</span>${tag}</div>`;
+  }
+  function dayTabs(dates,expanded){
+    let box=document.getElementById('dwaDays');
+    const wrap=document.querySelector('#panel-venue .venue-table-wrap');if(!wrap)return;
+    if(!box){box=document.createElement('div');box.id='dwaDays';box.className='dwa-days';box.setAttribute('role','group');box.setAttribute('aria-label','看哪一天');wrap.before(box);
+      box.addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b||!last)return;admDay=b.dataset.d;window.renderAdminVenueTable(last[0],last[1]);});}
+    const today=fmtDate(new Date());
+    box.innerHTML=dates.map((d,i)=>{const ds=fmtDate(d),h=holidayForDate(ds);
+      const pend=expanded.filter(b=>b.displayDate===ds&&b.periodStatus==='待審核').length;
+      const bl=ORDER.filter(l=>blockForA(ds,FULL[l]));const k=bl.length?blockForA(ds,FULL[bl[0]]):null;
+      const tag=h?holTag(h):(k?(ds===k.center_date?'抽測':'暫停'):'');
+      return `<button type="button" data-d="${ds}" class="${ds===admDay?'on':''} ${ds===today?'today':''} ${isWeekendDate(d)||h?'wk':''}" aria-pressed="${ds===admDay}"><b>週${DAYS[i]}</b><small>${fmtDateTW(d)}${ds===today?' 今天':''}</small>${pend?`<small>${pend} 待審</small>`:''}${tag?`<em>${escH(tag)}</em>`:''}</button>`;}).join('');
+    box.hidden=false;
+  }
+  function renderDay(dates,expanded){
+    const table=document.getElementById('adminVenueTable');if(!table)return;
+    const ds5=dates.map(fmtDate),today=fmtDate(new Date());
+    if(!admDay||!ds5.includes(admDay))admDay=ds5.includes(today)?today:ds5[0];
+    dayTabs(dates,expanded);
+    const ds=admDay;
+    const mine=l=>expanded.filter(b=>b.displayDate===ds&&b.displayVenue===FULL[l]);
+    let h=`<thead><tr><th>節次</th>${ORDER.map(l=>{const n=mine(l).filter(b=>b.periodStatus!=='已拒絕').length;return `<th class="dwa-lh" style="--c:${COL[l]}">${window.innerWidth<=700?l:l+'實驗室'}<small>${n?n+' 節':'空'}</small></th>`;}).join('')}</tr></thead><tbody>`;
+    PERIODS.forEach((period,pi)=>{
+      const edge=period==='早休'||period==='晚上',noon=period==='午休';
+      h+=`<tr class="period-group-start ${pi%2?'band-shade':''} ${noon?'dw-noon':''} ${edge?'dw-edge':''}"><td class="period-cell" data-dw="1">${period}${TIMES[period]?`<small>${TIMES[period]}</small>`:''}</td>`;
+      ORDER.forEach(l=>{
+        const vf=FULL[l],hc=holCls(holidayForDate(ds,period));
+        const here=mine(l).filter(b=>b.displayPeriod===period);
+        const blk=blockForA(ds,vf,period),bex=blkIsExamA(blk,ds,period);
+        h+=`<td class="vcell ${hc} ${here.length?'has-bk':''} ${here.length>1?'multi':''} ${blk?'blk-cell':''}" onclick="vcellTap(event,'${ds}','${period}','${vf}')">`;
+        if(blk)h+=`<div class="vblk-a ${bex?'exam':''}" title="${escH(blk.label||'實驗抽測')}：前台暫停預約，後台仍可新增">${escH(bex?(blk.label||'實驗抽測'):'暫停預約')}</div>`;
+        here.forEach(b=>{h+=chip(b,ds,period,vf,l);});
+        h+=`<button class="venue-add-admin" onclick="openAdminAddVenue('${ds}','${period}','${vf}')" aria-label="${escH('新增 '+l+'實驗室 '+ds+' '+period)}">＋</button></td>`;
+      });
+      h+='</tr>';
+    });
+    table.innerHTML=h+'</tbody>';
+    table.classList.add('dwa-day');
+  }
+  if(typeof window.renderAdminVenueTable==='function'){
+    const prev=window.renderAdminVenueTable;
+    window.renderAdminVenueTable=function(dates,expanded){
+      last=[dates,expanded];
+      const table=document.getElementById('adminVenueTable');
+      if(!adminVenueLabFilter){renderDay(dates,expanded);return;}
+      if(table)table.classList.remove('dwa-day');
+      const box=document.getElementById('dwaDays');if(box)box.hidden=true;
+      const r=prev.apply(this,arguments);
+      // 只看一間：色塊也換成實驗室顏色（跨科第 6 色）
+      try{const lab=adminVenueLabFilter;table.querySelectorAll('.venue-booking[data-bid]').forEach(el=>{
+        const b=allVenueBookings.find(x=>String(safeId(x.id))===el.dataset.bid||String(x.id)===el.dataset.bid);
+        el.className=el.className.replace(/\bcat-\S+/g,'').trim()+' dwl';el.style.setProperty('--c',colorFor(b,lab));});}catch(_){}
+      return r;
+    };
+  }
+  // 第一次打開（沒選過哪一間）：預設「全部實驗室」＝一天 × 五間
+  if(typeof window.initAdminVenueLab==='function'){
+    const oi=window.initAdminVenueLab;
+    window.initAdminVenueLab=function(){
+      const was=adminVenueLabInit;let saved=null;try{saved=localStorage.getItem('adminVenueLab');}catch(_){}
+      const r=oi.apply(this,arguments);
+      if(!was&&saved===null){adminVenueLabFilter='';document.querySelectorAll('#adminVenueLabTabs .purpose-tab').forEach(t=>t.classList.toggle('active',t.dataset.lab===''));}
+      return r;
+    };
+  }
+  // ── 3. 說明文字收進「?」（星空 12/15：說明不佔版面）──
+  const sw=(c,t)=>`<div class="dwa-sw"><i style="${c}"></i><span>${t}</span></div>`;
+  const VENUE_HELP=()=>ORDER.map(l=>sw('background:'+COL[l],l+'實驗室')).join('')+sw('background:'+COL['複合'],'跨科課程（科學研究方法）')
+    +sw('background:#fff;outline:2px dashed '+COL['物理']+';outline-offset:-2px','待審核')+sw('background:#fff;outline:2px solid #b42318;outline-offset:-2px','撞到已核准')
+    +sw('background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border:1px solid #e9c487','抽測／暫停：前台不能預約，後台仍可新增')
+    +'<p style="margin-top:10px;font-size:14px;color:var(--text2)">左邊選「全部實驗室」：一天 × 五間，上面點哪一天；選某一間：那間 × 一週。滑過格子出現 ＋ 可新增。</p>';
+  const EXTRA={
+    'panel-venue':VENUE_HELP,
+    'panel-chemicals':()=>{const l=document.querySelector('.cb2-legend');return l?`<p style="margin-top:8px">${escH(l.textContent.trim())}</p>`:'';},
+    'panel-templates':()=>'<p style="margin-top:8px">按右上角「＋ 新增」，或從「⋯ 更多」上傳老師的實驗紀錄表。</p>'
+  };
+  function modal(title,html){showModal(title,html,[{label:'知道了',cls:'btn-primary',fn:'closeModal()'}]);}
+  function addQ(host,title,getHtml){
+    if(!host||host.querySelector(':scope > .dwa-q'))return;
+    const b=document.createElement('button');b.type='button';b.className='dwa-q';b.textContent='?';b.setAttribute('aria-label',title+'說明');b.title=title+'說明';
+    b.addEventListener('click',e=>{e.stopPropagation();modal(title,getHtml());});host.appendChild(b);
+  }
+  function sweep(){
+    document.querySelectorAll('.panel .pg-head').forEach(hd=>{
+      const h2=hd.querySelector(':scope > h2'),p=hd.querySelector(':scope > p');if(!h2||!p)return;
+      const pid=(hd.closest('.panel')||{}).id||'';
+      addQ(h2,h2.textContent.replace('?','').trim(),()=>`<p style="line-height:1.7">${escH(p.textContent.trim())}</p>`+(EXTRA[pid]?EXTRA[pid]():''));
+    });
+    const lt=document.querySelector('#labUseCard .card-title');
+    if(lt)addQ(lt,'使用率怎麼算',()=>{const h=document.getElementById('luHint');return `<p style="line-height:1.7">${escH(h?h.textContent.trim():'')}</p>`;});
+    document.querySelectorAll('.ctx-tip').forEach(t=>{if(t.textContent.includes('週次在週曆上方選'))t.classList.add('dwa-hide');});
+  }
+  let sT=0;const sweepSoon=()=>{if(sT)return;sT=requestAnimationFrame(()=>{sT=0;try{sweep();}catch(_){}});};
+  const root=document.getElementById('adminWrap')||document.body;
+  new MutationObserver(sweepSoon).observe(root,{childList:true,subtree:true});
+  sweepSoon();
+  // ── 4. 器材借用：沒有待審核、但有尚未歸還的，先開「尚未歸還」 ──
+  // ── 5. 用途篩選：讀資料庫的借用目的（原本寫死 5 個，少了探究、選修、菁英、能力競賽）──
+  if(typeof window.showTab==='function'){
+    const s=window.showTab;
+    window.showTab=function(tab){
+      try{if(tab==='borrow'&&borrowLastTab==='pending'&&Array.isArray(allRecords)){
+        const pend=allRecords.some(r=>r.status==='待審核'),out=allRecords.some(r=>r.status==='已核准'||r.status==='逾期');
+        if(!pend&&out)borrowLastTab='return';}}catch(_){}
+      const r=s.apply(this,arguments);sweepSoon();return r;
+    };
+  }
+  if(typeof window.renderPurposeTabs==='function'){
+    window.renderPurposeTabs=function(panel){
+      const el=document.getElementById(panel+'PurposeTabs');if(!el)return;
+      const db=(Array.isArray(adminPurposeList)?adminPurposeList:[]).filter(p=>p&&p.is_active!==false&&p.name).sort((a,b)=>(a.sort||0)-(b.sort||0)).map(p=>String(p.name));
+      const base=db.length?db:PURPOSES.filter(p=>p!=='全部');
+      const extra=[...new Set((allRecords||[]).map(r=>String(r.purpose||'').trim()).filter(x=>x&&!base.includes(x)))];
+      const list=[...base,...extra];
+      el.innerHTML=list.map(p=>`<button type="button" class="purpose-tab ${currentPurposeFilter[panel]===p?'active':''}" aria-pressed="${currentPurposeFilter[panel]===p}" data-pp="${escH(p)}">${escH(p)}</button>`).join('');
+      if(!el.dataset.dwa){el.dataset.dwa='1';el.addEventListener('click',e=>{const b=e.target.closest('button[data-pp]');if(b)setPurposeFilter(panel,b.dataset.pp);});}
+    };
+  }
 })();
 </script>
 
