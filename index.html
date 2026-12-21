@@ -2123,7 +2123,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-15h · 實驗抽測期間暫停預約</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-21a · 首頁課表改成「各教室／整週」、一堂課一條對齊；器材頁依數量排櫃子、玻片用清單</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -3042,21 +3042,19 @@ function renderFloorplanLocations(){
         if(codesInGroup.length===1){
           const c=codesInGroup[0];
           const hasStock=codeMap.get(c).some(e=>parseInt(e.available)>0);
-          const safeC=c.replace(/'/g,"\\'");
-          return `<button type="button" class="room-tab" style="${hasStock?'':'opacity:.5'}" onclick="openFloorplanLocModal('${safeC}')">${c}（${codeMap.get(c).length}）</button>`;
+          return `<button type="button" class="room-tab" style="${hasStock?'':'opacity:.5'}" onclick="openFloorplanLocModal(${ja(c)})">${escH(c)}（${codeMap.get(c).length}）</button>`;
         }
-        return `<button type="button" class="room-tab ${expanded?'active':''}" onclick="toggleFloorplanGroup('${key}')">${key} 系列（共${totalCount}）${expanded?'▲':'▼'}</button>`;
+        return `<button type="button" class="room-tab ${expanded?'active':''}" onclick="toggleFloorplanGroup(${ja(key)})">${escH(key)} 系列（共${totalCount}）${expanded?'▲':'▼'}</button>`;
       }).join('')}
     </div>
     ${groupKeys.filter(k=>groups.get(k).length>1&&floorplanExpandedGroups.has(k)).map(key=>{
       const codesInGroup=groups.get(key).sort(naturalCodeCompare);
       return `<div style="margin-top:8px;padding:10px;background:var(--surface2);border-radius:8px">
-        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">${key} 系列細項：</div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">${escH(key)} 系列細項：</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           ${codesInGroup.map(c=>{
             const hasStock=codeMap.get(c).some(e=>parseInt(e.available)>0);
-            const safeC=c.replace(/'/g,"\\'");
-            return `<button type="button" class="room-tab" style="${hasStock?'':'opacity:.5'}" onclick="openFloorplanLocModal('${safeC}')">${c}（${codeMap.get(c).length}）</button>`;
+            return `<button type="button" class="room-tab" style="${hasStock?'':'opacity:.5'}" onclick="openFloorplanLocModal(${ja(c)})">${escH(c)}（${codeMap.get(c).length}）</button>`;
           }).join('')}
         </div>
       </div>`;
@@ -5819,14 +5817,20 @@ function renderEquipBrowse(items){
   const byRoom=new Map();
   items.forEach((e,i)=>{const c=eqtCab(e.location);if(!byRoom.has(e.room))byRoom.set(e.room,new Map());const m=byRoom.get(e.room);if(!m.has(c.key))m.set(c.key,{c,list:[]});m.get(c.key).list.push([e,i]);});
   const rooms=[...byRoom.keys()].sort((a,b)=>(roomOrder.indexOf(a)+1||99)-(roomOrder.indexOf(b)+1||99));
-  let body='',bar='';
+  let body='',bar='';window._eqtSl={};
   rooms.forEach(room=>{
     const groups=[...byRoom.get(room).values()].sort((a,b)=>a.c.sort<b.c.sort?-1:a.c.sort>b.c.sort?1:0);
     if(rooms.length>1)body+=`<h3 class="eqt-room" id="${eqtId(room,'')}">${escH(rn(room))}<small>${groups.reduce((n,g)=>n+g.list.length,0)} 項</small></h3>`;
+    let secs='';
     groups.forEach(g=>{
-      // 每個櫃位一個區塊：上面一條深色標籤（櫃位名稱＋幾項），區塊之間留空，一眼分得出哪些在同一格
-      body+=`<section class="eqt-sec" aria-label="${escH(g.c.label)}"><div class="eqt-gh" id="${eqtId(room,g.c.key)}"><b>${escH(g.c.key.startsWith('x:')||g.c.key==='~'?g.c.label:g.c.key)}</b>${g.c.series?`<span>${escH(g.c.label.replace(g.c.key,'').trim())}</span>`:''}${typeof window.slIsSet==='function'&&window.slIsSet(g.list.map(x=>x[0]))?`<button type="button" class="eqt-sl" onclick="slCabOpen(${ja(room)},${ja(g.c.key)})">玻片清單</button>`:''}<small>${g.list.length} 項</small></div><div class="eqt-grid">${g.list.map(([e,i])=>eqtTile(e,i,dup(e))).join('')}</div></section>`;
+      // 每個櫃位一個框，上面深色標籤。怎麼排看裡面有幾項（2026-12-21）：
+      //   編號玻片 → 文字清單；超過 24 項 → 先鋪 2 排，按了再展開；8 項以內 → 跟隔壁櫃並排（寬度由 eqtFit 量螢幕決定）
+      const es=g.list.map(x=>x[0]),id=eqtId(room,g.c.key),n=es.length,sl=typeof window.slIsSet==='function'&&window.slIsSet(es)&&!!g.c.series;
+      if(sl)window._eqtSl[id]={room,code:g.c.key,items:es};
+      const kind=g.c.series?g.c.label.replace(g.c.key,'').trim()+(sl?'・永久玻片':''):'';
+      secs+=`<section class="eqt-sec" data-n="${n}" data-kind="${sl?'sl':n>EQT_FOLD?'big':n<=8?'small':''}" aria-label="${escH(g.c.label)}"><div class="eqt-gh" id="${id}"><b>${escH(g.c.key.startsWith('x:')||g.c.key==='~'?g.c.label:g.c.key)}</b>${kind?`<span>${escH(kind)}</span>`:''}<small>${n} 項</small></div>${sl?`<div class="eqt-slp" data-slp="${id}"></div>`:`<div class="eqt-grid">${g.list.map(([e,i])=>eqtTile(e,i,dup(e))).join('')}</div>${n>EQT_FOLD?`<button type="button" class="eqt-more" data-more="${id}"></button>`:''}`}</section>`;
     });
+    body+=`<div class="eqt-pack">${secs}</div>`;
     // 黏住那條的下拉：選了某間教室＝每個系列一個（BA 鐵櫃 ▾ → BA01、BA02…）；全部教室＝每間教室一個
     if(rooms.length===1){
       const ser=new Map(),other=[];
@@ -5844,7 +5848,41 @@ function renderEquipBrowse(items){
   const roomDD=eqtRoomDD(roomSel),help=EQT_HELP;
   grid.innerHTML=`<div class="eqt-bar">${roomDD}${bar}${help}</div>`+body;
   eqtCount('');
+  if(typeof window.slInlineAll==='function')window.slInlineAll();
+  eqtFit();requestAnimationFrame(eqtFit);
 }
+// ── 2026-12-21 依螢幕寬度排櫃子 ──
+// EQT_FOLD：超過幾項就先收起來；_eqtOpen：使用者按過「展開」的櫃子（換頁回來還記得）
+const EQT_FOLD=24,_eqtOpen=new Set();
+function eqtFit(){
+  const g=document.getElementById('equipBrowseGrid');if(!g)return;
+  const packs=[...g.querySelectorAll('.eqt-pack')];if(!packs.length)return;
+  const W=packs[0].clientWidth;if(!W)return;            // 頁面還沒顯示，等它有寬度再排（見下面的 ResizeObserver）
+  const phone=window.matchMedia('(max-width:700px)').matches,C=phone?3:Math.max(3,Math.floor((W+10)/134));   // 一排放幾張
+  const secs=[...g.querySelectorAll('.eqt-sec')],only=secs.filter(x=>x.style.display!=='none').length===1;
+  packs.forEach(p=>p.style.setProperty('--cols',C));
+  secs.forEach(sec=>{
+    const n=+sec.dataset.n,kind=sec.dataset.kind,span=kind==='small'&&n<C?n:C;
+    sec.style.gridColumn='span '+span;sec.style.setProperty('--in',span);
+    sec.classList.toggle('one',span===1);
+    if(kind!=='big')return;
+    const btn=sec.querySelector('.eqt-more'),id=btn.dataset.more,open=only||_eqtOpen.has(id),keep=C*2;
+    [...sec.querySelectorAll('.eqt')].forEach((t,i)=>{t.hidden=!open&&i>=keep;});
+    btn.hidden=only||n<=keep;btn.textContent=open?'收起來':`還有 ${n-keep} 項，展開`;btn.setAttribute('aria-expanded',String(open));
+  });
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest&&ev.target.closest('.eqt-more');if(!b)return;
+  const id=b.dataset.more,was=_eqtOpen.has(id);
+  if(was)_eqtOpen.delete(id);else _eqtOpen.add(id);
+  eqtFit();
+  if(was){const h=document.getElementById(id),bar=document.querySelector('#equipBrowseGrid .eqt-bar');   // 收起來：回到這一櫃的開頭
+    if(h){const top=(typeof pageStickTop==='function'?pageStickTop():0)+(bar?bar.offsetHeight:0)+8,y=h.getBoundingClientRect().top;if(y<top)window.scrollBy({top:y-top,behavior:'auto'});}}
+});
+document.addEventListener('DOMContentLoaded',()=>{
+  const g=document.getElementById('equipBrowseGrid');if(!g||!('ResizeObserver' in window))return;
+  let w=0;new ResizeObserver(()=>{if(g.clientWidth!==w){w=g.clientWidth;eqtFit();}}).observe(g);
+});
 // 點小圖卡 → 器材資料卡；選櫃位 → 捲過去（扣掉頁首和黏住那條的高度）
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('#equipBrowseGrid .eqt');if(!b)return;const e=(window._browseItems||[])[+b.dataset.eqt];if(e)openEquipDetailFor(e,applyEquipBrowseFilter);});
 document.addEventListener('change',ev=>{
@@ -9165,7 +9203,7 @@ body.sl-ov-on{overflow:hidden}
     if(!tplLoading){tplLoading=true;
       sb('GET','course_templates',{order:'name'}).then(r=>{
         r=Array.isArray(r)?r:[];tplRows=typeof tplLatestOnly==='function'?tplLatestOnly(r):r;
-      }).catch(()=>{tplRows=[];}).finally(()=>{tplLoading=false;refreshAll();});
+      }).catch(()=>{tplRows=[];}).finally(()=>{tplLoading=false;refreshAll();if(window.slInlineAll)window.slInlineAll();});
     }
     return [];
   }
@@ -9323,7 +9361,7 @@ body.sl-ov-on{overflow:hidden}
   // 捲到某一列：扣掉黏在上面那條（和頁面標題列）的高度，不會被擋住
   function slScrollTo(ctx,el){
     const wrap=el.closest('.sl'),stick=wrap&&wrap.querySelector('.sl-stick');
-    const sc=el.closest('#modalBody');
+    const sc=el.closest('#modalBody,.sl-ov-b');
     const top=(sc?sc.getBoundingClientRect().top:0)+(sc?0:pageStickTop())+(stick?stick.offsetHeight:0)+8;
     const d=el.getBoundingClientRect().top-top;
     if(sc)sc.scrollBy({top:d,behavior:'smooth'});else window.scrollBy({top:d,behavior:'smooth'});
@@ -9419,7 +9457,7 @@ body.sl-ov-on{overflow:hidden}
     ov.querySelector('#slOvT').textContent=slCab?`${slCab.code} 永久玻片清單`:'永久玻片清單';
     ov.querySelector('.sl-ov-s').textContent=A.cabs.map(c=>`${rn(c.room)} ${c.code}`).join('、')+`・共 ${A.items.length} 項`;
   }
-  window.slCabOpen=function(room,code){window.slAllOpen({room,code});};
+  window.slCabOpen=function(room,code,keep){window.slAllOpen({room,code,keep});};   // keep：直接看某一片，不要跳出鍵盤
   window.slAllOpen=function(f){slCab=f&&f.room?f:null;
     if(!ov){ov=document.createElement('div');ov.className='sl-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','slOvT');
       ov.innerHTML='<div class="sl-ov-box"><div class="sl-ov-h"><div><b id="slOvT">永久玻片清單</b><span class="sl-ov-s"></span></div><button type="button" class="sl-ov-x" aria-label="關閉" onclick="slAllClose()">✕</button></div><div class="sl-ov-b"></div></div>';
@@ -9427,9 +9465,9 @@ body.sl-ov-on{overflow:hidden}
       document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&ov&&ov.classList.contains('show')&&!document.querySelector('#lightbox.show'))slAllClose();});
       document.body.appendChild(ov);}
     ov.classList.add('show');document.body.classList.add('sl-ov-on');paintAll();
-    setTimeout(()=>{const q=ov.querySelector('.sl-q');if(q)q.focus({preventScroll:true});},50);
+    if(!(f&&f.keep))setTimeout(()=>{const q=ov.querySelector('.sl-q');if(q)q.focus({preventScroll:true});},50);
   };
-  window.slAllClose=function(){if(ov){ov.classList.remove('show');document.body.classList.remove('sl-ov-on');}};
+  window.slAllClose=function(){if(ov){ov.classList.remove('show');document.body.classList.remove('sl-ov-on');if(window.slInlineAll)window.slInlineAll();}};   // 關掉後，器材頁那份清單的「已選幾片」跟著更新
   window.slMap=function(id){const e=itemById('all',id);if(!e)return;slAllClose();if(typeof jumpToFloorplanLocation==='function')jumpToFloorplanLocation(e.room,e.location,e.name);};
   // 器材借用頁的搜尋
   if(typeof window.renderLocSearchSection==='function'){
@@ -9445,6 +9483,49 @@ body.sl-ov-on{overflow:hidden}
   if(hr2&&'MutationObserver' in window){
     new MutationObserver(()=>{try{const i=document.getElementById('heroSearch');addCard(hr2,i&&i.value);}catch(err){}}).observe(hr2,{childList:true});
   }
+  // ── 2026-12-21 器材頁：櫃子裡直接放短版清單（常用／編號／玻片組＋搜尋），點一片或「看全部」打開上面那個大視窗 ──
+  const PS={};   // 每一櫃各記各的：分頁、搜尋字、從幾號開始、看哪一盒
+  const slpMax=()=>window.matchMedia('(max-width:700px)').matches?5:21;
+  function slpData(id){
+    const c=(window._eqtSl||{})[id];if(!c)return null;
+    const set=build(c.items),s=PS[id]||(PS[id]={tab:'',q:'',from:1,box:0});
+    return {c,set,s,com:set.nums.filter(x=>x.used.length)};
+  }
+  function slpBody(id){
+    const D=slpData(id);if(!D)return '';const {c,set,s,com}=D,max=slpMax();
+    const tab=s.tab||(com.length?'c':'n'),q=s.q.trim();
+    const bks=Object.keys(set.boxes).map(Number).sort((a,b)=>a-b);
+    let list,note='',jump='';
+    const jb=(on,v,t)=>`<button type="button" class="${on?'on':''}" data-j="${v}">${t}</button>`;
+    if(q){list=set.all.filter(x=>match(x,q));note=list.length?`找到 ${list.length} 項${list.length>max?`，先列 ${max} 項`:''}`:'找不到符合的玻片';}
+    else if(tab==='c'){list=com;note=com.length?'課綱實驗會用到的':(tplLoading?'讀取課綱實驗中…':'還沒有課綱實驗列入這些玻片');}
+    else if(tab==='b'){const k=set.boxes[s.box]||s.box===-1?s.box:(bks[0]??-1);list=k===-1?set.others:set.boxes[k].list;
+      jump=bks.map(b=>jb(b===k,b,`組${b}${set.boxes[b].tag?' '+escH(set.boxes[b].tag):''}（${set.boxes[b].list.length}）`)).join('')+(set.others.length?jb(k===-1,-1,`其他（${set.others.length}）`):'');}
+    else{list=set.nums.filter(x=>x.p.no>=s.from);const top=Math.max(0,...set.nums.map(x=>x.p.no));for(let k=1;k<=top;k+=30){const v=k===1?1:k-1;jump+=jb(s.from===v,v,pad(v));}}
+    const row=x=>{const e=x.e,n=(selectedItems[e.room+'__'+e.name]||{}).quantity||0;
+      return `<button type="button" class="slp-r" data-id="${escH(String(e.id))}"><span class="sl-no">${label(x)}</span><span class="sl-nm">${escH(e.name)}${n>0?`<span class="qn">${n}</span>`:''}</span>${avHtml(e)}</button>`;};
+    return `${jump&&!q?`<div class="slp-j">${jump}</div>`:''}${note?`<span class="slp-nt">${note}</span>`:''}`+'\u0000'+(list.length?`<div class="slp-list">${list.slice(0,max).map(row).join('')}</div>`:'');
+  }
+  function slpPaint(el,full){
+    const id=el.dataset.slp,D=slpData(id);if(!D)return;
+    const {c,set,s,com}=D,tab=s.tab||(com.length?'c':'n'),nBox=Object.keys(set.boxes).length+(set.others.length?1:0);
+    const t=(k,l,n)=>`<button type="button" role="tab" aria-selected="${tab===k&&!s.q.trim()}" data-tab="${k}">${l}<small>${n}</small></button>`;
+    if(full||!el.firstChild)el.innerHTML=`<div class="slp-body"><div class="slp-top"><div class="sl-seg" role="tablist" aria-label="玻片清單"></div><input class="sl-q" type="search" maxlength="40" placeholder="找編號或名稱，例：23、洋蔥" aria-label="在這一櫃找玻片"><span class="slp-mid" style="display:contents"></span><button type="button" class="slp-all">看全部 ${c.items.length} 項</button></div><div class="slp-out"></div></div>`;
+    el.querySelector('.sl-seg').innerHTML=t('c','常用',com.length)+t('n','編號',set.nums.length)+(nBox?t('b','玻片組',nBox):'');
+    const inp=el.querySelector('.sl-q');if(inp.value!==s.q)inp.value=s.q;
+    const [mid,out]=slpBody(id).split('\u0000');el.querySelector('.slp-mid').innerHTML=mid;el.querySelector('.slp-out').innerHTML=out;
+  }
+  window.slInlineAll=()=>document.querySelectorAll('.eqt-slp').forEach(el=>slpPaint(el));
+  document.addEventListener('input',ev=>{const el=ev.target.closest&&ev.target.closest('.eqt-slp');if(!el||!ev.target.matches('.sl-q'))return;PS[el.dataset.slp].q=ev.target.value;slpPaint(el);});
+  document.addEventListener('click',ev=>{
+    const el=ev.target.closest&&ev.target.closest('.eqt-slp');if(!el)return;
+    const b=ev.target.closest('button');if(!b)return;
+    const id=el.dataset.slp,s=PS[id],c=(window._eqtSl||{})[id];if(!s||!c)return;
+    if(b.dataset.tab){s.tab=b.dataset.tab;s.q='';slpPaint(el);}
+    else if(b.dataset.j){const v=parseInt(b.dataset.j);if((s.tab||'')==='b')s.box=v;else s.from=v;slpPaint(el);}
+    else if(b.classList.contains('slp-all'))slCabOpen(c.room,c.code);
+    else if(b.dataset.id){slCabOpen(c.room,c.code,true);slOpen('all',b.dataset.id,1);}
+  });
   window.slIsSet=isSet;window.slParse=parse;
 })();
 </script>
@@ -9555,9 +9636,29 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .eqt-all{display:none}
 @media(max-width:700px){.eqt-bar .eqt-ser{display:none!important}.eqt-bar .eqt-all{display:block;flex:1 1 0!important;min-width:0;max-width:none!important}.eqt-bar .eqt-room-dd{flex:1 1 0!important;min-width:0;max-width:none!important}}
 .eqt-found{font-size:13px;color:var(--text2);white-space:nowrap}
-.eqt-sl{margin-left:auto;flex:none;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:600;border-radius:7px;padding:3px 10px;cursor:pointer}
-.eqt-sl:hover{background:rgba(255,255,255,.12)}.eqt-sl:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.eqt-sl+small{margin-left:10px!important}
+/* 2026-12-21 櫃子依數量排：小櫃並排、大櫃先收 2 排、玻片用清單 */
+.eqt-pack{display:grid;grid-template-columns:repeat(var(--cols,8),minmax(0,1fr));gap:14px 10px;margin-top:14px}
+.eqt-pack .eqt-sec{margin:0;min-width:0;grid-column:1/-1}
+.eqt-pack .eqt-grid{grid-template-columns:repeat(var(--in,8),minmax(0,1fr))}
+.eqt-pack .eqt-gh b,.eqt-pack .eqt-gh small{white-space:nowrap}.eqt-pack .eqt-gh span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eqt-sec.one .eqt-gh span{display:none}.eqt-sec.one .eqt-gh{gap:4px}
+.eqt[hidden],.eqt-more[hidden]{display:none}
+.eqt-more{display:block;width:100%;min-height:44px;margin-top:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--accent);font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+.eqt-more:hover{border-color:var(--accent)}.eqt-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.slp-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.slp-top .sl-seg button{padding:7px 12px;font-size:14px}
+.slp-top .sl-q{flex:0 1 250px;max-width:none;height:38px;font-size:14px;margin:0}
+.slp-j{display:flex;flex-wrap:wrap;gap:6px}
+.slp-j button{min-height:34px;padding:0 11px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.slp-j button.on{background:#2f353a;border-color:#2f353a;color:#fff}
+.slp-nt{font-size:13px;color:var(--text2)}
+.slp-all{margin-left:auto;min-height:38px;padding:0 15px;border:0;border-radius:9px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.slp-list{margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:26px;align-content:start}
+.slp-out{min-height:270px}
+.slp-r{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:36px;padding:0 2px;border:0;border-bottom:1px solid var(--surface2);background:none;color:var(--text);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.slp-r:hover{background:var(--surface2)}.slp-r:focus-visible,.slp-all:focus-visible,.slp-j button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.slp-r .qn{background:var(--accent);color:#fff;border-radius:9px;padding:0 7px;margin-left:6px;font:700 12px/18px 'DM Mono',monospace}
+@media(max-width:700px){.eqt-pack{gap:12px 8px}.eqt-pack .eqt-gh{padding:7px 9px;font-size:13px}.eqt-sec.one .eqt-gh b{font-size:14px;letter-spacing:0}.slp-top .sl-q{flex:1 1 100%;order:-1;height:44px;font-size:16px}.slp-top .sl-seg button{padding:10px 13px}.slp-out{min-height:226px}.slp-list{grid-template-columns:minmax(0,1fr);padding:2px 11px}.slp-r{min-height:42px}.slp-body{display:flex;flex-direction:column;gap:9px}.slp-top{display:contents}.slp-top .sl-seg{align-self:flex-start}.slp-top .sl-q{flex:none;width:100%}.slp-out{order:5;min-height:218px}.slp-list{margin:0}.slp-all{width:100%;min-height:44px;order:9}}
 .eqt-help{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:6px 4px}
 .eqt-help:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 #page-equipment .eq-shell:has(.eqt-bar) .eq-toolbar{display:none}
@@ -9667,6 +9768,7 @@ body.fp-sheet-open .top-fab{display:none}
         if(!shown){cab='';sel.value='';sel.classList.remove('on');g.querySelectorAll('.eqt-sec,.eqt-room').forEach(x=>x.style.display='');}
         else{const t=document.createElement('div');t.className='eqc-only';t.innerHTML='只顯示這一櫃 · <button type="button">看全部櫃位</button>';
           t.querySelector('button').addEventListener('click',()=>{cab='';filterEquipBrowse();});bar.after(t);}
+        if(typeof eqtFit==='function')eqtFit();
       }
     }catch(_){}
     return r;
@@ -10647,7 +10749,6 @@ body.dawn #hvWeekSel{text-align:center;text-align-last:center}
 .dwz-in{width:760px;margin:0}
 body.dwz-open{overflow:hidden}
 body.dwz-open .fm-btn,body.dwz-open .cart-fab{opacity:0!important;pointer-events:none}
-@media(max-width:600px){#dwBox .dw-grid,#dwBox .dw-wk{cursor:zoom-in}}
 @media(max-width:600px){
   .dwz .dw-card{padding:12px}.dwz .dw-days button{padding:8px 6px}.dwz .dw-days button b{font-size:15px}.dwz .dw-days button em{display:inline}
   .dwz .dw-h{font-size:15px}.dwz .dw-p{font-size:13px}.dwz .dw-p small{font-size:11.5px}
@@ -10655,6 +10756,27 @@ body.dwz-open .fm-btn,body.dwz-open .cart-fab{opacity:0!important;pointer-events
   .dwz .dw-wh{font-size:14px}.dwz .dw-wh em{font-size:11px}.dwz .dw-wl{font-size:13px}.dwz .dw-wl small{display:inline}
   .dwz .dw-chip{padding:2px 6px;font-size:12px;gap:3px}.dwz .dw-chip span{display:inline}.dwz .dw-wc{gap:3px;padding:3px}.dwz .dw-wf{font-size:12.5px;padding:3px 4px}.dwz .dw-wf small{font-size:11.5px}
 }
+/* ── 2026-12-21：課表色塊一堂課一條；「各教室」每節列出 5 間 ── */
+.dw-wc{flex-direction:column;flex-wrap:nowrap;gap:4px;padding:4px}
+.dw-b{display:grid;grid-template-columns:var(--g);gap:var(--gap,6px);justify-content:center;box-sizing:border-box;max-width:100%;padding:0 var(--pd,8px);border-radius:6px;background:var(--c);color:#fff;font:var(--fs,14px)/1.75 'Noto Sans TC',sans-serif;white-space:nowrap;overflow:hidden}
+.dw-b b{font-weight:700}.dw-b .k{text-align:center;overflow:hidden;text-overflow:ellipsis}.dw-b .w{text-align:left;overflow:hidden;text-overflow:ellipsis}
+.dw-b.min{display:block;width:100%;padding:0 1px;font-size:12.5px;line-height:21px;text-align:center;text-overflow:ellipsis}
+.dw-b.pend{background:#fff;color:var(--c);outline:1.5px dashed var(--c);outline-offset:-1.5px}
+.dw-b.fade{opacity:.45}
+.dw-rl,.dw-rc{display:flex;align-items:center;justify-content:center;min-width:0}
+.dw-rl{background:#f6f2e8;color:color-mix(in srgb,var(--c) 78%,#000);font-size:14px;font-weight:700}
+.dw-rc{box-sizing:border-box;margin:0;padding:1px 3px;background:#fff;border-right:0;border-bottom:0;font:700 12px 'Noto Sans TC',sans-serif;color:var(--dw-night)}
+button.dw-rc{cursor:pointer}
+.dw-rm>.dw-rl,.dw-rm>.dw-rc{border-top-color:#e6dfd1}
+.dw-rm>.first{border-top:2px solid var(--dw-night)}
+.dw-rc.today{background:#f5f6fd}.dw-rc.hol{background:#fdf2f8}.dw-rc.past{background:#ece7dd}
+.dw-rc.closed{background:repeating-linear-gradient(135deg,#e2e8f0 0 5px,#f8fafc 5px 10px)}
+.dw-rc.blkall{background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px)}
+.dw-rc.exam{background:#7a5200;color:#fff}
+.dw-rc.free:focus-visible{outline:2px solid var(--dw-night);outline-offset:-2px}
+@media(hover:hover){button.dw-rc:hover{outline:2px solid var(--dw-night);outline-offset:-2px}.dw-rc.free:hover::after{content:'＋ 預約'}}
+.dw-lsel{height:34px;margin:0;padding:0 6px;border:1px solid #d8d0c2;border-radius:10px;background:#fff;color:var(--dw-night);font:700 13.5px 'Noto Sans TC',sans-serif;width:auto;flex:1 1 56px;min-width:0;max-width:130px}
+@media(max-width:600px){#dwBox .dw-wc{padding:3px 2px;gap:3px}#dwBox .dw-rc{padding:1px 2px}.dw-rl{font-size:13px}#dwBox .dw-wl{font-size:14px}.dw-bar .dw-lsel{order:1}.dw-bar .dw-sp{display:none}.dw-bar .dw-seg{flex:none}.dw-bar .dw-btn.book{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.dw-box *{transition:none!important}}
 </style>
 <script id="dawn-1214-js">
@@ -10676,7 +10798,7 @@ body.dwz-open .fm-btn,body.dwz-open .cart-fab{opacity:0!important;pointer-events
   const pShort=p=>/^第\d節$/.test(p)?p:p;
   const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
   const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes();};
-  const st={view:LS.get('view','day'),lab:'',day:null,half:null};
+  const st={view:LS.get('view','day'),lab:'',half:null};   // view：day＝各教室、week＝整週（沿用舊名稱，老師之前選過的看法不會跑掉）
   let WIDE=false;   // 手機放大檢視：用電腦版的排法畫（寫完整名稱）
   const isNarrow=()=>!WIDE&&window.innerWidth<=600;
   const $=s=>document.querySelector(s);
@@ -10755,7 +10877,7 @@ body.dwz-open .fm-btn,body.dwz-open .cart-fab{opacity:0!important;pointer-events
   // ── 本週實驗室 ──
   function ensureBox(){
     let box=$('#dwBox');
-    if(!box){const pv=$('#homeVenuePreview');if(!pv)return null;box=document.createElement('div');box.id='dwBox';box.className='dw-box';pv.after(box);box.addEventListener('click',onClick);}
+    if(!box){const pv=$('#homeVenuePreview');if(!pv)return null;box=document.createElement('div');box.id='dwBox';box.className='dw-box';pv.after(box);box.addEventListener('click',onClick);box.addEventListener('change',e=>{if(e.target.dataset.a==='labsel'){st.lab=LABS.includes(e.target.value)?e.target.value:'';render();}});}
     return box;
   }
   function blkNotes(dates){
@@ -10779,25 +10901,24 @@ body.dwz-open .fm-btn,body.dwz-open .cart-fab{opacity:0!important;pointer-events
     drawArc(list,dates);weekSum();
     let shown=dates.slice(0,5);
     if(!VISIT_MODE)[5,6].forEach(i=>{const ds=fmtDate(dates[i]);if(list.some(x=>x.displayDate===ds))shown.push(dates[i]);});
-    const ds5=shown.map(fmtDate);
-    if(!st.day||!ds5.includes(st.day))st.day=ds5.includes(today)?today:ds5[0];
-    const labs=st.view==='week'&&st.lab?[st.lab]:LABS;   // 單日一律顯示全部實驗室；整週才分
+    const labs=st.lab?[st.lab]:LABS,narrow=isNarrow();
     const big=document.body.classList.contains('dw-big')&&isNarrow();
     if(st.half===null){st.half=nowMin()>=mins('12:00')?'pm':'am';}
     const periods=big?PERIODS.filter((p,i)=>st.half==='am'?i<=5:i>=5):PERIODS;
+    const half=big?`<span class="dw-seg dw-half" role="group" aria-label="上午或下午"><button type="button" data-a="half" data-v="am" class="${st.half==='am'?'on':''}">上午</button><button type="button" data-a="half" data-v="pm" class="${st.half==='pm'?'on':''}">下午</button></span>`:'';   // 字級「大」的手機：各教室分上午下午看
     const notes=blkNotes(dates);
     const bar=`<div class="dw-bar">
-      <span class="dw-seg" role="group" aria-label="單日或整週"><button type="button" data-a="view" data-v="day" class="${st.view==='day'?'on':''}" aria-pressed="${st.view==='day'}">單日</button><button type="button" data-a="view" data-v="week" class="${st.view==='week'?'on':''}" aria-pressed="${st.view==='week'}">整週</button></span>
-      ${st.view==='week'?`<span class="dw-labs" role="group" aria-label="看哪一間">${['',...LABS].map(l=>`<button type="button" data-a="lab" data-v="${l}" class="${st.lab===l?'on':''}" style="--c:${COL[l]||'#3a3f4f'}" aria-pressed="${st.lab===l}">${l?l:'全部'}</button>`).join('')}</span>`:''}
+      <span class="dw-seg" role="group" aria-label="各教室或整週"><button type="button" data-a="view" data-v="day" class="${st.view==='day'?'on':''}" aria-pressed="${st.view==='day'}">各教室</button><button type="button" data-a="view" data-v="week" class="${st.view==='week'?'on':''}" aria-pressed="${st.view==='week'}">整週</button></span>
+      ${narrow?`<select class="dw-lsel" data-a="labsel" aria-label="看哪一間教室">${['',...LABS].map(l=>`<option value="${l}"${st.lab===l?' selected':''}>${l||'全部教室'}</option>`).join('')}</select>`:`<span class="dw-labs" role="group" aria-label="看哪一間">${['',...LABS].map(l=>`<button type="button" data-a="lab" data-v="${l}" class="${st.lab===l?'on':''}" style="--c:${COL[l]||'#3a3f4f'}" aria-pressed="${st.lab===l}">${l?l:'全部'}</button>`).join('')}</span>`}
       <span class="dw-sp"></span>
       <button type="button" class="dw-btn book" data-a="book"><span class="dw-lg">我要</span>預約</button>
       <button type="button" class="dw-q" data-a="help" aria-label="顏色和記號說明" title="顏色和記號說明">?</button></div>`;
     const note=notes.length?`<button type="button" class="dw-note" data-a="note">${notes.join('<br>')}</button>`:'';
-    box.innerHTML=bar+note+`<div class="dw-card">${st.view==='day'?dayHtml(shown,list,labs,periods,big):weekHtml(shown,list,labs,today)}</div>`;
+    box.innerHTML=bar+note+`<div class="dw-card">${st.view==='day'?roomsHtml(shown,list,labs,periods,today,half):weekHtml(shown,list,labs,today)}</div>`;
     placeWeek();
     if(zoomIsOpen())drawZoom(shown,list,labs,today);
   }
-  // ── 手機：點課表 → 全螢幕放大（兩指可縮放；裡面點空格預約、點色塊看細節）──（星空 12/15：拿掉「放大看」按鈕）
+  // ── 手機：全螢幕放大課表（兩指可縮放；裡面點空格預約、點色塊看細節）── 12/21 起從點格子的小視窗打開
   const ZW=760;   // 放大檢視用電腦版的寬度排，字和名稱都完整
   let zScale=1;
   const zoomIsOpen=()=>{const z=document.getElementById('dwZoom');return !!(z&&z.classList.contains('show'));};
@@ -10820,9 +10941,9 @@ body.dwz-open .fm-btn,body.dwz-open .cart-fab{opacity:0!important;pointer-events
   function drawZoom(shown,list,labs,today){
     const z=ensureZoom(),inn=z.querySelector('.dwz-in');
     WIDE=true;
-    try{inn.innerHTML=`<div class="dw-card">${st.view==='day'?dayHtml(shown,list,labs,PERIODS,false):weekHtml(shown,list,labs,today)}</div>`;}finally{WIDE=false;}
-    const dates=getWeekDates(hvOffset),a=dates[0],e=dates[4],d=new Date((st.day||fmtDate(a))+'T00:00:00');
-    z.querySelector('.dwz-t').textContent=st.view==='week'?`${st.lab?st.lab+'實驗室・':''}整週　${a.getMonth()+1}/${a.getDate()}–${e.getMonth()+1}/${e.getDate()}`:`${d.getMonth()+1}/${d.getDate()}（${DAYS[(d.getDay()+6)%7]}）　五間實驗室`;
+    try{inn.innerHTML=`<div class="dw-card">${st.view==='day'?roomsHtml(shown,list,labs,PERIODS,today,''):weekHtml(shown,list,labs,today)}</div>`;}finally{WIDE=false;}
+    const dates=getWeekDates(hvOffset),a=dates[0],e=dates[4];
+    z.querySelector('.dwz-t').textContent=`${st.lab?st.lab+'實驗室・':''}${st.view==='week'?'整週':'各教室'}　${a.getMonth()+1}/${a.getDate()}–${e.getMonth()+1}/${e.getDate()}`;
   }
   function openZoom(){
     const z=ensureZoom(),sc=z.querySelector('.dwz-sc'),inn=z.querySelector('.dwz-in');
@@ -10832,77 +10953,83 @@ body.dwz-open .fm-btn,body.dwz-open .cart-fab{opacity:0!important;pointer-events
     if(typeof navPush==='function')navPush('dwZoom');
   }
   function closeZoom(){const z=document.getElementById('dwZoom');if(z)z.classList.remove('show');document.body.classList.remove('dwz-open');}
-  function dayHtml(shown,list,labs,periods,big){
-    const ds=st.day,today=todayStr(),hol=holidayShown(ds);
-    const tabs=`<div class="dw-days" style="--n:${shown.length}">${shown.map(d=>{
-      const s=fmtDate(d),items=list.filter(x=>x.displayDate===s&&labs.some(l=>x.displayVenue===VENUE_LAB_FULL[l]));
-      const ok=items.filter(x=>!isPend(x)).length,pd=items.length-ok,h=holidayShown(s);
-      const bl=blockedLabsOn(s,labs);const k=bl.length?blockFor(s,VENUE_LAB_FULL[bl[0]]):null;
-      const tag=h?(h.label||(holClosed(h)?'停課':'假期')):(k?(s===k.center_date?'抽測日':(blkHalf(k,s)==='pm'?'下午暫停':blkHalf(k,s)==='am'?'上午暫停':'暫停')):'');
-      const nw=isNarrow();return `<button type="button" data-a="day" data-v="${s}" class="${s===ds?'on':''} ${h?'hol':''}" aria-pressed="${s===ds}" aria-label="${escH(s+' '+ok+' 節'+(pd?' '+pd+' 待審':''))}"><b>週${DAYS[(d.getDay()+6)%7]}${nw?'':' '+fmtDateTW(d)}${s===today?(nw?'':' 今天'):''}</b>${nw?`<small>${fmtDateTW(d)}${s===today?' 今':''}</small>`:''}${pd?`<small>${nw?pd+' 待審':pd+' 筆待審'}</small>`:''}${tag?`<em>${escH(tag)}</em>`:''}</button>`;}).join('')}</div>`;
-    const now='';   // 星空 12/15：不要「現在第幾節」這一條
-    const holBar=hol?`<div class="dw-hol">${escH(hol.label||'')}${holClosed(hol)?'（停課，這天的預約不會上課）':'（放假）'}</div>`:'';
-    const half=big?`<span class="dw-seg dw-half" role="group" aria-label="上午或下午"><button type="button" data-a="half" data-v="am" class="${st.half==='am'?'on':''}">上午</button><button type="button" data-a="half" data-v="pm" class="${st.half==='pm'?'on':''}">下午</button></span>`:'';
-    const narrow=isNarrow();
-    const lw=narrow?(big?48:38):76;
-    const rowsH=periods.map(p=>isOff(p)?(narrow?(big?28:22):28):(narrow?(big?54:42):48));
-    const {cur}=nowInfo();
-    let cells='';
-    // 左邊節次欄
-    cells+=`<span style="grid-row:1;grid-column:1"></span>`;
-    periods.forEach((p,i)=>{const t=TIMES[p];const cls=p==='午休'?'noon':isOff(p)?'off':'';
-      cells+=`<span class="dw-p ${cls} ${ds===today&&p===cur?'now':''}" style="grid-row:${i+2};grid-column:1">${isOff(p)?escH(narrow?p.slice(0,1):p):`${narrow?p.slice(1,-1):escH(p)}<small>${narrow?t[0].replace(/^0/,''):t[0]}</small>`}</span>`;});
-    labs.forEach((l,ci)=>{
-      const vf=VENUE_LAB_FULL[l],col=ci+2;
-      const mine=list.filter(x=>x.displayDate===ds&&x.displayVenue===vf);
-      const n=mine.filter(x=>!isPend(x)).length;
-      cells+=`<div class="dw-h" style="--c:${COL[l]};grid-row:1;grid-column:${col}">${escH(narrow?l:l+'實驗室')}<small>${n?n+' 節':'空'}</small></div>`;
-      for(let i=0;i<periods.length;i++){
-        const p=periods[i],here=mine.filter(x=>x.displayPeriod===p);
-        const off=p==='午休'?'noon':isOff(p)?'off':'';
-        if(here.length===1){
-          const b=here[0];let span=1;
-          while(i+span<periods.length&&PERIODS.indexOf(periods[i+span])===PERIODS.indexOf(p)+span&&!isOff(periods[i+span])&&!isOff(p)){
-            const nx=mine.filter(x=>x.displayPeriod===periods[i+span]);if(nx.length===1&&nx[0].id===b.id&&isPend(nx[0])===isPend(b))span++;else break;}
-          const t1=lineOne(b),t2=lineTwo(b);
-          cells+=`<button type="button" class="dw-c bk ${isPend(b)?'pend':''} ${hol?'holday':''}" style="--c:${colorOf(b,l)};grid-row:${i+2}/span ${span};grid-column:${col}" data-a="info" data-d="${ds}" data-p="${p}" data-v="${vf}" aria-label="${escH(l+' '+p+' '+t1+' '+t2)}"><span>${escH(t1)}${!narrow&&t2?' · '+escH(t2):''}</span>${narrow&&t2?`<small>${escH(t2)}</small>`:''}${isPend(b)?'<small>待審核</small>':''}</button>`;
-          i+=span-1;continue;
-        }
-        if(here.length>1){cells+=`<button type="button" class="dw-c multi" style="--c:${COL[l]};grid-row:${i+2};grid-column:${col}" data-a="info" data-d="${ds}" data-p="${p}" data-v="${vf}">${here.length} 組</button>`;continue;}
-        const k=blockFor(ds,vf,p);
-        if(k){const ex=blkIsExam(k,ds,p);cells+=`<button type="button" class="dw-c ${ex?'exam':'blk'}" style="grid-row:${i+2};grid-column:${col}" data-a="blk" data-d="${ds}" data-p="${p}" data-v="${vf}" aria-label="${escH(l+' '+p+(ex?' 抽測':' 暫停預約'))}">${ex?(narrow?'考':'抽測'):''}</button>`;continue;}
-        const h=holidayShown(ds,p);
-        if(h&&holClosed(h)){cells+=`<span class="dw-c closed" style="grid-row:${i+2};grid-column:${col}"></span>`;continue;}
-        if(isPast(ds,p)){cells+=`<span class="dw-c past ${off}" style="grid-row:${i+2};grid-column:${col}"></span>`;continue;}
-        const plus=ds===today&&!off;   // 今天還沒上的空節次：淡淡的「＋」
-        cells+=`<button type="button" class="dw-c free ${off} ${plus?'plus':''} ${h?'holday':''}" style="grid-row:${i+2};grid-column:${col}" data-a="new" data-d="${ds}" data-p="${p}" data-v="${vf}" aria-label="${escH('預約 '+l+'實驗室 '+ds+' '+p)}"></button>`;
-      }
-    });
-    return tabs+now+holBar+half+`<div class="dw-grid" style="grid-template-columns:${lw}px repeat(${labs.length},minmax(0,1fr));grid-template-rows:${narrow?34:40}px ${rowsH.map(h=>h+'px').join(' ')}">${cells}</div>`;
+  // ── 2026-12-21 課表色塊：一堂課一條，教室／班級／老師各站固定欄位，上下對得齊 ──
+  // em：這串字大約幾個中文字寬（英數字算 0.6）
+  const em=t=>[...String(t||'')].reduce((a,c)=>a+(c.charCodeAt(0)<256?.6:1),0);
+  const clsOf=x=>(x.grade||'').trim()||lineOne(x);
+  // 先算每一格多寬，再決定色塊寫多少字：full＝教室・班級・老師；mid＝字小一點；min＝手機，只寫班級（老師點開看）
+  function barPlan(items,cols,side,withLab){
+    const box=$('#dwBox'),W=(WIDE?ZW:(box&&box.clientWidth)||1100)-26,cw=(W-side)/cols-14;
+    const k=Math.min(5,Math.max(4,...items.map(x=>em(clsOf(x))))),w=Math.min(4.5,Math.max(3,...items.map(x=>em(lineTwo(x)))));
+    const need=(fs,lab,gap,pad)=>(lab+k+w)*fs+gap*(lab?2:1)+pad;
+    if(!isNarrow()&&cw>=need(14,withLab?2:0,withLab?6:10,16))return {mode:'full',css:`--g:${withLab?'2em ':''}${k}em ${w}em;--fs:14px;--gap:${withLab?6:10}px;--pd:8px`};
+    if(!isNarrow()&&cw>=need(12,withLab?1:0,4,8))return {mode:'mid',css:`--g:${withLab?'1em ':''}${k}em ${w}em;--fs:12px;--gap:4px;--pd:4px`};
+    return {mode:'min',css:''};
   }
+  function bar(x,l,plan,withLab,fade){
+    const cls=`dw-b ${plan.mode} ${isPend(x)?'pend':''} ${fade?'fade':''}`,c=`style="--c:${colorOf(x,l)}"`;
+    if(plan.mode==='min')return `<span class="${cls}" ${c}>${withLab?`<b>${escH(l.slice(0,1))}</b> `:''}${escH(clsOf(x))}</span>`;
+    return `<span class="${cls}" ${c}>${withLab?`<b>${escH(plan.mode==='full'?l:l.slice(0,1))}</b>`:''}<span class="k">${escH(clsOf(x))}</span><span class="w">${escH(lineTwo(x))}</span></span>`;
+  }
+  // 手機只看一間實驗室：格子夠高，班級、老師分兩行寫
+  const twoLine=(x,l,fade)=>`<span class="dw-wf ${isPend(x)?'pend':''} ${fade?'fade':''}" style="--c:${colorOf(x,l)}"><b>${escH(clsOf(x))}</b>${lineTwo(x)?`<small>${escH(lineTwo(x))}</small>`:''}${isPend(x)?'<small>待審核</small>':''}</span>`;
+  const labOf=x=>x.displayVenue.replace('實驗室','');
+  const offCls=p=>p==='午休'?'noon':isOff(p)?'off':'';
+  // 表頭：星期、日期、假日或抽測標記（兩種看法共用）
+  function headCells(shown,labs,today){
+    const narrow=isNarrow();
+    return shown.map(d=>{const s=fmtDate(d),ho=holidayShown(s),bl=blockedLabsOn(s,labs);const k=bl.length?blockFor(s,VENUE_LAB_FULL[bl[0]]):null;
+      let tag='';if(ho)tag=`<em class="h">${escH(ho.label||'')}</em>`;else if(k){const c=s===k.center_date,hz=blkHalf(k,s);tag=`<em class="${c?'exam':''}">${narrow?(c?'抽測':(hz?hz==='pm'?'下停':'上停':'暫停')):escH(c?'抽測'+(blkPeriodsTxt(k.exam_periods)?' '+blkPeriodsTxt(k.exam_periods):''):(hz==='pm'?'下午暫停':hz==='am'?'上午暫停':'暫停'))+(labs.length===1?'':'・'+bl.map(x=>x.slice(0,1)).join(''))}</em>`;}
+      return `<div class="dw-wh ${s===today?'today':''} ${ho?(holClosed(ho)?'closed':'hol'):(isWeekendDate(d)?'hol':'')}"><b>週${DAYS[(d.getDay()+6)%7]}</b><span>${fmtDateTW(d)}</span>${tag}</div>`;}).join('');
+  }
+  const perLabel=p=>{const t=TIMES[p],narrow=isNarrow();return isOff(p)?escH(narrow?p.slice(0,1):p):(narrow?p.slice(1,-1):`${escH(p)}<small>${t[0]}</small>`);};
+  // 一格＝某天某節，裡面疊這一節的每一堂課（整週、早休午休晚上都用這個）
+  function slotCell(d,p,list,labs,today,plan,withLab,first){
+    const narrow=isNarrow(),s=fmtDate(d),ho=holidayShown(s,p);
+    const items=list.filter(x=>x.displayDate===s&&x.displayPeriod===p&&labs.some(l=>x.displayVenue===VENUE_LAB_FULL[l])).sort((a,b)=>LABS.indexOf(labOf(a))-LABS.indexOf(labOf(b)));
+    const bl=labs.filter(l=>blockFor(s,VENUE_LAB_FULL[l],p)),ex=bl.some(l=>blkIsExam(blockFor(s,VENUE_LAB_FULL[l],p),s,p));
+    const cls=[offCls(p),s===today?'today':'',ho?(holClosed(ho)?'closed':'hol'):'',bl.length?(bl.length===labs.length?'blkall':'blk'):''].filter(Boolean).join(' ');
+    const bars=items.map(x=>labs.length===1&&narrow?twoLine(x,labOf(x),ho):bar(x,labOf(x),plan,withLab,ho)).join('');
+    return `<button type="button" class="dw-wc ${first?'first ':''}${cls}" style="${first?plan.css+';':''}min-height:${isOff(p)?(narrow?28:30):(narrow?46:50)}px" data-a="cell" data-d="${s}" data-p="${p}" aria-label="${escH(s+' '+p+' '+items.length+' 筆，點了預約或看細節')}">${bars}${ex?`<span class="dw-ex">${narrow?'考':'抽測'}</span>`:''}</button>`;
+  }
+  // 整週：一節一列，有課才放色塊
   function weekHtml(shown,list,labs,today){
-    const narrow=isNarrow(),lw=narrow?32:72;
-    let h=`<div class="dw-wk" style="grid-template-columns:${lw}px repeat(${shown.length},minmax(0,1fr))"><span class="dw-wh" style="border-left:0"></span>`;
-    shown.forEach(d=>{const s=fmtDate(d),ho=holidayShown(s),bl=blockedLabsOn(s,labs);const k=bl.length?blockFor(s,VENUE_LAB_FULL[bl[0]]):null;
-      let tag='';if(ho)tag=`<em class="h">${escH(ho.label||'')}</em>`;else if(k){const c=s===k.center_date,hz=blkHalf(k,s);tag=`<em class="${c?'exam':''}">${narrow?(c?'抽測':(hz?hz==='pm'?'下停':'上停':'暫停')):escH(c?'抽測'+(blkPeriodsTxt(k.exam_periods)?' '+blkPeriodsTxt(k.exam_periods):''):(hz==='pm'?'下午暫停':hz==='am'?'上午暫停':'暫停'))+(st.lab?'':'・'+bl.map(x=>x.slice(0,1)).join(''))}</em>`;}
-      h+=`<div class="dw-wh ${s===today?'today':''} ${ho?(holClosed(ho)?'closed':'hol'):(isWeekendDate(d)?'hol':'')}"><b>週${DAYS[(d.getDay()+6)%7]}</b><span>${fmtDateTW(d)}</span>${tag}</div>`;});
-    PERIODS.forEach(p=>{const t=TIMES[p],off=p==='午休'?'noon':isOff(p)?'off':'';
-      h+=`<div class="dw-wl ${off}" style="min-height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px">${isOff(p)?escH(narrow?p.slice(0,1):p):(narrow?p.slice(1,-1):`${escH(p)}<small>${t[0]}</small>`)}</div>`;
-      shown.forEach(d=>{const s=fmtDate(d),ho=holidayShown(s,p);
-        const items=list.filter(x=>x.displayDate===s&&x.displayPeriod===p&&labs.some(l=>x.displayVenue===VENUE_LAB_FULL[l]));
-        const bl=labs.filter(l=>blockFor(s,VENUE_LAB_FULL[l],p));
-        const ex=bl.some(l=>blkIsExam(blockFor(s,VENUE_LAB_FULL[l],p),s,p));
-        const cls=[off,s===today?'today':'',ho?(holClosed(ho)?'closed':'hol'):'',bl.length?(bl.length===labs.length?'blkall':'blk'):''].filter(Boolean).join(' ');
-        const chips=items.sort((a,b)=>LABS.indexOf(a.displayVenue.replace('實驗室',''))-LABS.indexOf(b.displayVenue.replace('實驗室',''))).map(x=>{const l=x.displayVenue.replace('實驗室','');
-          // 只看一間實驗室：跟單日一樣寫完整的「班級（用途）・老師」
-          if(labs.length===1)return `<span class="dw-wf ${isPend(x)?'pend':''} ${ho?'fade':''}" style="--c:${colorOf(x,l)}"><b>${escH(lineOne(x))}</b>${lineTwo(x)?`<small>${escH(lineTwo(x))}</small>`:''}${isPend(x)?'<small>待審核</small>':''}</span>`;
-          return `<span class="dw-chip ${isPend(x)?'pend':''} ${ho?'fade':''}" style="--c:${colorOf(x,l)}"><b>${escH(l.slice(0,1))}</b><span>${escH((x.grade||'').trim()||lineOne(x))}</span></span>`;}).join('');
-        h+=`<button type="button" class="dw-wc ${cls}" style="min-height:${isOff(p)?(narrow?24:28):(narrow?38:44)}px" data-a="cell" data-d="${s}" data-p="${p}" aria-label="${escH(s+' '+p+' '+items.length+' 筆，點了預約或看細節')}">${chips}${ex?`<span class="dw-ex">${narrow?'考':'抽測'}</span>`:''}</button>`;});
-    });
+    const narrow=isNarrow(),lw=narrow?30:76,withLab=labs.length>1&&!(narrow&&shown.length>5);
+    const mine=list.filter(x=>labs.some(l=>x.displayVenue===VENUE_LAB_FULL[l])),plan=barPlan(mine,shown.length,lw,withLab);
+    let h=`<div class="dw-wk" style="grid-template-columns:${lw}px repeat(${shown.length},minmax(0,1fr));${plan.css}"><span class="dw-wh" style="border-left:0"></span>`+headCells(shown,labs,today);
+    PERIODS.forEach(p=>{h+=`<div class="dw-wl ${offCls(p)}">${perLabel(p)}</div>`+shown.map(d=>slotCell(d,p,list,labs,today,plan,withLab)).join('');});
     return h+'</div>';
   }
+  // 各教室：每一節把 5 間實驗室都列出來，空白就是可以借（2026-12-21 取代原本的單日）
+  function roomsHtml(shown,list,labs,periods,today,half){
+    const narrow=isNarrow(),lw=narrow?30:76,rw=narrow?22:52,one=labs.length===1;
+    const mine=list.filter(x=>labs.some(l=>x.displayVenue===VENUE_LAB_FULL[l]));
+    const plan=barPlan(mine,shown.length,lw+rw,false),planOff=barPlan(mine,shown.length,lw+rw,!one);
+    const rh=one?46:narrow?24:28;
+    let h=`<div class="dw-wk dw-rm" style="grid-template-columns:${lw}px ${rw}px repeat(${shown.length},minmax(0,1fr));${plan.css}"><span class="dw-wh" style="border-left:0;grid-column:span 2"></span>`+headCells(shown,labs,today);
+    periods.forEach(p=>{
+      if(isOff(p)){h+=`<div class="dw-wl first ${offCls(p)}" style="grid-column:span 2">${perLabel(p)}</div>`+shown.map(d=>slotCell(d,p,list,labs,today,planOff,!one,true)).join('');return;}
+      h+=`<div class="dw-wl first" style="grid-row:span ${labs.length}">${perLabel(p)}</div>`;
+      labs.forEach((l,i)=>{
+        const f=i?'':' first',vf=VENUE_LAB_FULL[l];
+        h+=`<div class="dw-rl${f}" style="--c:${COL[l]}">${narrow?l.slice(0,1):l}</div>`+shown.map(d=>{
+          const s=fmtDate(d),here=mine.filter(x=>x.displayDate===s&&x.displayPeriod===p&&x.displayVenue===vf),ho=holidayShown(s,p),k=blockFor(s,vf,p),ex=k&&blkIsExam(k,s,p),past=isPast(s,p);
+          const say=`${s} ${p} ${l}實驗室`,at=a=>`data-a="${narrow&&!one?'cell':a}" data-d="${s}" data-p="${p}" data-v="${vf}"`;   // 手機一格太小，點了先列出這一節的 5 間
+          const cell=(c,a,label,inner)=>`<button type="button" class="dw-rc${f} ${c}" style="min-height:${rh}px" ${at(a)} aria-label="${escH(label)}">${inner||''}</button>`;
+          const tone=ho?(holClosed(ho)?'closed':'hol'):s===today?'today':'';
+          if(here.length>1)return cell(tone,'info',`${say} ${here.length} 組`,`<span class="dw-b min" style="--c:${COL[l]}">${here.length} 組</span>`);
+          if(here.length)return cell(tone,'info',`${say} ${lineOne(here[0])} ${lineTwo(here[0])}${isPend(here[0])?' 待審核':''}`,one&&narrow?twoLine(here[0],l,ho):bar(here[0],l,plan,false,ho));
+          if(k)return cell(ex?'exam':'blkall','blk',say+(ex?' 抽測':' 暫停預約'),ex?(narrow?'考':'抽測'):'');
+          if(ho&&holClosed(ho))return `<span class="dw-rc${f} closed" style="min-height:${rh}px"></span>`;
+          if(past)return narrow&&!one?cell('past','cell',say+' 已經過了'):`<span class="dw-rc${f} past" style="min-height:${rh}px"></span>`;
+          return cell('free '+tone,'new','預約 '+say);
+        }).join('');
+      });
+    });
+    return half+h+'</div>';
+  }
   const sw=(css,t)=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0"><span style="flex:none;width:44px;height:22px;border-radius:6px;${css}"></span><span>${t}</span></div>`;
-  const HELP=sw('background:'+COL['物理'],'有課（顏色＝實驗室）')+sw('background:'+COL['複合'],'跨科課程（科學研究方法）')+sw('background:#fff;border:2px dashed '+COL['物理'],'待審核')+sw('background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border:1px solid #e9c487','抽測暫停預約')+sw('background:#7a5200','抽測')+sw('background:#fff6d6;border:1px solid #cfc3ae','整週：這格有實驗室暫停（淡黃）')+sw('background:#eee8dc;border:1px solid #d8cfbd','午休')+sw('background:#fdf2f8;border:1px solid #f9a8d4','假日')+'<p style="margin-top:8px;font-size:13.5px;color:var(--text2)">點空格可以預約，點色塊看是誰借的。手機：先點課表放大，兩指可以縮放。</p>';
+  const HELP=sw('background:'+COL['物理'],'有課（顏色＝實驗室）')+sw('background:'+COL['複合'],'跨科課程（科學研究方法）')+sw('background:#fff;border:2px dashed '+COL['物理'],'待審核')+sw('background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fffdf6 6px 12px);border:1px solid #e9c487','抽測暫停預約')+sw('background:#7a5200','抽測')+sw('background:#fff6d6;border:1px solid #cfc3ae','整週：這格有實驗室暫停（淡黃）')+sw('background:#ece7dd;border:1px solid #cfc3ae','各教室：這一節已經過了')+sw('background:#eee8dc;border:1px solid #d8cfbd','午休')+sw('background:#fdf2f8;border:1px solid #f9a8d4','假日')+'<p style="margin-top:8px;font-size:13.5px;color:var(--text2)">「各教室」每一節列出 5 間，空白就是可以借；「整週」只列有課的。點空格可以預約，點色塊看是誰借的。手機：點一格會列出那一節的 5 間；想看大一點，按裡面的「放大課表」，兩指可以縮放。</p>';
   // 整週：點格子直接在這裡選實驗室預約（不跳去單日）
   function cellPick(d,p){
     useWeekForVenue();
@@ -10921,21 +11048,18 @@ body.dwz-open .fm-btn,body.dwz-open .cart-fab{opacity:0!important;pointer-events
       return `<button type="button" class="dw-lc free" onclick="closeModal();dwBook('${d}','${p}','${vf}')">${dot}<b>${l}</b><span>空著</span><em>預約</em></button>`;}).join('');
     const dd=new Date(d+'T00:00:00');
     showModal(`${dd.getMonth()+1}/${dd.getDate()}（${DAYS[(dd.getDay()+6)%7]}）${p}${TIMES[p]&&!isOff(p)?' '+TIMES[p][0]:''}`,`<div class="dw-lcs">${rows}</div>`,
-      [{label:'看這天',cls:'btn-secondary',fn:`closeModal();dwDay('${d}')`},{label:'關閉',cls:'btn-primary',fn:'closeModal()'}]);
+      [...(isNarrow()&&!zoomIsOpen()?[{label:'放大課表',cls:'btn-secondary',fn:'closeModal();dwZoomOpen()'}]:[]),{label:'關閉',cls:'btn-primary',fn:'closeModal()'}]);
   }
   window.dwBook=(d,p,v)=>{useWeekForVenue();openVenueBookingModal(d,p,v);};
-  window.dwDay=d=>{st.day=d;st.view='day';LS.set('view','day');render();const b=$('#dwBox');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});};
+  window.dwZoomOpen=()=>openZoom();   // 手機：點格子的小視窗裡可以打開大課表（兩指縮放）
   function useWeekForVenue(){venueBookings=weekList(getWeekDates(hvOffset));}   // 預約視窗、細節視窗用場地頁同一份資料
   function onClick(e){
-    // 手機：在首頁點課表本身 → 先放大（日期、單日／整週等按鈕照常）
-    if(window.innerWidth<=600&&!e.target.closest('#dwZoom')&&e.target.closest('#dwBox .dw-grid,#dwBox .dw-wk')){openZoom();return;}
-    const b=e.target.closest('[data-a]');if(!b||!b.closest('#dwBox,#dwZoom'))return;
+    const b=e.target.closest('button[data-a]');if(!b||!b.closest('#dwBox,#dwZoom'))return;
     const a=b.dataset.a,v=b.dataset.v;
     if(a==='view'){st.view=v;LS.set('view',v);render();}
     else if(a==='lab'){st.lab=v;render();}
-    else if(a==='day'){st.day=v;if(b.dataset.go){st.view='day';LS.set('view','day');}render();if(b.dataset.go)$('#dwBox').scrollIntoView({behavior:'smooth',block:'start'});}
     else if(a==='half'){st.half=v;render();}
-    else if(a==='book'){goHomeVenue(st.view==='week'?st.lab||'':'');}
+    else if(a==='book'){goHomeVenue(st.lab||'');}
     else if(a==='note'){showModal('暫停預約',`<p style="line-height:1.8">${blkNotes(getWeekDates(hvOffset)).join('<br>')}</p>`,[{label:'知道了',cls:'btn-primary',fn:'closeModal()'}]);}
     else if(a==='help'){showModal('顏色和記號',HELP,[{label:'知道了',cls:'btn-primary',fn:'closeModal()'}]);}
     else if(a==='info'){useWeekForVenue();showVenueSlotInfo(b.dataset.d,b.dataset.p,b.dataset.v);}
@@ -10969,8 +11093,8 @@ body.dwz-open .fm-btn,body.dwz-open .cart-fab{opacity:0!important;pointer-events
     setBig(LS.get('big','0')==='1');
   }
   let rT=null;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{try{render();}catch(_){}},200);});
-  // 每分鐘更新「現在第幾節」
-  setInterval(()=>{if(document.getElementById('page-home')?.classList.contains('active')&&st.view==='day'&&st.day===todayStr())try{render();}catch(_){}},60000);
+  // 每分鐘重畫一次本週：剛上完的節次變成「已經過了」（正在操作課表時先不重畫）
+  setInterval(()=>{if(document.getElementById('page-home')?.classList.contains('active')&&hvOffset===0&&!(document.activeElement&&document.activeElement.closest('#dwBox')))try{render();}catch(_){}},60000);
   (function(){const h=$('#page-home .hero2'),t=h&&h.querySelector('.hero2-title'),d=h&&h.querySelector('.hero2-date');if(t&&d&&!h.querySelector('.dw-hrow')){const r=document.createElement('div');r.className='dw-hrow';t.before(r);r.append(t,d);const k=h.querySelector('.hero2-stock');if(k)r.appendChild(k);}})();
   (function(){const b=$('header .brand');if(!b)return;const ic=b.querySelector('.brand-ico');if(ic){ic.setAttribute('viewBox','0 0 24 24');ic.innerHTML='<path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#ffd9a8" stroke="none"/>';}
     const h=b.querySelector('h1');if(h)h.textContent='曉明・實驗室';const sb=b.querySelector('.brand-sub');if(sb)sb.textContent='找東西？交給我';})();
