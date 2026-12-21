@@ -1353,7 +1353,16 @@
   .hr-loch b{font-family:'DM Mono',monospace;color:var(--accent);font-size:16px;}
   .hr-locbox .search-result-item:not(.chem-clickable) .sr-room{display:none;} /* 框標題已經寫了在哪個櫃位，每列不用再寫 */
   .hr-locmap{border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:4px 0;}
-  .hr-more{display:block;margin:10px auto 2px;background:none;border:none;color:var(--accent);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+  .sr-more{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;min-height:48px;margin:10px 0 16px;padding:10px 14px;border:0;border-radius:12px;background:#141c46;color:#fff;font-family:inherit;font-weight:700;font-size:16.5px;line-height:1.4;cursor:pointer}
+  .sr-more em{font-style:normal;color:#ffd166}
+  .sr-more svg{flex:none;width:18px;height:18px;fill:none;stroke:#ffd166;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .sr-more.up{background:#fff;color:#141c46;border:1.5px solid #cfc8b8}.sr-more.up svg{stroke:currentColor;transform:rotate(180deg)}
+  .sr-more.sm{min-height:42px;margin:8px 0;font-size:14.5px}
+  .sr-more:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+  @media(hover:hover){.sr-more:hover{background:#27306a}.sr-more.up:hover{background:#f4f0e6}}
+  .hr-sec small.sr-part{font-weight:700;color:#b4472a}
+  .sr-peek{position:relative;max-height:46px;overflow:hidden;pointer-events:none;border-top:1px solid var(--border)}
+  .sr-peek::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent,var(--surface) 92%)}
   .hero2-results .search-dropdown{margin:0;}
   @media(min-width:901px){.hero2-results{margin:12px 28px 0;}}
 
@@ -2123,7 +2132,7 @@ body.wk-open{overflow:hidden}
   </div>
 </div>
   
-<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-22a · 首頁課表一節白一節藍灰、教室名稱實色、右邊可展開假日預約；器材頁依數量排櫃子、玻片用清單</div>
+<div class="app-ver" style="text-align:center;font-size:11px;color:#9a948a;padding:18px 0 8px">版本 2026-12-22b · 搜尋的「還有 N 項」改成大按鈕、藥品和櫃位也有；首頁課表一節白一節藍灰、教室名稱實色、右邊可展開假日預約；器材頁依數量排櫃子、玻片用清單</div>
 </main>
 <div id="venueZoomOverlay" class="venue-zoom" onclick="if(event.target===this)closeHomeVenueZoom()">
   <div class="venue-zoom-box">
@@ -2764,39 +2773,65 @@ function updateHeroStats(opt){
     </button>`;
   }).join('');
 }
+// ── 2026-12-22b 搜尋清單太長時的「還有 N 項」：首頁、借用頁、側邊、備課的搜尋都用同一套 ──
+// 每個清單有一個名字（key）；srm[key] 記住「這次搜尋打了什麼、目前列到第幾項」，換了字就從頭算
+const SRM_STEP=60;   // 一次最多多列 60 項，避免只打一個字時一口氣畫上千列
+const srm={};
+function srmN(key,q,total,first,redraw){
+  const m=srm[key]&&srm[key].q===q?srm[key]:(srm[key]={q,n:first});
+  Object.assign(m,{total,first,redraw});m.n=Math.max(first,m.n);
+  return Math.min(total,m.n);   // 這次要畫幾項
+}
+function srmBtn(key,unit,small){
+  const m=srm[key];if(!m||m.total<=m.first)return '';
+  const left=m.total-m.n,ico='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5 8 11l5.5-5.5"/></svg>';
+  return `<button type="button" class="sr-more${small?' sm':''}${left>0?'':' up'}" data-srm="${key}" onclick="srmGo('${key}')">${ico}<span>${left>0?`還有 <em>${left}</em> ${unit}，${left>SRM_STEP?`按這裡再列 ${SRM_STEP} ${unit[0]}`:'按這裡全部列出'}`:'收起來'}</span></button>`;
+}
+// 清單標題旁的小字：一開始就講清楚還有沒有
+const srmHead=(key,u)=>{const m=srm[key];return !m?'':m.n<m.total?`<small class="sr-part">共 ${m.total} ${u}，先列 ${m.n} ${u}</small>`:`<small>${m.total} ${u}</small>`;};
+// 下一項露出一半，漸漸變淡（只是給人看的，不能點、也不會被報讀）
+const srmPeek=(key,html)=>srm[key]&&srm[key].n<srm[key].total?`<div class="sr-peek" aria-hidden="true" inert>${html()}</div>`:'';
+function srmGo(key){
+  const m=srm[key];if(!m)return;
+  const close=m.n>=m.total;m.n=close?m.first:Math.min(m.total,m.n+SRM_STEP);
+  m.redraw();
+  const b=document.querySelector(`[data-srm="${key}"]`);if(!b)return;
+  b.focus({preventScroll:true});
+  if(close){const y=b.getBoundingClientRect();if(y.top<60||y.bottom>innerHeight)b.scrollIntoView({block:'center'});}   // 收起來後畫面不要停在空的地方
+}
 // 首頁大搜尋框：打字就在下方列出「器材／藥品／櫃位」三類結果；按 Enter 到器材查詢頁看全部
 let heroSearchTimer=null;
 async function ensureChemicalsLoaded(){
   if(allChemicals.length)return;
   try{const rows=await sb('GET','chemicals',{order:'category,name_zh'});allChemicals=Array.isArray(rows)?rows:[];filteredChemicals=allChemicals;}catch(e){}
 }
-function heroSearchLive(q){
+function heroSearchLive(q,now){
   clearTimeout(heroSearchTimer);
   const box=document.getElementById('heroResults');if(!box)return;
   q=(q||'').trim();
   document.body.classList.toggle('hero-searching',!!q);
   if(!q){box.innerHTML='';return;}
-  heroSearchTimer=setTimeout(async()=>{
-    await ensureChemicalsLoaded();
+  const run=()=>{
     const cur=(document.getElementById('heroSearch').value||'').trim();if(cur!==q)return;
     const ql=q.toLowerCase();
     const eq=sortBySearch(allEquipment.filter(e=>matchesEquip(e,q)),q);
-    window._srLists.hero=eq.slice(0,5);
-    const ch=allChemicals.filter(c=>chemHit(c,ql)).slice(0,4);
+    const again=()=>heroSearchLive(q,true);
+    window._srLists.hero=eq;const eqN=srmN('hero',q,eq.length,5,again);
+    const ch=allChemicals.filter(c=>chemHit(c,ql)),chN=srmN('heroChem',q,ch.length,4,again);
     window._heroChems=ch;
     // 櫃位：代碼開頭符合（例如打 BB02 會找到 BB02、BB02-4）
     const locMap=new Map();
     allEquipment.forEach(e=>{if(!e.location)return;expandLocationField(e.location).forEach(code=>{if(String(code).toLowerCase().startsWith(ql)){const k=e.room+'|'+code;if(!locMap.has(k))locMap.set(k,{room:e.room,code,n:0});locMap.get(k).n++;}});});
     // 藥品的文字位置（例如「生物冰箱」）也算進櫃位
     allChemicals.forEach(c=>{const f=chemFreeLoc(c);if(!f)return;expandLocationField(f.code).forEach(code=>{if(String(code).toLowerCase().startsWith(ql)){const k=f.room+'|'+code;if(!locMap.has(k))locMap.set(k,{room:f.room,code,n:0});locMap.get(k).n++;}});});
-    const locs=[...locMap.values()].slice(0,6);
+    const locs=[...locMap.values()].sort((a,b)=>(String(b.code).toLowerCase()===ql)-(String(a.code).toLowerCase()===ql)),locN=srmN('heroLoc',q,locs.length,6,again);   // 打的剛好就是某個櫃位，排第一個
     window._heroLocs=locs;
     // 搜尋櫃位時想看的是「裡面有什麼」：只找到一個櫃位、或打的剛好就是某個櫃位，直接展開內容；其他的點一下展開
     if(window._heroLocQ!==q){window._heroLocQ=q;const ex=locs.findIndex(l=>String(l.code).toLowerCase()===ql);window._heroLocOpen=locs.length===1?0:ex;}
     const oi=window._heroLocOpen;
     let html='';
     if(locs.length){
-      html+=`<div class="hr-sec">櫃位</div><div class="hr-locs">${locs.map((l,i)=>`<button type="button" class="${i===oi?'on':''}" aria-expanded="${i===oi}" onclick="heroLocToggle(${i})"><b>${escH(l.code)}</b><span>${escH(rn(l.room))}・${l.n} 項 ${i===oi?'▴':'▾'}</span></button>`).join('')}</div>`;
+      html+=`<div class="hr-sec">櫃位 ${srmHead('heroLoc','個')}</div><div class="hr-locs">${locs.slice(0,locN).map((l,i)=>`<button type="button" class="${i===oi?'on':''}" aria-expanded="${i===oi}" onclick="heroLocToggle(${i})"><b>${escH(l.code)}</b><span>${escH(rn(l.room))}・${l.n} 項 ${i===oi?'▴':'▾'}</span></button>`).join('')}</div>`+srmBtn('heroLoc','個櫃位');
       const L=locs[oi];
       if(L){
         const its=allEquipment.filter(e=>e.room===L.room&&locCodeMatches(e.location,L.code));
@@ -2808,12 +2843,13 @@ function heroSearchLive(q){
           (!its.length&&!chs.length?'<div class="hint" style="padding:6px 2px">這個櫃位目前沒有登記東西</div>':'')+'</div>';
       }
     }
-    if(eq.length)html+=`<div class="hr-sec">器材 <small>${eq.length} 項</small></div><div class="search-dropdown">${eq.slice(0,5).map((e,i)=>searchResultRowHTML('hero',e,i,true)).join('')}</div>`;
-    if(ch.length)html+=`<div class="hr-sec">藥品</div><div class="search-dropdown">${ch.map((c,i)=>`<div class="search-result-item chem-clickable" onclick="openChemDetail(window._heroChems[${i}].id)"><div class="sr-thumb-ph${chemStructOk(c.structure)?' st':''}">${chemThumb(c)}</div><div style="flex:1;min-width:0"><div class="sr-name">${escH(c.name_zh)}</div><div class="sr-room">${casHit(c,ql)?'CAS '+escH(c.cas)+'・':''}${c.formula?fmtFormula(c.formula)+'・':''}${c.name_en?escH(c.name_en)+'・':''}剩 ${escH(c.bottles_left??'?')} 瓶${c.location?'・'+escH(c.location):''}</div></div>${c.is_available!==false?`<button type="button" class="btn btn-primary btn-sm" onclick="event.stopPropagation();openChemRequestModal(window._heroChems[${i}].id)">申請</button>`:''}</div>`).join('')}</div>`;
+    if(eq.length)html+=`<div class="hr-sec">器材 ${srmHead('hero','項')}</div><div class="search-dropdown">${eq.slice(0,eqN).map((e,i)=>searchResultRowHTML('hero',e,i,true)).join('')}${srmPeek('hero',()=>searchResultRowHTML('hero',eq[eqN],eqN,false))}</div>`+srmBtn('hero','項器材');
+    const chRow=(c,i)=>`<div class="search-result-item chem-clickable" onclick="openChemDetail(window._heroChems[${i}].id)"><div class="sr-thumb-ph${chemStructOk(c.structure)?' st':''}">${chemThumb(c)}</div><div style="flex:1;min-width:0"><div class="sr-name">${escH(c.name_zh)}</div><div class="sr-room">${casHit(c,ql)?'CAS '+escH(c.cas)+'・':''}${c.formula?fmtFormula(c.formula)+'・':''}${c.name_en?escH(c.name_en)+'・':''}剩 ${escH(c.bottles_left??'?')} 瓶${c.location?'・'+escH(c.location):''}</div></div>${c.is_available!==false?`<button type="button" class="btn btn-primary btn-sm" onclick="event.stopPropagation();openChemRequestModal(window._heroChems[${i}].id)">申請</button>`:''}</div>`;
+    if(ch.length)html+=`<div class="hr-sec">藥品 ${srmHead('heroChem','種')}</div><div class="search-dropdown">${ch.slice(0,chN).map(chRow).join('')}${srmPeek('heroChem',()=>chRow(ch[chN],chN))}</div>`+srmBtn('heroChem','種藥品');
     if(!html)html=`<div class="search-empty">找不到「${escH(q)}」相關的器材、藥品或櫃位</div>`;
-    else if(eq.length>5)html+=`<button type="button" class="hr-more" onclick="heroSearchGo()">看全部 ${eq.length} 項器材 ›</button>`;
     box.innerHTML=html;
-  },200);
+  };
+  if(now&&allChemicals.length)run();else heroSearchTimer=setTimeout(async()=>{await ensureChemicalsLoaded();run();},now?0:200);
 }
 function heroLoc(i){const l=(window._heroLocs||[])[i];if(l)jumpToFloorplanLocation(l.room,l.code,'');}
 function heroLocToggle(i){window._heroLocOpen=window._heroLocOpen===i?-1:i;heroSearchLive(document.getElementById('heroSearch').value);}
@@ -4694,9 +4730,9 @@ function sidePanelSearch(q,now){
   clearTimeout(sidePanelTimer);
   if(!q.trim()){box.innerHTML='';return;}
   const run=()=>{
-    const filtered=sortBySearch(allEquipment.filter(e=>matchesEquip(e,q)),q).slice(0,6);
+    const filtered=sortBySearch(allEquipment.filter(e=>matchesEquip(e,q)),q),n=srmN('side',q,filtered.length,6,()=>sidePanelSearch(q,true));
     window._srLists.side=filtered;
-    box.innerHTML=filtered.length?'<div class="search-dropdown">'+filtered.map((e,i)=>searchResultRowHTML('side',e,i,false)).join('')+'</div>':'<div class="search-empty">找不到「'+escH(q)+'」</div>';
+    box.innerHTML=filtered.length?'<div class="search-dropdown">'+filtered.slice(0,n).map((e,i)=>searchResultRowHTML('side',e,i,false)).join('')+srmPeek('side',()=>searchResultRowHTML('side',filtered[n],n,false))+'</div>'+srmBtn('side','項',true):'<div class="search-empty">找不到「'+escH(q)+'」</div>';
   };
   if(now)run();else sidePanelTimer=setTimeout(run,200);
 }
@@ -4784,10 +4820,10 @@ function doBorrowPageSearch(q,now){
   clearTimeout(borrowPageSearchTimer);
   if(!q.trim()){box.innerHTML='';return;}
   const run=()=>{
-    const filtered=sortBySearch(allEquipment.filter(e=>matchesEquip(e,q)),q).slice(0,8);
+    const filtered=sortBySearch(allEquipment.filter(e=>matchesEquip(e,q)),q),n=srmN('bp',q,filtered.length,8,()=>doBorrowPageSearch(q,true));
     window._srLists.bp=filtered;
     if(!filtered.length){box.innerHTML='<div class="search-empty">找不到「'+escH(q)+'」相關器材</div>';return;}
-    box.innerHTML='<div class="search-dropdown" style="margin-bottom:10px">'+filtered.map((e,i)=>searchResultRowHTML('bp',e,i,false)).join('')+'</div>';
+    box.innerHTML='<div class="search-dropdown" style="margin-bottom:10px">'+filtered.slice(0,n).map((e,i)=>searchResultRowHTML('bp',e,i,false)).join('')+srmPeek('bp',()=>searchResultRowHTML('bp',filtered[n],n,false))+'</div>'+srmBtn('bp','項器材');
   };
   if(now)run();else borrowPageSearchTimer=setTimeout(run,200);
 }
@@ -5683,7 +5719,7 @@ async function renderChemSearchSection(){
       <div class="home-eq-name">${escH(c.name_zh||'')}</div>${c.name_en||c.formula?`<div class="home-eq-spec">${c.formula?fmtFormula(c.formula)+(c.name_en?'　':''):''}${escH(c.name_en||'')}</div>`:''}
       <div style="display:flex;gap:6px;flex-wrap:wrap">${c.category?`<span class="eq-tag">${escH(c.category)}</span>`:''}<span class="eq-tag">剩 ${escH(c.bottles_left??'?')} 瓶</span>${c.location?(chemFreeLoc(c)?`<span class="eq-tag eq-loc" role="button" tabindex="0" title="點我看平面圖位置" onclick="event.stopPropagation();chemLocJump(${ja(c.id)})" onkeydown="if(event.key==='Enter'){event.stopPropagation();chemLocJump(${ja(c.id)})}">${escH(c.location)}</span>`:`<span class="eq-tag">${escH(c.location)}</span>`):''}</div>
     </div>${avail?`<button type="button" class="home-eq-add" onclick="event.stopPropagation();openChemRequestModal(${parseInt(c.id)})">申請</button>`:`<button type="button" class="home-eq-add" disabled>暫不開放</button>`}</div>`;
-  }).join('')}</div>${list.length>limit?`<button type="button" class="home-eq-more" onclick="goChemSearch()">到「藥品」頁看全部 ${list.length} 筆 ›</button>`:''}`;
+  }).join('')}</div>${list.length>limit?`<button type="button" class="sr-more" onclick="goChemSearch()"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5 8 11l5.5-5.5"/></svg><span>還有 <em>${list.length-limit}</em> 種藥品，按這裡全部列出</span></button>`:''}`;
 }
 // ── 搜尋櫃位：打的字長得像櫃位代碼（英文開頭＋數字，例如 BD08、pca0）時，在器材結果上方多給「櫃位」捷徑 ──
 // 器材結果照常顯示；櫃位只是多一個入口，點了直接跳平面圖並列出櫃子裡有什麼
@@ -6504,8 +6540,8 @@ function cbSet(key,v){const n=Math.max(0,Math.min(String(key).startsWith('CHEM__
 function cbSearch(q){
   cb.q=q;const box=document.getElementById('cbSearchRes');if(!box)return;
   const k=q.trim().toLowerCase();if(!k){box.innerHTML='';return;}
-  const hits=sortBySearch(allEquipment.filter(e=>matchesEquip(e,q)),q).slice(0,8); // 名稱、規格、別名、財產編號都找得到（2026-10-28b）
-  box.innerHTML=hits.length?hits.map(e=>`<button type="button" class="cb-hit" onclick="cbAddExtra(${ja(e.room)},${ja(e.name)})"><span><b>${escH(e.name)}</b><small>${escH(rn(e.room))}${e.spec?'・'+escH(e.spec):''}・可借 ${parseInt(e.available)||0}</small></span><i>＋ 加入</i></button>`).join(''):'<div class="cb-none">找不到，可以在備註寫給管理員</div>';
+  const hits=sortBySearch(allEquipment.filter(e=>matchesEquip(e,q)),q),n=srmN('cb',q,hits.length,8,()=>cbSearch(q)); // 名稱、規格、別名、財產編號都找得到（2026-10-28b）
+  box.innerHTML=hits.length?hits.slice(0,n).map(e=>`<button type="button" class="cb-hit" onclick="cbAddExtra(${ja(e.room)},${ja(e.name)})"><span><b>${escH(e.name)}</b><small>${escH(rn(e.room))}${e.spec?'・'+escH(e.spec):''}・可借 ${parseInt(e.available)||0}</small></span><i>＋ 加入</i></button>`).join('')+srmBtn('cb','項器材',true):'<div class="cb-none">找不到，可以在備註寫給管理員</div>';
 }
 function cbAddExtra(room,name){
   const e=allEquipment.find(x=>x.room===room&&x.name===name);if(!e)return;
@@ -6805,26 +6841,26 @@ function renderAppliedTemplate(){
   box.innerHTML=html;
 }
 let tplExtraTimer=null;
-function doTplExtraSearch(q){
+function doTplExtraSearch(q,now){
   const box=document.getElementById('tplExtraResults');if(!box)return;
   clearTimeout(tplExtraTimer);
   if(!q.trim()){box.innerHTML='';return;}
   tplExtraTimer=setTimeout(()=>{
-    const filtered=sortBySearch(allEquipment.filter(e=>matchesEquip(e,q)),q).slice(0,8);
+    const filtered=sortBySearch(allEquipment.filter(e=>matchesEquip(e,q)),q),n=srmN('tpl',q,filtered.length,8,()=>doTplExtraSearch(q,true));
     let html='';
     if(filtered.length){
-      html+='<div class="search-dropdown" style="margin-top:6px">'+filtered.map(e=>{
+      html+='<div class="search-dropdown" style="margin-top:6px">'+filtered.slice(0,n).map(e=>{
         const avail=parseInt(e.available)||0;
         return `<div class="search-result-item">
           <div style="flex:1;min-width:0"><div class="sr-name">${escH(e.name)}</div><div class="sr-room">${escH(rn(e.room))}</div>${e.spec?`<div class="sr-spec">${escH(e.spec)}</div>`:''}</div>
           <span class="${avail>0?'avail-ok':'avail-no'}" style="font-size:12px">${avail>0?'可借'+avail+escH(e.unit):'無庫存'}</span>
           ${avail>0?`<button class="btn btn-primary btn-sm" onclick="addTplExtraMatched(${ja(e.room)},${ja(e.name)},${ja(e.spec||'')},${ja(e.unit)},${avail})">加入</button>`:''}
         </div>`;
-      }).join('')+'</div>';
+      }).join('')+'</div>'+srmBtn('tpl','項器材',true);
     }
     html+=`<div style="margin-top:6px"><button class="btn btn-secondary btn-sm" onclick="addTplExtraUnmatched()">找不到？加為提醒項目「${escH(q)}」</button></div>`;
     box.innerHTML=html;
-  },200);
+  },now?0:200);
 }
 function addTplExtraMatched(room,name,spec,unit,avail){
   if(!appliedTemplate)return;
@@ -8334,8 +8370,8 @@ function sxEqUndo(k){const s=sxEqs[k];if(!s)return;s.items=JSON.parse(s.base);s.
 function sxEqSearch(k,q){
   const s=sxEqs[k];if(!s)return;s.q=q;const box=document.getElementById('sxEqHits-'+k);if(!box)return;
   const kw=String(q||'').trim().toLowerCase();if(!kw){box.innerHTML='';return;}
-  window._sxEqHits=(allEquipment||[]).filter(e=>`${e.name||''} ${e.spec||''}`.toLowerCase().includes(kw)).slice(0,6);
-  box.innerHTML=window._sxEqHits.map((e,i)=>`<button type="button" class="cb-hit" onclick="sxEqAdd(${k},${i})"><span><b>${escH(e.name)}</b><small>${escH(rn(e.room))}${e.spec?'・'+escH(e.spec):''}</small></span></button>`).join('')+
+  window._sxEqHits=(allEquipment||[]).filter(e=>`${e.name||''} ${e.spec||''}`.toLowerCase().includes(kw));const n=srmN('sx'+k,kw,window._sxEqHits.length,6,()=>sxEqSearch(k,q));
+  box.innerHTML=window._sxEqHits.slice(0,n).map((e,i)=>`<button type="button" class="cb-hit" onclick="sxEqAdd(${k},${i})"><span><b>${escH(e.name)}</b><small>${escH(rn(e.room))}${e.spec?'・'+escH(e.spec):''}</small></span></button>`).join('')+srmBtn('sx'+k,'項器材',true)+
     `<button type="button" class="cb-hit" onclick="sxEqAdd(${k},-1)"><span>找不到？直接加「${escH(String(q).trim().slice(0,60))}」</span></button>`;
 }
 function sxEqAdd(k,i){
