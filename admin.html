@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-29c';
+const ADMIN_VERSION='2026-12-29d';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -15613,7 +15613,32 @@ body.ctx-off .sc-nar{display:flex}
 #schedRoot .sc-nm th:first-child{width:auto}.sc-nm th:nth-child(2){width:56px}.sc-nm td{height:auto!important;vertical-align:middle;line-height:1.35}.sc-nm td:nth-child(2){text-align:center}.sc-nm small{color:var(--text2);font-size:12px}.sc-nm input{width:100%;min-height:38px;font-size:15px;padding:4px 8px}.sc-nm input.q{background:#fff0a8}
 @media(max-width:1099px){.sc-nar{display:flex}}
 @media(max-width:700px){.sc-g th:first-child{width:42px}.sc-g tbody th small,.sc-d{display:none}.sc-m{display:inline}.sc-g thead small{display:block;margin:0;font-size:12px}.sc-g th,.sc-g td{padding:2px;font-size:13px}.sc-k,.sc-x{padding:2px;text-align:center;font-size:13.5px}.sc-k{min-height:40px}.sc-lb{min-height:34px;padding:2px;text-align:center}.sc-k b{margin:0 2px 0 0}.sc-o{padding:1px 0;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden}.sc-c{text-align:center;padding:2px 0;font-size:12px}.sc-c b{font-size:12.5px}.sc-who label{margin-left:0}.sc-top h3{font-size:20px}}
-@media print{.sc-seg,#schedRoot{display:none!important}}
+/* 2026-12-29d：一個畫面看完整張課表。data-d＝疏密級數（0 最寬鬆～3 最緊），由 fit() 自動挑 */
+.sc-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:12px}.sc-bar .sc-seg{margin:0}.sc-slot{flex:1 1 300px;margin:0}
+.sc-w{display:flex;flex-wrap:wrap;gap:3px 4px;align-items:center}
+.sc-u{display:flex;flex:1 1 auto;gap:2px}.sc-u .sc-k{flex:1 1 auto;width:auto;margin:0;white-space:nowrap}.sc-w .sc-lb{flex:none;width:auto;min-height:0;margin:0;padding:2px 6px;white-space:nowrap}
+.sc-w>.sc-x{flex:1 1 100%;margin:0}.sc-w>.sc-k{margin:0}
+.sc-w .sc-k em{display:inline;margin-left:5px;opacity:.8}
+.sc-o i{font-style:normal}.sc-o .s{display:none}
+@media(min-width:701px){
+  body.sc-on #panel-venue>.pg-head{display:none}
+  body.sc-on .sc-bar{margin-bottom:8px}.sc-on .sc-who{margin-bottom:6px}.sc-on .sc-who button,.sc-on .sc-who label{min-height:32px}
+  body.sc-on #adminWrap .container,body.sc-on #adminWrap main,body.sc-on #panel-venue{padding-bottom:0!important;margin-bottom:0!important}
+  .sc-g:not(.sc-nm) th:first-child{width:112px}.sc-g tr.l th small{white-space:nowrap}
+  .sc-w .sc-o{padding:0 6px}.sc-g tr.l td,.sc-g tbody tr.l th{height:26px;padding-top:2px;padding-bottom:2px}.sc-g tr.l th small{display:inline;margin-left:5px}
+  .sc-g tbody td{height:42px}.sc-k{min-height:32px}.sc-act{padding:8px 0}
+  .sc-drop.sm{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 12px}.sc-drop.sm b{margin:0;font-size:15px}.sc-drop.sm #scProg{margin:0!important}
+  #schedRoot[data-d="1"] .sc-g :is(th,td),#schedRoot[data-d="2"] .sc-g :is(th,td),#schedRoot[data-d="3"] .sc-g :is(th,td){padding:2px 3px}
+  #schedRoot[data-d="1"] tbody td{height:36px}#schedRoot[data-d="1"] .sc-k{min-height:27px;padding:2px 7px;font-size:14px}#schedRoot[data-d="1"] .sc-o{font-size:12.5px;line-height:1.25}#schedRoot[data-d="1"] .sc-x{padding:1px 6px;font-size:12px}
+  #schedRoot[data-d="1"] .sc-c,#schedRoot[data-d="2"] .sc-c,#schedRoot[data-d="3"] .sc-c{min-height:0;padding:1px 5px}
+  #schedRoot:is([data-d="2"],[data-d="3"]) tbody td{height:30px}#schedRoot:is([data-d="2"],[data-d="3"]) .sc-k{min-height:24px;padding:1px 6px;font-size:13.5px}#schedRoot:is([data-d="2"],[data-d="3"]) .sc-o{font-size:12px;line-height:1.2;padding:0 4px}#schedRoot:is([data-d="2"],[data-d="3"]) .sc-x{padding:0 6px;font-size:12px;line-height:1.3}
+  #schedRoot:is([data-d="2"],[data-d="3"]) .sc-o .f{display:none}#schedRoot:is([data-d="2"],[data-d="3"]) .sc-o .s{display:inline}
+  #schedRoot:is([data-d="2"],[data-d="3"]) .sc-w{gap:1px 3px}#schedRoot:is([data-d="2"],[data-d="3"]) .sc-lb{font-size:12px;padding:0 5px}
+  #schedRoot:is([data-d="2"],[data-d="3"]) .sc-g thead th{padding:4px 2px}#schedRoot:is([data-d="2"],[data-d="3"]) .sc-c{display:flex;gap:6px;flex-wrap:wrap}
+  #schedRoot[data-d="3"] tbody th{line-height:1.1;font-size:13px}#schedRoot[data-d="3"] .sc-k{min-height:21px;padding:0 5px;font-size:13px;line-height:1.25}#schedRoot[data-d="3"] .sc-act{padding:4px 0}#schedRoot[data-d="3"] .sc-msg{padding:4px 10px;margin-bottom:5px;font-size:13px}
+}
+@media(max-width:700px){.sc-w{display:block}.sc-u{display:block;margin-bottom:3px}.sc-w .sc-k{width:100%;white-space:normal}.sc-w .sc-k em{display:block;margin:0}.sc-w .sc-lb{width:100%;margin-top:2px;min-height:34px}}
+@media print{.sc-bar,#schedRoot{display:none!important}}
 </style>
 <script id="sched-1229-js">
 (function(){
@@ -15638,7 +15663,8 @@ body.ctx-off .sc-nar{display:flex}
   const ws=panel.querySelector('.venue-ws');
   const seg=document.createElement('div');seg.className='sc-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','場地檢視');
   seg.innerHTML='<button type="button" data-sc="cal" class="on" aria-pressed="true">週曆</button><button type="button" data-sc="plan" aria-pressed="false">排課</button>';
-  ws.before(seg);ws.after(root);
+  const bar=document.createElement('div');bar.className='sc-bar';const slot=document.createElement('div');slot.className='sc-top sc-slot';bar.append(seg,slot);
+  ws.before(bar);ws.after(root);
 
   const S={mode:'cal',cid:'',mon:'',hl:'',oth:true,work:{},again:{},wk:{}};
   let TT=[],PL=[],ready=false,err='',REV=[],ri=0,revFrom='',busy=false,saving=false,ti='';
@@ -15765,11 +15791,22 @@ body.ctx-off .sc-nar{display:flex}
     const pl=S.mode!=='cal';ws.hidden=pl;ws.style.display=pl?'none':'';root.hidden=!pl;
     seg.querySelectorAll('button').forEach(b=>{const on=(b.dataset.sc==='cal')===!pl;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
     if(typeof ctxRender==='function')ctxRender();
+    document.body.classList.toggle('sc-on',pl&&navCurPage()==='venue');slot.innerHTML='';
     if(!pl)return;
     if(err){root.innerHTML=`<div class="sc-msg bad">讀不到排課資料：${E(err)}<br>如果是第一次使用，請先在 Supabase 執行「排課資料表.sql」。</div><button type="button" class="btn btn-secondary" data-sc="reload">再試一次</button>`;return;}
     if(!ready){root.innerHTML='<div class="loading"><div class="spinner"></div>載入中…</div>';return;}
     root.innerHTML=S.mode==='imp'?hImport():S.mode==='tt'?hTeachers():S.mode==='nm'?hNames():hPlan();
+    // 每一頁的第一列（標題、下拉、按鈕）搬到「週曆｜排課」旁邊，省一行
+    const t=root.querySelector(':scope>.sc-top');if(t){slot.innerHTML=t.innerHTML;t.remove();}
+    fit();
   }
+  // 讓整張課表一個畫面看完：從寬鬆的排法開始試，放不下就換更緊的一級（最多到第 3 級）；手機格子太窄，不縮
+  function fit(){
+    if(S.mode==='cal'||navCurPage()!=='venue')return;
+    for(let d=0;d<4;d++){root.dataset.d=d;if(innerWidth<=700||S.mode==='nm'||document.documentElement.scrollHeight<=innerHeight+1)break;}
+  }
+  let fT=0;window.addEventListener('resize',()=>{clearTimeout(fT);fT=setTimeout(fit,120);});
+
   const btnsTT=()=>`<button type="button" class="btn btn-secondary" data-sc="tt">老師課表</button><button type="button" class="btn btn-secondary" data-sc="imp">匯入課表</button>`;
 
   // 換課表後對不上的預約：這節是排課壓的、還沒上、老師新課表那節卻沒有這一班
@@ -15806,11 +15843,11 @@ body.ctx-off .sc-nar{display:flex}
       const dr=w.st<2&&a.length?PL.find(q=>!done(q)&&q.monday===S.mon&&q.id!==w.id&&(q.picks||[]).some(x=>x.k===k&&x.v===full(lab))):null;
       if(dr)o+=`<span class="sc-x"><span class="sc-d">草稿 </span>${E((dr.grade==='跨班'?'':dr.grade)+dr.course)}</span>`;
       for(const l of a){const q=w.picks.find(x=>x.c===l.c),on=q&&q.k===k&&q.t===l.t,lb=on?short(q.v):lab,tag=/輔導/.test(l.s)?'輔導':'';
-        o+=`<button type="button" class="sc-k ${on?'on':q?'off':''} ${S.hl===l.t?'h':''}" style="--c:${color(lb)}" data-sc="pk" data-c="${E(l.c)}" data-k="${k}" data-t="${E(l.t)}" aria-pressed="${!!on}" title="${E(l.s)}"${w.st===2||(hol&&!on)?' disabled':''}><b>${E(c.g==='跨班'?l.c:l.c.slice(c.g.length)||l.c)}</b><span class="sc-d">${E(l.t)}</span><span class="sc-m">${E(sn(l.t,ts))}</span>${tag||(on&&w.st===2&&lb!==lab)?`<em>${[tag,on&&w.st===2&&lb!==lab?lb:''].filter(Boolean).join('・')}</em>`:''}</button>${on&&w.st<2?`<button type="button" class="sc-lb" style="--c:${color(lb)}" data-sc="lb" data-c="${E(l.c)}" data-k="${k}" data-t="${E(l.t)}" aria-label="${E(l.c)} 換實驗室，目前${lb}">${lb}<span class="sc-d">實驗室</span> ▾</button>`:''}`;}
+        o+=`<span class="sc-u${S.hl===l.t?' h':''}"><button type="button" class="sc-k ${on?'on':q?'off':''} ${S.hl===l.t?'h':''}" style="--c:${color(lb)}" data-sc="pk" data-c="${E(l.c)}" data-k="${k}" data-t="${E(l.t)}" aria-pressed="${!!on}" title="${E(l.s)}"${w.st===2||(hol&&!on)?' disabled':''}><b>${E(c.g==='跨班'?l.c:l.c.slice(c.g.length)||l.c)}</b><span class="sc-d">${E(l.t)}</span><span class="sc-m">${E(sn(l.t,ts))}</span>${tag||(on&&w.st===2&&lb!==lab)?`<em>${[tag,on&&w.st===2&&lb!==lab?lb:''].filter(Boolean).join('・')}</em>`:''}</button>${on&&w.st<2?`<button type="button" class="sc-lb" style="--c:${color(lb)}" data-sc="lb" data-c="${E(l.c)}" data-k="${k}" data-t="${E(l.t)}" aria-label="${E(l.c)} 換實驗室，目前${lb}">${lb} ▾</button>`:''}</span>`;}
       if(w.st<2)for(const x of sel)if(!has(x))o+=`<button type="button" class="sc-k gone" data-sc="pk" data-c="${E(x.c)}" data-k="${k}" data-t="${E(x.t)}"><b>${E(x.c)}</b>${E(x.t)}<em>沒課了</em></button>`;
       if(w.st===2)for(const x of sel)if(!a.some(l=>l.c===x.c&&l.t===x.t))o+=`<span class="sc-k on" style="--c:${color(short(x.v))}"><b>${E(x.c)}</b><span class="sc-d">${E(x.t)}</span></span>`;
-      if(S.oth)for(const l of W)if(l.k===k&&ts.includes(l.t)&&!(l.g===c.g&&l.j===c.j))o+=`<span class="sc-o ${S.hl===l.t?'h':''}" title="${E(l.s)}"><span class="sc-d">${E(l.t)} ${E(l.c||l.s)}</span><span class="sc-m">${E(sn(l.t,ts)+(l.g==='跨班'?'':l.g))}</span></span>`;
-      return o;
+      if(S.oth)for(const l of W)if(l.k===k&&ts.includes(l.t)&&!(l.g===c.g&&l.j===c.j))o+=`<span class="sc-o ${S.hl===l.t?'h':''}" title="${E(l.s)}"><span class="sc-d"><i class="f">${E(l.t)}</i><i class="s">${E(sn(l.t,ts))}</i> ${E(l.c||l.s)}</span><span class="sc-m">${E(sn(l.t,ts)+(l.g==='跨班'?'':l.g))}</span></span>`;
+      return o?`<div class="sc-w">${o}</div>`:'';
     };
     h+=`<div class="${S.hl?'sc-hl':''}">${table(cell,S.mon,days)}</div>`;
     const li=left.length?`，還剩 <b>${E(left.map(x=>c.g!=='跨班'&&x.startsWith(c.g)?x.slice(c.g.length):x).join(' '))}</b>`:'';
@@ -15973,7 +16010,7 @@ body.ctx-off .sc-nar{display:flex}
   }
   function hImport(){
     const bad=revFrom?`<div class="sc-msg bad" style="white-space:pre-line">${E(revFrom)}</div>`:'';
-    let h=`<div class="sc-top"><button type="button" class="btn btn-secondary" data-sc="back">‹ 回排課</button><h3>匯入老師課表</h3></div><div class="sc-drop" id="scDrop"><b>把課表圖片拖進來，可以一次很多張</b><input type="file" id="scFile" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" class="btn ${REV.length?'btn-secondary':'btn-primary'}" data-sc="file">選圖片</button><div id="scProg" aria-live="polite" style="margin-top:8px;font-weight:700"></div></div>${bad}`;
+    let h=`<div class="sc-top"><button type="button" class="btn btn-secondary" data-sc="back">‹ 回排課</button><h3>匯入老師課表</h3></div><div class="sc-drop${REV.length?' sm':''}" id="scDrop"><b>把課表圖片拖進來，可以一次很多張</b><input type="file" id="scFile" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" class="btn ${REV.length?'btn-secondary':'btn-primary'}" data-sc="file">選圖片</button><div id="scProg" aria-live="polite" style="margin-top:8px;font-weight:700"></div></div>${bad}`;
     if(!REV.length)return h;
     ri=Math.min(ri,REV.length-1);const n=REV.filter(r=>probs(r).length).length;
     return h+`<div class="sc-tabs">${REV.map((r,i)=>`<button type="button" data-sc="ri" data-v="${i}" class="${i===ri?'on':''} ${probs(r).length?'w':''}">${E(r.name||r.file)}</button>`).join('')}</div>${hReview(REV[ri])}<div class="sc-act"><span>${n?`還有 <b>${n}</b> 張要確認`:`<b>${REV.length}</b> 張都可以存了`}</span><button type="button" class="btn btn-secondary" data-sc="drop1">不要這張</button><button type="button" class="btn btn-primary" data-sc="saveTT"${n?' disabled':''}>存進課表</button></div>`;
@@ -16050,6 +16087,8 @@ body.ctx-off .sc-nar{display:flex}
   };
 
   async function enter(){S.mode='plan';ready=false;draw();await load();draw();}
+  // 離開場地頁時，把這頁專用的版面收起來
+  if(typeof window.showTab==='function'){const f=window.showTab;window.showTab=function(){const x=f.apply(this,arguments);document.body.classList.toggle('sc-on',S.mode!=='cal'&&navCurPage()==='venue');fit();return x;};}
   const onClick=async e=>{
     const b=e.target.closest('button[data-sc]');if(!b||b.disabled)return;const a=b.dataset.sc,v=b.dataset.v;
     if(busy&&a!=='cal')return showToast('正在讀圖片，請稍等','info');
@@ -16081,9 +16120,9 @@ body.ctx-off .sc-nar{display:flex}
     else if(a==='upTT')upTT();
     else if(a==='delTT')delTT();
   };
-  root.addEventListener('click',onClick);seg.addEventListener('click',onClick);
+  root.addEventListener('click',onClick);bar.addEventListener('click',onClick);
   document.getElementById('ctxCol')?.addEventListener('click',onClick);
-  root.addEventListener('change',e=>{
+  const onChange=e=>{
     const t=e.target,a=t.dataset.sc,v=t.value;
     if(t.id==='scFile'){importFiles(t.files);return;}
     if(a==='wk'){if(/^\d{4}-\d\d-\d\d$/.test(v)){S.mon=v;draw();}}
@@ -16093,7 +16132,8 @@ body.ctx-off .sc-nar{display:flex}
     else if(a==='oth'){S.oth=t.checked;draw();}
     else if(a==='tv'){ti=v;edt=null;draw();}
     else if(['rn','rf','rt'].includes(a)){const r=cur();r[{rn:'name',rf:'from',rt:'to'}[a]]=v.trim();r.dirty=true;draw();}
-  });
+  };
+  root.addEventListener('change',onChange);bar.addEventListener('change',onChange);
   for(const n of ['dragover','dragleave','drop'])root.addEventListener(n,e=>{const d=document.getElementById('scDrop');if(!d)return;e.preventDefault();d.classList.toggle('o',n==='dragover');if(n==='drop')importFiles(e.dataTransfer.files);});
 })();
 </script>
