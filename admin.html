@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-15d';
+const ADMIN_VERSION='2026-12-29a';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -2564,7 +2564,7 @@ function openSettingsSheet(){
     <div class="ss-foot"><span>${escH(typeof ADMIN_EMAIL!=='undefined'?ADMIN_EMAIL:'')}<br><small style="font-size:12px">版本 ${ADMIN_VERSION}</small></span><button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger)" onclick="closeModal();logout()">登出</button></div>`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);
 }
 // ── 資料備份：把所有資料表下載成一個檔案（用登入後的權限讀取，每張表都完整分頁讀完）──
-const BACKUP_TABLES=['borrow_records','venue_bookings','equipment','chemicals','course_templates','teachers','holidays','semester_settings','floorplan_hotspots','equipment_writeoffs','borrow_purposes','deposit_settings','venue_blocks'];
+const BACKUP_TABLES=['borrow_records','venue_bookings','equipment','chemicals','course_templates','teachers','holidays','semester_settings','floorplan_hotspots','equipment_writeoffs','borrow_purposes','deposit_settings','venue_blocks','teacher_timetables','lab_plans'];
 function renderPhotoBackupInfo(){
   const el=document.getElementById('photoBackupInfo');if(!el)return;
   const t=parseInt(localStorage.getItem('lab_last_photo_backup')||'0');
@@ -14785,6 +14785,7 @@ button.csl-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   // ── 場地：實驗室（本週節數）；週次在主區 ──
   let venueCnt=null;
   function htmlVenue(){
+    const sc=window.schedCtx?window.schedCtx():'';if(sc)return head('排課')+sc;   // 2026-12-29：排課時改列年級科目
     const cur=(typeof adminVenueLabFilter!=='undefined')?adminVenueLabFilter:'';
     const L=['生物','化學','理化','物理','地科'];
     const tot=venueCnt?L.reduce((s,k)=>s+(venueCnt[k]||0),0):'';
@@ -15566,6 +15567,488 @@ body.dw15a .pg-head>p,body.dw15a #panel-venue .vn-legend,body.dw15a #luHint,body
       if(!el.dataset.dwa){el.dataset.dwa='1';el.addEventListener('click',e=>{const b=e.target.closest('button[data-pp]');if(b)setPurposeFilter(panel,b.dataset.pp);});}
     };
   }
+})();
+</script>
+
+<!-- ════════ 排課（2026-12-29，sched-1229）════════
+     場地頁多一個「週曆｜排課」切換。流程：匯入老師課表圖片 → 選年級科目和週次 → 點老師 → 存草稿 → 下載 Word → 確認後寫進場地預約。
+     資料表：teacher_timetables（老師課表）、lab_plans（草稿）。確認後的課是一般的 venue_bookings，跟手動新增的一樣。
+     圖片只在這台電腦的瀏覽器裡讀，不會上傳；只存讀出來的文字。 -->
+<style id="sched-1229">
+.sc-seg{display:inline-flex;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:3px;margin:0 0 12px}
+.sc-seg button{border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--text2);min-height:36px;padding:0 20px;border-radius:6px;cursor:pointer}
+.sc-seg .on{background:var(--accent);color:#fff}
+#schedRoot button:focus-visible,.sc-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sc-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+.sc-top h3{font-size:22px;margin:0;line-height:1.2}
+.sc-top select,.sc-top input{width:auto;min-height:40px;font-size:15px;padding:4px 10px;max-width:100%}
+.sc-sp{flex:1 1 0}
+.sc-nar{display:none;gap:8px;margin-bottom:10px}.sc-nar select{flex:1;min-width:0;min-height:42px;font-size:16px}
+body.ctx-off .sc-nar{display:flex}
+.sc-who button{border:0;background:none;font:inherit;font-size:15px;font-weight:700;min-height:36px;padding:0 10px;border-radius:7px;cursor:pointer;color:var(--text)}
+.sc-who button:hover{background:var(--surface2)}.sc-who .on{background:var(--ink)!important;color:#fff}
+.sc-who{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center;margin-bottom:10px}
+.sc-who label{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--text2);font-size:14px;min-height:36px;cursor:pointer}.sc-who input{width:18px;height:18px;margin:0}
+.sc-msg{border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:14px;line-height:1.55;background:#fff0c2;color:#4c3a05}.sc-msg.ok{background:#dcefe3;color:#17422f}.sc-msg.bad{background:#fbe0db;color:#7a1f14}
+.sc-g{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.sc-g th,.sc-g td{border-bottom:1px solid var(--border);padding:4px;vertical-align:top;font-size:14px}.sc-g td+td{border-left:1px solid #eee7d9}.sc-g tr:last-child>*{border-bottom:0}
+.sc-g thead th{background:var(--accent);color:#fff;font-size:15px;padding:7px 2px;line-height:1.25;text-align:center}.sc-g thead small{font-weight:400;font-size:13px;margin-left:5px}
+.sc-g th:first-child{width:88px}.sc-g tbody th{vertical-align:middle;line-height:1.25;text-align:center}.sc-g tbody th small{display:block;font-weight:400;font-size:12px;color:var(--text2)}
+.sc-g tbody td{height:48px}.sc-g tr.l>*{background:#f5f0e4}.sc-g tr.l td{height:34px}
+.sc-k{display:block;width:100%;min-height:36px;margin:0 0 3px;padding:4px 8px;border:0;border-radius:6px;background:color-mix(in srgb,var(--c) 17%,#fff);color:var(--text);font:inherit;font-size:14.5px;line-height:1.3;text-align:left;cursor:pointer}
+.sc-k b{margin-right:5px}.sc-k em{font-style:normal;font-size:12.5px;display:block}
+.sc-k:hover{box-shadow:inset 0 0 0 2px var(--c)}.sc-k.on{background:var(--c);color:#fff}.sc-k.off{background:none;color:var(--c)}.sc-k.gone{background:#fbe0db;color:#7a1f14}
+.sc-k:disabled{cursor:default;box-shadow:none}.sc-k:disabled:not(.on){opacity:.45}.sc-k,.sc-c{overflow-wrap:anywhere}
+.sc-o{display:block;padding:2px 8px;font-size:13px;line-height:1.35;color:#857f73}
+.sc-x{display:block;margin-bottom:3px;padding:3px 8px;border-radius:6px;font-size:12.5px;line-height:1.35;color:var(--text2);background:repeating-linear-gradient(135deg,#e9e2d2 0 6px,#f4efe3 6px 12px)}
+.sc-hl .sc-k:not(.h),.sc-hl .sc-x{opacity:.25}.sc-hl .sc-o:not(.h){opacity:.35}.sc-hl .sc-o.h{color:var(--text);font-weight:700}
+.sc-m{display:none}
+.sc-act{position:sticky;bottom:0;z-index:4;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}.sc-act>span{flex:1 1 200px}
+.sc-drop{border:2px dashed #b9b09c;border-radius:12px;background:var(--surface);padding:26px 14px;text-align:center;margin-bottom:12px;font-size:15px}.sc-drop.o{border-color:var(--accent);background:#e3efe6}.sc-drop b{display:block;font-size:17px;margin-bottom:10px}
+.sc-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.sc-tabs button{border:0;border-radius:8px;background:var(--surface2);font:inherit;font-size:14px;font-weight:700;color:var(--text);min-height:38px;padding:0 12px;cursor:pointer}.sc-tabs .on{background:var(--ink);color:#fff}.sc-tabs .w:not(.on){background:#fff0a8}
+.sc-c{display:block;width:100%;min-height:36px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;line-height:1.3;text-align:left;padding:3px 6px;color:var(--text);cursor:pointer}.sc-c b{display:block;font-size:14.5px}.sc-c:hover{background:var(--surface2)}.sc-c.q{background:#fff0a8}.sc-c.n{background:#d6efdf}.sc-c.e{color:transparent}.sc-c.e:hover,.sc-c.e:focus-visible{color:var(--text2)}.sc-del{display:block;padding:2px 6px;font-size:13px;color:#a33;text-decoration:line-through}
+.sc-pic{max-width:100%;border:1px solid #999;margin-bottom:10px}
+.ctx .sc-l{font-size:12px;color:var(--text2);margin:10px 8px 0}
+@media(max-width:1099px){.sc-nar{display:flex}}
+@media(max-width:700px){.sc-g th:first-child{width:42px}.sc-g tbody th small,.sc-d{display:none}.sc-m{display:inline}.sc-g thead small{display:block;margin:0;font-size:12px}.sc-g th,.sc-g td{padding:2px;font-size:13px}.sc-k,.sc-x{padding:2px;text-align:center;font-size:13.5px}.sc-k{min-height:40px}.sc-k b{margin:0 2px 0 0}.sc-o{padding:1px 0;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden}.sc-c{text-align:center;padding:2px 0;font-size:12px}.sc-c b{font-size:12.5px}.sc-who label{margin-left:0}.sc-top h3{font-size:20px}}
+@media print{.sc-seg,#schedRoot{display:none!important}}
+</style>
+<script id="sched-1229-js">
+(function(){
+  const SCHED_ON=true;   // ← 改成 false：整個排課功能收起來，場地頁回到原本的樣子
+  if(!SCHED_ON)return;
+  // ── 設定：學校有變動時改這裡 ──
+  const TIMES={'第1節':'8:00-8:50','第2節':'9:00-9:50','第3節':'10:00-10:50','第4節':'11:00-11:50','午休':'11:50-13:05','第5節':'13:10-14:00','第6節':'14:10-15:00','第7節':'15:10-16:00','第8節':'16:10-17:00'};
+  const GRADES=['國一','國二','國三','高一','高二','高三','跨班'];
+  const CLS='甲乙丙丁戊己庚真善美';                       // 班級用字；讀到別的字會標黃請人確認，也可以自己打別的班名
+  const LOOK={'戌':'戊','戍':'戊','成':'戊','已':'己','巳':'己'};   // 長得像、容易讀錯的字
+  const SUBS=['生物','化學','物理','地科','理化'];
+  // 課名 → 科目。上面的先比對；都沒中就看這位老師在「教師」名單裡的科目
+  const NOTLAB=/班會|週會|社團|自習|會議|導師|聯課|自主學習|晨會/;
+  const OWN=/多元選修|探究|菁英|科學研究|專題|競賽|微課程|彈性/;   // 這些是不同的課，自己一組，不併進一般的化學、生物
+  const KEYS=[['生物',/生物|細胞|遺傳|生態|演化|動物體|植物體|生命/],['化學',/化學|物質|有機|反應速率/],['物理',/物理|力學|熱學|波動|電磁|量子/],['地科',/地科|地球|大氣|海洋|天文|地質/],['理化',/理化/]];
+  const CDN='https://cdn.jsdelivr.net/npm/',LIB=CDN+'tesseract.js@7.0.0/dist/tesseract.min.js',LIB_SRI='sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM';
+
+  const root=document.createElement('div');root.id='schedRoot';root.hidden=true;
+  const panel=document.getElementById('panel-venue');if(!panel)return;
+  const ws=panel.querySelector('.venue-ws');
+  const seg=document.createElement('div');seg.className='sc-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','場地檢視');
+  seg.innerHTML='<button type="button" data-sc="cal" class="on" aria-pressed="true">週曆</button><button type="button" data-sc="plan" aria-pressed="false">排課</button>';
+  ws.before(seg);ws.after(root);
+
+  const S={mode:'cal',cid:'',mon:'',hl:'',oth:true,work:{},again:{},wk:{}};
+  let TT=[],PL=[],ready=false,err='',REV=[],ri=0,revFrom='',busy=false,saving=false,ti='';
+  let labPref={};try{labPref=JSON.parse(localStorage.getItem('schedLab'))||{};}catch(_){}
+  const E=escH,full=l=>l+'實驗室',short=v=>String(v||'').replace('實驗室','');
+  const today=()=>fmtDate(new Date()),addD=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return fmtDate(x);};
+  const md=d=>{const [,m,x]=d.split('-');return +m+'/'+ +x;},mondayOf=d=>fmtDate(getMondayOf(new Date(d+'T00:00:00')));
+  const D='一二三四五六',nm=k=>`週${D[k[0]-1]}第${k[1]}節`,per=k=>`第${k[1]}節`,dt=(mon,k)=>addD(mon,k[0]-1);
+  const uid=p=>p+Date.now()+Math.floor(Math.random()*1000);
+  const color=l=>(typeof SUBJ_COLOR!=='undefined'&&SUBJ_COLOR[l])||'#6a6f80';
+  // 手機格子窄：只寫姓；同一科有兩位同姓就寫後兩個字
+  const sn=(t,ts)=>ts.filter(x=>x[0]===t[0]).length>1?t.slice(-2):t[0];
+  const byC=(a,b)=>CLS.indexOf(a.slice(-1))-CLS.indexOf(b.slice(-1))||a.localeCompare(b);
+
+  // ── 課表版本：某位老師在某一天要用哪一張 ＝ 那天有效的裡面，開始日最晚（同一天開始就看列印時間最新）的那張 ──
+  const newer=(a,b)=>a.start_date!==b.start_date?(a.start_date>b.start_date?-1:1):(a.printed_at>b.printed_at?-1:a.printed_at<b.printed_at?1:0);
+  const vers=t=>TT.filter(x=>x.teacher_name===t).sort(newer);
+  const verAt=(t,d)=>vers(t).find(v=>v.start_date<=d&&d<=v.end_date);
+  const tnames=()=>[...new Set(TT.map(x=>x.teacher_name))];
+  const tsub=t=>{const x=(allTeachers||[]).find(z=>z.name===t);return x?x.subject:'';};
+  const classes=l=>String(l.c||'').split('、').filter(Boolean),gradeOf=c=>(GRADES.find(g=>c.startsWith(g))||'跨班');
+  function subjOf(name,t,c){
+    if(NOTLAB.test(name))return '其他';
+    if(OWN.test(name))return name.slice(0,30);
+    for(const [k,r] of KEYS)if(r.test(name))return /^國[二三]/.test(c)&&(k==='化學'||k==='物理')?'理化':k;
+    const s=tsub(t);return /^國[二三]/.test(c)&&(s==='化學'||s==='物理')?'理化':(s||'其他');
+  }
+  // 這一週每位老師的課（每一天各自找當天有效的課表，所以週中換課表也對）
+  let cache={};
+  function week(mon){
+    if(cache[mon])return cache[mon];
+    const o=[];for(const t of tnames())for(let i=0;i<6;i++){const v=verAt(t,addD(mon,i));if(v)for(const l of v.lessons)if(+l.k[0]===i+1)for(const c of classes(l).length?classes(l):[''])o.push({t,k:l.k,s:l.s,c,j:l.j||subjOf(l.s,t,c),g:gradeOf(c)});}
+    return cache[mon]=o;
+  }
+  function courses(){
+    const m={},td=today();
+    for(const v of TT)if(v.end_date>=td&&verNotReplaced(v,td))for(const l of v.lessons)for(const c of classes(l)){const j=l.j||subjOf(l.s,v.teacher_name,c),g=gradeOf(c);if(j==='其他')continue;const id=g+'|'+j;(m[id]=m[id]||{id,g,j,cs:new Set(),ts:new Set()}).cs.add(c);m[id].ts.add(v.teacher_name);}
+    const ix=j=>{const i=SUBS.indexOf(j);return i<0?9:i;};
+    return Object.values(m).sort((a,b)=>GRADES.indexOf(a.g)-GRADES.indexOf(b.g)||ix(a.j)-ix(b.j)||a.j.localeCompare(b.j));
+  }
+  // 已經被新版整個蓋過的舊課表，不再拿來列科目
+  function verNotReplaced(v,td){const a=v.start_date>td?v.start_date:td;return verAt(v.teacher_name,a)===v;}
+  const course=id=>{const c=courses().find(x=>x.id===id);if(c)return c;const [g,j]=String(id).split('|');return {id,g,j,cs:new Set(),ts:new Set()};};
+  const title=c=>(c.g==='跨班'?'':c.g)+c.j;
+  function defLab(c){
+    if(SUBS.includes(labPref[c.id]))return labPref[c.id];
+    if(c.g[0]==='國')return c.j==='地科'?'地科':'理化';
+    if(SUBS.includes(c.j))return c.j;
+    for(const t of c.ts){const s=tsub(t);if(SUBS.includes(s))return s;}
+    return '理化';
+  }
+  // 撞在一起時可以去的別間：化學課不進生物、生物課不進化學（想破例，點選好的課可以改成任何一間）
+  function altLabs(c){
+    const s=SUBS.includes(c.j)?c.j:defLab(c),o=c.g[0]==='國'?(s==='生物'?['生物','物理','地科']:['化學','物理','地科']):['理化','物理','化學','生物','地科'];
+    return o.filter(l=>l!==defLab(c)&&!(s==='生物'&&l==='化學')&&!((s==='化學'||s==='理化')&&l==='生物'));
+  }
+  const taken=(d,p,v)=>(allVenueBookings||[]).find(b=>b.purpose!=='自主學習'&&(b.periods||[]).some(x=>x.date===d&&x.period===p&&x.venue===v&&(b.is_fixed||x.status==='已核准'||x.status==='待審核')));
+  const who=b=>[b.grade,b.borrower_name].filter(Boolean).join(' ')||'已預約';
+
+  // ── 草稿：每個「年級科目＋週」一份 ──
+  const live=p=>(p.booking_ids||[]).filter(i=>(allVenueBookings||[]).some(b=>String(b.id)===String(i)));
+  const done=p=>p.status==='已確認'&&live(p).length>0;
+  function work(){
+    const key=S.cid+'@'+S.mon;if(S.work[key])return S.work[key];
+    const c=course(S.cid),a=PL.filter(p=>p.grade===c.g&&p.course===c.j&&p.monday===S.mon).sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at)));
+    const p=S.again[key]?null:(a.find(x=>!done(x))||a[0]);
+    return S.work[key]=p?{id:p.id,picks:(p.picks||[]).map(x=>({...x})),st:done(p)?2:1,row:p}:{id:null,picks:[],st:0,row:null};
+  }
+  const has=x=>week(S.mon).some(l=>l.k===x.k&&l.t===x.t&&l.c===x.c);
+  const touch=()=>{const w=work();w.st=0;draw();};
+
+  async function load(){
+    try{
+      if(!(allTeachers||[]).length)try{const r=await sb('GET','teachers',{order:'subject,name'});allTeachers=Array.isArray(r)?r:[];}catch(_){}
+      if(!activeSemester)await loadActiveSemester();
+      if(!allHolidays.length)await loadHolidays();
+      const [a,b]=await Promise.all([sb('GET','teacher_timetables',{order:'teacher_name'}),sb('GET','lab_plans',{order:'created_at.desc'})]);
+      TT=(a||[]).map(x=>({...x,lessons:Array.isArray(x.lessons)?x.lessons.filter(l=>l&&/^[1-6][1-8]$/.test(l.k)):[]}));PL=b||[];ready=true;err='';
+    }catch(e){err=e.message||'讀取失敗';ready=false;}
+    cache={};S.work=Object.fromEntries(Object.entries(S.work).filter(([,w])=>w.st===0&&w.picks.length));
+  }
+  function weeks(){
+    const td=mondayOf(today()),a=getSemesterWeeks(activeSemester).map(w=>({m:fmtDate(getMondayOf(w.date)),t:weekDisplayLabel(w)})).filter(w=>w.m>=td);
+    if(!a.some(w=>w.m===S.mon)&&S.mon)a.unshift({m:S.mon,t:`${md(S.mon)}–${md(addD(S.mon,4))}`});
+    return a;
+  }
+  function pick0(){
+    const cs=courses();if(!cs.some(c=>c.id===S.cid))S.cid=cs.length?cs[0].id:'';
+    if(!S.mon){const n=addD(mondayOf(today()),7);S.mon=n;}
+  }
+  function go(id){
+    if(S.cid)S.wk[S.cid]=S.mon;S.cid=id;S.hl='';const c=course(id),td=mondayOf(today());
+    const p=PL.filter(x=>x.grade===c.g&&x.course===c.j&&x.monday>=td&&!done(x)).sort((a,b)=>a.monday.localeCompare(b.monday))[0];
+    S.mon=S.wk[id]||(p&&p.monday)||S.mon;S.mode='plan';draw();
+  }
+
+  // ── 畫面 ──
+  const table=(f,mon,days)=>`<table class="sc-g"><thead><tr><th>節次</th>${[...D].slice(0,days).map((d,i)=>`<th>${d}${mon?`<small>${md(addD(mon,i))}</small>`:''}</th>`).join('')}</tr></thead><tbody>${Object.keys(TIMES).map(p=>`<tr${p==='午休'?' class="l"':''}><th>${p}<small>${TIMES[p]}</small></th>${[...D].slice(0,days).map((_,i)=>`<td>${p==='午休'?'':f(''+(i+1)+p[1])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  function status(c){
+    const td=mondayOf(today()),a=PL.filter(p=>p.grade===c.g&&p.course===c.j&&p.monday>=td).sort((x,y)=>x.monday.localeCompare(y.monday)),d=a.find(p=>!done(p)),k=a.find(done);
+    return d?`${md(d.monday)} 草稿`:k?`${md(k.monday)} 已壓`:'';
+  }
+  window.schedCtx=function(){
+    if(S.mode==='cal'||navCurPage()!=='venue')return '';
+    const cs=courses();
+    return GRADES.map(g=>{const a=cs.filter(c=>c.g===g);return a.length?`<div class="sc-l">${g}</div>`+a.map(c=>`<button type="button" class="ctx-i${S.mode==='plan'&&c.id===S.cid?' on':''}" data-sc="go" data-v="${E(c.id)}"><span class="d" style="background:${color(defLab(c))}"></span>${E(c.j)}<em>${E(status(c))}</em></button>`).join(''):'';}).join('')||'<div class="ctx-empty">匯入老師課表後，科目會列在這裡</div>';
+  };
+  function draw(){
+    const pl=S.mode!=='cal';ws.hidden=pl;ws.style.display=pl?'none':'';root.hidden=!pl;
+    seg.querySelectorAll('button').forEach(b=>{const on=(b.dataset.sc==='cal')===!pl;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+    if(typeof ctxRender==='function')ctxRender();
+    if(!pl)return;
+    if(err){root.innerHTML=`<div class="sc-msg bad">讀不到排課資料：${E(err)}<br>如果是第一次使用，請先在 Supabase 執行「排課資料表.sql」。</div><button type="button" class="btn btn-secondary" data-sc="reload">再試一次</button>`;return;}
+    if(!ready){root.innerHTML='<div class="loading"><div class="spinner"></div>載入中…</div>';return;}
+    root.innerHTML=S.mode==='imp'?hImport():S.mode==='tt'?hTeachers():hPlan();
+  }
+  const btnsTT=()=>`<button type="button" class="btn btn-secondary" data-sc="tt">老師課表</button><button type="button" class="btn btn-secondary" data-sc="imp">匯入課表</button>`;
+
+  // 換課表後對不上的預約：這節是排課壓的、還沒上、老師新課表那節卻沒有這一班
+  function mismatch(){
+    const o=[],td=today();
+    for(const p of PL)if(done(p))for(const x of p.picks||[]){const d=dt(p.monday,x.k);if(d<td||!verAt(x.t,d))continue;
+      const b=allVenueBookings.find(b=>(p.booking_ids||[]).map(String).includes(String(b.id))&&b.borrower_name===x.t&&b.grade===x.c&&(b.periods||[]).some(z=>z.date===d&&z.period===per(x.k)));
+      if(b&&!week(p.monday).some(l=>l.k===x.k&&l.t===x.t&&l.c===x.c))o.push(`${md(d)}（${D[x.k[0]-1]}）${per(x.k)} ${x.t} ${x.c}`);}
+    return o;
+  }
+  function hPlan(){
+    pick0();
+    if(!S.cid)return `<div class="sc-top"><h3>排課</h3><span class="sc-sp"></span>${TT.length?btnsTT():''}</div><div class="sc-drop"><b>${TT.length?'老師課表都過期了，請匯入新的':'還沒有老師課表'}</b><button type="button" class="btn btn-primary" data-sc="imp">匯入課表</button></div>`;
+    const c=course(S.cid),w=work(),W=week(S.mon),mine=W.filter(l=>l.g===c.g&&l.j===c.j),cls=[...new Set([...c.cs,...mine.map(l=>l.c)])].sort(byC);
+    const ts=[...new Set([...mine.map(l=>l.t),...c.ts])],lab=defLab(c),cs=courses(),N=w.picks.length,left=cls.filter(x=>!w.picks.some(p=>p.c===x)),gone=w.st===2?[]:w.picks.filter(x=>!has(x));
+    const days=mine.some(l=>l.k[0]==='6')?6:5,mm=mismatch();
+    const exp=ts.filter(t=>![0,1,2,3,4].some(i=>verAt(t,addD(S.mon,i))));
+    const part=ts.filter(t=>!exp.includes(t)&&[0,1,2,3,4].some(i=>!verAt(t,addD(S.mon,i))));
+    const sw=ts.filter(t=>{const a=new Set([0,1,2,3,4].map(i=>verAt(t,addD(S.mon,i))).filter(Boolean).map(v=>v.id));return a.size>1;});
+    let h=`<div class="sc-nar"><select data-sc="gr" aria-label="年級">${GRADES.filter(g=>cs.some(x=>x.g===g)).map(g=>`<option${g===c.g?' selected':''}>${g}</option>`).join('')}</select><select data-sc="cj" aria-label="科目">${cs.filter(x=>x.g===c.g).map(x=>`<option value="${E(x.id)}"${x.id===c.id?' selected':''}>${E(x.j)}${status(x)?'　'+E(status(x)):''}</option>`).join('')}</select></div>
+    <div class="sc-top"><h3>${E(title(c))}</h3><select data-sc="wk" aria-label="週次">${weeks().map(x=>`<option value="${x.m}"${x.m===S.mon?' selected':''}>${E(x.t)}</option>`).join('')}</select><select data-sc="lab" aria-label="預設實驗室">${SUBS.map(l=>`<option value="${l}"${l===lab?' selected':''}>${full(l)}</option>`).join('')}</select><span class="sc-sp"></span>${btnsTT()}</div>`;
+    if(mm.length)h+=`<div class="sc-msg bad"><b>換課表後，有 ${mm.length} 節已壓的實驗課對不上：</b>${E(mm.join('、'))}。老師那節已經沒有這一班，請到週曆改時段或刪除。</div>`;
+    if(exp.length)h+=`<div class="sc-msg">${E(exp.join('、'))}老師這週沒有適用的課表（過期或還沒開始），請匯入新的。</div>`;
+    if(part.length)h+=`<div class="sc-msg">${E(part.join('、'))}老師的課表只涵蓋這週的一部分，其他天不會列出來。</div>`;
+    if(sw.length)h+=`<div class="sc-msg ok">${E(sw.join('、'))}老師這週中途換課表，已按日期分開看。</div>`;
+    if(gone.length)h+=`<div class="sc-msg bad">${E(gone.map(x=>`${x.c} ${nm(x.k)}`).join('、'))}：課表已經改了，這節沒有課。點紅色的取消後重選。</div>`;
+    h+=`<div class="sc-who">${ts.map(t=>`<button type="button" data-sc="hl" data-v="${E(t)}" class="${S.hl===t?'on':''}" aria-pressed="${S.hl===t}">${E(t)}</button>`).join('')}<label><input type="checkbox" data-sc="oth"${S.oth?' checked':''}>老師其他的課</label></div>`;
+    const cell=k=>{
+      const d=dt(S.mon,k),p=per(k),hol=holidayForDate(d,p),a=mine.filter(l=>l.k===k),sel=w.picks.filter(x=>x.k===k);let o='';
+      if(hol&&(a.length||sel.length))o+=`<span class="sc-x">${E(holTag(hol)||'放假')}</span>`;
+      const b=w.st<2&&a.length&&taken(d,p,full(lab)),bk=a.length&&blockForA(d,full(lab),p);
+      if(b)o+=`<span class="sc-x"><span class="sc-d">${lab}已借 ${E(who(b))}</span><span class="sc-m">已借</span></span>`;
+      else if(bk)o+=`<span class="sc-x">${E(bk.label||'實驗抽測')}</span>`;
+      const dr=w.st<2&&a.length?PL.find(q=>!done(q)&&q.monday===S.mon&&q.id!==w.id&&(q.picks||[]).some(x=>x.k===k&&x.v===full(lab))):null;
+      if(dr)o+=`<span class="sc-x"><span class="sc-d">草稿 </span>${E((dr.grade==='跨班'?'':dr.grade)+dr.course)}</span>`;
+      for(const l of a){const q=w.picks.find(x=>x.c===l.c),on=q&&q.k===k&&q.t===l.t,lb=on?short(q.v):lab,tag=/輔導/.test(l.s)?'輔導':'';
+        o+=`<button type="button" class="sc-k ${on?'on':q?'off':''} ${S.hl===l.t?'h':''}" style="--c:${color(lb)}" data-sc="pk" data-c="${E(l.c)}" data-k="${k}" data-t="${E(l.t)}" aria-pressed="${!!on}" title="${E(l.s)}"${w.st===2||(hol&&!on)?' disabled':''}><b>${E(c.g==='跨班'?l.c:l.c.slice(c.g.length)||l.c)}</b><span class="sc-d">${E(l.t)}</span><span class="sc-m">${E(sn(l.t,ts))}</span>${tag||(on&&lb!==lab)?`<em>${[tag,on&&lb!==lab?lb:''].filter(Boolean).join('・')}</em>`:''}</button>`;}
+      if(w.st<2)for(const x of sel)if(!has(x))o+=`<button type="button" class="sc-k gone" data-sc="pk" data-c="${E(x.c)}" data-k="${k}" data-t="${E(x.t)}"><b>${E(x.c)}</b>${E(x.t)}<em>沒課了</em></button>`;
+      if(w.st===2)for(const x of sel)if(!a.some(l=>l.c===x.c&&l.t===x.t))o+=`<span class="sc-k on" style="--c:${color(short(x.v))}"><b>${E(x.c)}</b><span class="sc-d">${E(x.t)}</span></span>`;
+      if(S.oth)for(const l of W)if(l.k===k&&ts.includes(l.t)&&!(l.g===c.g&&l.j===c.j))o+=`<span class="sc-o ${S.hl===l.t?'h':''}" title="${E(l.s)}"><span class="sc-d">${E(l.t)} ${E(l.c||l.s)}</span><span class="sc-m">${E(sn(l.t,ts)+(l.g==='跨班'?'':l.g))}</span></span>`;
+      return o;
+    };
+    h+=`<div class="${S.hl?'sc-hl':''}">${table(cell,S.mon,days)}</div>`;
+    const li=left.length?`，還剩 <b>${E(left.map(x=>c.g!=='跨班'&&x.startsWith(c.g)?x.slice(c.g.length):x).join(' '))}</b>`:'';
+    const L=w.st===2?live(w.row).length:0;
+    h+=`<div class="sc-act">`+(w.st===2?`<span><b>已壓上實驗室</b>，${L} 節${L<N?`（原本 ${N} 節，其餘已在週曆刪除）`:''}</span><button type="button" class="btn btn-secondary" data-sc="again">這週再排一次</button><button type="button" class="btn btn-secondary" data-sc="word">下載 Word</button><button type="button" class="btn btn-primary" data-sc="see">到週曆看</button>`
+      :w.st===1?`<span><b>草稿已存</b>，實驗室還沒被占用${li}</span><button type="button" class="btn btn-secondary" data-sc="rm">刪除草稿</button><button type="button" class="btn btn-secondary" data-sc="word">下載 Word</button><button type="button" class="btn btn-primary" data-sc="ok"${gone.length||!N?' disabled':''}>確認壓上去</button>`
+      :`<span>已排 <b>${N}／${cls.length}</b> 班${li}</span>${w.id?'<button type="button" class="btn btn-secondary" data-sc="undo">放棄修改</button>':''}<button type="button" class="btn btn-primary" data-sc="save"${N?'':' disabled'}>存草稿</button>`)+`</div>`;
+    return h;
+  }
+
+  // ── 點老師 ──
+  async function choose(c,k,t){
+    const w=work();if(w.st===2)return;const co=course(S.cid),lab=defLab(co),d=dt(S.mon,k),p=per(k),i=w.picks.findIndex(x=>x.c===c&&x.k===k&&x.t===t);
+    if(i>=0){
+      if(!has(w.picks[i])){w.picks.splice(i,1);return touch();}
+      window._sc={c,k,t};
+      return showModal(`${c} ${nm(k)}`,`<p>${E(t)}老師</p><div class="form-group"><label>實驗室</label><select id="scLab">${SUBS.map(l=>`<option value="${l}"${full(l)===w.picks[i].v?' selected':''}>${full(l)}</option>`).join('')}</select></div>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'不排這節',cls:'btn-secondary',fn:'SCHED.unpick()'},{label:'改實驗室',cls:'btn-primary',fn:'SCHED.relab()'}],{kind:'form'});
+    }
+    const b=taken(d,p,full(lab)),o=w.picks.find(x=>x.k===k&&x.v===full(lab));
+    if(!b&&!o)return set(c,k,t,lab);
+    const fr=altLabs(co).filter(l=>!taken(d,p,full(l))&&!blockForA(d,full(l),p)&&!w.picks.some(x=>x.k===k&&x.v===full(l)));
+    window._sc={c,k,t,o:o&&o.c};
+    showModal(`${nm(k)}，${full(lab)}已經有人`,`<p>目前是 ${E(o?`${o.c} ${o.t}`:who(b))}。${E(c)} ${E(t)}老師要怎麼排？</p><div style="display:grid;gap:8px">${o?`<button type="button" class="btn btn-secondary" onclick="SCHED.swap()">換成 ${E(c)}，${E(o.c)} 改排別節</button>`:''}${fr.map(l=>`<button type="button" class="btn btn-secondary" onclick="SCHED.alt('${l}')">兩班都上，${E(c)} 去${full(l)}</button>`).join('')||'<p>這節也沒有其他適合的實驗室。</p>'}</div>`,[{label:'先不排',cls:'btn-secondary',fn:'closeModal()'}],{kind:'form'});
+  }
+  async function set(c,k,t,lab){
+    const bk=blockForA(dt(S.mon,k),full(lab),per(k));
+    if(bk&&!await uiConfirm(`這節${lab}是「${bk.label||'實驗抽測'}」，還是要排嗎？`,'還是要排'))return;
+    const w=work();w.picks=w.picks.filter(x=>x.c!==c);const l=week(S.mon).find(l=>l.k===k&&l.t===t&&l.c===c);w.picks.push({c,k,t,v:full(lab),s:l?l.s:''});touch();
+  }
+  async function save(){
+    const w=work(),c=course(S.cid);if(saving||!w.picks.length)return;saving=true;
+    try{
+      const body={grade:c.g,course:c.j,monday:S.mon,picks:w.picks,status:'草稿',booking_ids:[],updated_at:new Date().toISOString()};
+      if(w.id)await sb('PATCH','lab_plans',{filter:'id=eq.'+encodeURIComponent(w.id),body,prefer:'return=minimal'});
+      else await sb('POST','lab_plans',{body:{id:uid('PLAN-'),...body},prefer:'return=minimal'});
+      const key=S.cid+'@'+S.mon;delete S.work[key];delete S.again[key];await load();showToast('草稿已存','success');
+    }catch(e){showToast('存草稿失敗：'+e.message,'error');}
+    saving=false;draw();
+  }
+  const sorted=w=>[...w.picks].sort((a,b)=>a.k.localeCompare(b.k)||byC(a.c,b.c));
+  const purpose=j=>/探究/.test(j)?'探究':/菁英/.test(j)?'菁英':/選修/.test(j)?'選修':'課程';
+  async function askOk(){
+    const w=work();if(saving)return;
+    try{const r=await sb('GET','venue_bookings',{order:'created_at.desc'});allVenueBookings=(r||[]).map(b=>({...b,id:safeId(b.id)}));}catch(e){return showToast('無法確認有沒有被借走，請稍後再試','error');}
+    const bad=w.picks.filter(x=>taken(dt(S.mon,x.k),per(x.k),x.v));
+    if(bad.length){draw();return showModal(`有 ${bad.length} 節被別人借走了`,`<ul style="padding-left:20px">${bad.map(x=>`<li>${E(x.c)} ${nm(x.k)} ${E(x.v)}：${E(who(taken(dt(S.mon,x.k),per(x.k),x.v)))}</li>`).join('')}</ul><p>請改排別節，或換實驗室。</p>`,[{label:'關閉',cls:'btn-secondary',fn:'closeModal()'}]);}
+    showModal('確定壓上實驗室？',`<p>只壓 ${md(S.mon)}–${md(addD(S.mon,5))} 這一週：</p><ul style="padding-left:20px">${sorted(w).map(x=>`<li>${md(dt(S.mon,x.k))}（${D[x.k[0]-1]}）${per(x.k)}　${E(x.t)}　${E(x.c)}　${E(x.v)}</li>`).join('')}</ul>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:`壓上 ${w.picks.length} 節`,cls:'btn-primary',fn:'SCHED.confirm()'}],{kind:'form'});
+  }
+  async function confirmPlan(){
+    const w=work(),c=course(S.cid);if(saving||w.st!==1)return;saving=true;closeModal();
+    const base=Date.now(),rows=sorted(w).map((x,i)=>({id:'VEN-ADM-'+(base+i),borrower_name:x.t,student_id:null,role:'老師',purpose:purpose(c.j),periods:[{date:dt(S.mon,x.k),period:per(x.k),venue:x.v,status:'已核准'}],status:'已核准',note:'',is_fixed:false,grade:x.c,subject:SUBS.includes(c.j)?c.j:(tsub(x.t)||null)}));
+    const f='id=eq.'+encodeURIComponent(w.id);
+    try{
+      // 先把草稿改成「已確認」並記下預約編號（只有還是草稿才會成功，兩台電腦同時按也只會壓一次），再一次寫入全部預約
+      const r=await sb('PATCH','lab_plans',{filter:f+'&updated_at=eq.'+encodeURIComponent(w.row.updated_at),body:{status:'已確認',booking_ids:rows.map(x=>x.id),updated_at:new Date().toISOString()}});
+      if(!r.length)throw new Error('這份草稿剛才在別的地方改過，請重新整理再看一次');
+      try{await sb('POST','venue_bookings',{body:rows,prefer:'return=minimal'});}
+      catch(e){await sb('PATCH','lab_plans',{filter:f,body:{status:'草稿',booking_ids:[]},prefer:'return=minimal'}).catch(()=>{});throw e;}
+      showToast(`已壓上 ${rows.length} 節`,'success');
+    }catch(e){showToast('沒有壓成功：'+e.message,'error');}
+    delete S.work[S.cid+'@'+S.mon];saving=false;await loadAll();await load();draw();
+  }
+
+  // ── Word：自己組一個 .docx（docx 其實是一包 XML 檔的 zip）──
+  const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return a=>{let c=~0;for(const b of a)c=t[(c^b)&255]^(c>>>8);return (~c)>>>0;};})();
+  function zip(files){
+    const te=new TextEncoder(),out=[],dir=[];let off=0;const u=(v,n)=>{const a=[];for(let i=0;i<n;i++)a.push((v>>>(8*i))&255);return a;};
+    for(const [n,s] of files){const nb=te.encode(n),d=te.encode(s),h=[...u(20,2),...u(0x800,2),...u(0,2),...u(0,2),...u(0x21,2),...u(CRC(d),4),...u(d.length,4),...u(d.length,4),...u(nb.length,2),...u(0,2)];
+      out.push(new Uint8Array([...u(0x04034b50,4),...h]),nb,d);dir.push(new Uint8Array([...u(0x02014b50,4),...u(20,2),...h,...u(0,2),...u(0,2),...u(0,2),...u(0,4),...u(off,4)]),nb);off+=30+nb.length+d.length;}
+    const sz=dir.reduce((a,b)=>a+b.length,0);return new Blob([...out,...dir,new Uint8Array([...u(0x06054b50,4),...u(0,4),...u(files.length,2),...u(files.length,2),...u(sz,4),...u(off,4),...u(0,2)])],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  }
+  function docx(c,mon,picks,days){
+    const X=s=>E(String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,''));
+    const run=(t,z,b)=>`<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="標楷體" w:cs="Times New Roman"/>${b?'<w:b/>':''}<w:sz w:val="${z*2}"/></w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+    const para=(t,z,b,al,af)=>`<w:p><w:pPr><w:spacing w:before="0" w:after="${af||0}"/><w:jc w:val="${al||'center'}"/></w:pPr>${t===''?'':run(t,z,b)}</w:p>`;
+    const g={};for(const x of picks)(g[x.v]=g[x.v]||new Set()).add(x.t);const vs=SUBS.map(full).filter(v=>g[v]);
+    // 右上角：都在同一間只寫實驗室；不只一間就一間一行，寫是哪幾位老師
+    const lb=vs.map((v,i)=>para((vs.length>1?[...g[v]].join('/')+'老師　':'')+v,13,false,'right',i===vs.length-1?80:20)).join('');
+    const w0=1587,wd=Math.floor(8165/days),tc=(w,ps)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${ps}</w:tc>`,tr=(h,cs)=>`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${h}" w:hRule="exact"/></w:trPr>${cs}</w:tr>`;
+    const bd=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="${k[0]==='i'?6:18}" w:space="0" w:color="000000"/>`).join(''),CN='一二三四五六七八',T1={};
+    const vary=picks.reduce((m,x)=>{(m[x.t]=m[x.t]||new Set()).add(x.v);return m;},T1);
+    const rows=tr(964,tc(w0,para('節次',14,true))+[...D].slice(0,days).map((d,i)=>tc(wd,para(d,20,true)+para(md(addD(mon,i)),14))).join(''))+Object.keys(TIMES).map(p=>tr(p==='午休'?850:1332,tc(w0,para(p==='午休'?p:`第${CN[p[1]-1]}節`,14,true)+para(TIMES[p],11))+[...D].slice(0,days).map((_,i)=>{
+      const a=p==='午休'?[]:sorted({picks}).filter(x=>x.k===''+(i+1)+p[1]),z=a.length>1?12:16;
+      return tc(wd,a.length?a.map(x=>para(x.t,z,true)+para(x.c,a.length>1?12:14)+(vary[x.t].size>1&&a.length<3?para(x.v,10):'')).join(''):para('',14));}).join(''))).join('');
+    const ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${ns}><w:body>${para(title(c)+'實驗課表',24,true,'center',40)}${lb}<w:tbl><w:tblPr><w:tblW w:w="${w0+wd*days}" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="${w0}"/>${`<w:gridCol w:w="${wd}"/>`.repeat(days)}</w:tblGrid>${rows}</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="900" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    return zip([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],['word/document.xml',doc]]);
+  }
+  function word(){
+    const c=course(S.cid),w=work(),b=docx(c,S.mon,w.picks,w.picks.some(x=>x.k[0]==='6')?6:5),a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download=`${title(c)}實驗課表 ${S.mon.slice(5).replace('-','')}.docx`.replace(/[\\/:*?"<>|]/g,'');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+  }
+
+  // ── 讀課表圖片：找格線 → 切格子 → 一行一行認字 ──
+  let eng=null;
+  const engine=()=>eng||(eng=(async()=>{
+    if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB;s.integrity=LIB_SRI;s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error('文字辨識工具下載失敗，請檢查網路'));document.head.appendChild(s);});
+    const w=await Tesseract.createWorker('chi_tra',1,{workerPath:CDN+'tesseract.js@7.0.0/dist/worker.min.js',corePath:CDN+'tesseract.js-core@7.0.0',langPath:CDN+'@tesseract.js-data/chi_tra@1.0.0/4.0.0_best_int',errorHandler:()=>{}});
+    await w.setParameters({tessedit_pageseg_mode:'7'});return w;
+  })().catch(e=>{eng=null;throw e instanceof Error?e:new Error('文字辨識工具啟動失敗，請檢查網路');}));
+  function lines(v,min,gap){const r=[];let s=-1;for(let i=0;i<=v.length;i++){const on=i<v.length&&v[i]>min;if(on&&s<0)s=i;if(!on&&s>=0){const l=r[r.length-1];if(l&&s-l[1]<gap)l[1]=i;else r.push([s,i]);s=-1;}}return r;}
+  const roc=s=>{const m=/^(\d{2,3})\.(\d\d)\.(\d\d)$/.exec(s||'');return m?`${+m[1]+1911}-${m[2]}-${m[3]}`:'';};
+  async function read(file){
+    if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error('不是圖片檔');if(file.size>15e6)throw new Error('檔案太大（上限 15 MB）');
+    const im=await createImageBitmap(file).catch(()=>{throw new Error('圖片打不開，檔案可能壞了');});if(im.width*im.height>4e7)throw new Error('圖片尺寸太大');
+    const W=1240,H=Math.round(im.height*W/im.width),cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';x.drawImage(im,0,0,W,H);
+    const px=x.getImageData(0,0,W,H).data,G=(a,b)=>{const i=(b*W+a)*4;return px[i]*.3+px[i+1]*.59+px[i+2]*.11;};
+    const rv=[];for(let y=0;y<H;y++){let n=0;for(let a=0;a<W;a++)if(G(a,y)<130)n++;rv.push(n);}
+    const R=lines(rv,W*.6,9);if(R.length<9)throw new Error('找不到課表的格線，請用教務系統存的原圖');
+    const T=R[0][0],B=R[R.length-1][1],cs0=[];for(let a=0;a<W;a++){let n=0;for(let y=T;y<B;y++)if(G(a,y)<130)n++;cs0.push(n);}
+    const C=lines(cs0,(B-T)*.75,9);if(C.length<8)throw new Error('欄位數不對，讀不出星期');
+    const nd=C.length>=10?6:C.length-4,rs=R.slice(-9),cs=C.slice(-(nd+1)),u=(C[C.length-1][1]-C[0][0])/1082,X0=C[0][0],w=await engine();
+    const ocr=async(a,b,c,d)=>{const z=3,o=document.createElement('canvas');o.width=(c-a)*z+60;o.height=(d-b)*z+60;const q=o.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,o.width,o.height);q.imageSmoothingQuality='high';q.drawImage(cv,a,b,c-a,d-b,30,30,(c-a)*z,(d-b)*z);const r=await w.recognize(o);return{t:r.data.text.replace(/\s/g,'').replace(/[﹣－—–]/g,'-'),c:r.data.confidence};};
+    const cut=async(a,b,c,d)=>{const y0=Math.max(0,Math.round(b)),y1=Math.min(H,Math.round(d));return y1-y0<12?'':(await ocr(Math.max(0,Math.round(X0+a*u)),y0,Math.min(W,Math.round(X0+c*u)),y1)).t;};
+    const n=(await cut(0,T-44*u,535,T-3*u)).match(/師[:：]?(\d*)(.+)$/)||[],da=(await cut(540,B+3*u,1080,B+37*u)).match(/\d{3}\.\d\d\.\d\d/g)||[],pr=(await cut(540,B+37*u,1080,B+69*u)).match(/(\d{3}\.\d\d\.\d\d)(\d\d:\d\d:\d\d)?/)||[],tt=(await cut(55,B+37*u,335,B+69*u)).match(/(\d+)$/);
+    const name=(n[2]||'').slice(0,30),L=[],pic={};
+    for(let p=0;p<8;p++)for(let d=0;d<nd;d++){
+      const a=cs[d][1]+1,c=cs[d+1][0]-1,b=rs[p][1]+3,e=rs[p+1][0]-3,on=[];
+      for(let y=b;y<e;y++){let m=0;for(let i=a;i<c;i++)if(G(i,y)<150)m++;on.push(m);}
+      const ln=lines(on,0,1).filter(l=>l[1]-l[0]>8);if(!ln.length)continue;
+      const t=[];for(const l of ln)t.push(await ocr(a,Math.max(b,b+l[0]-3),c,Math.min(e+2,b+l[1]+3)));
+      const k=''+(d+1)+(p+1);let sub='',cl=[],co='',q=t.some(z=>z.c<75);
+      for(const z of t){const m=z.t.match(/^([國高])([一二三])(.)$/);
+        if(m){let ch=m[3];if(!CLS.includes(ch)){q=true;ch=LOOK[ch]||ch;}cl.push(m[1]+m[2]+ch);}
+        else if(/^跨.課程$/.test(z.t))cl.push('跨班');else if(cl.length)co+=(co?'、':'')+z.t;else sub+=z.t;}
+      if(!cl.length&&!NOTLAB.test(sub))q=true;
+      L.push({k,s:sub.slice(0,40),c:cl.join('、').slice(0,60),o:co.slice(0,40),q});
+      const o=document.createElement('canvas');o.width=c-a;o.height=e-b;o.getContext('2d').drawImage(cv,a,b,c-a,e-b,0,0,c-a,e-b);pic[k]=o.toDataURL('image/png');
+    }
+    return {file:file.name,name,code:(n[1]||'').slice(0,20),from:roc(da[0]),to:roc(da[1]),pr:pr[1]?(roc(pr[1])+' '+(pr[2]||'')).trim():'',tot:tt?+tt[1]:0,L,pic};
+  }
+  async function importFiles(fs){
+    fs=[...fs].slice(0,60);if(busy||!fs.length)return;busy=true;const bad=[];
+    for(let i=0;i<fs.length;i++){const m=document.getElementById('scProg');if(m)m.textContent=`正在讀第 ${i+1}／${fs.length} 張…`;
+      try{const r=await read(fs[i]);for(const l of r.L)l.j=subjOf(l.s,r.name,classes(l)[0]||'');
+        if(TT.some(v=>v.teacher_name===r.name&&v.start_date===r.from&&v.printed_at===r.pr))bad.push(`${r.name}：這張已經匯入過`);
+        else{const j=REV.findIndex(x=>x.name===r.name&&x.from===r.from&&x.pr===r.pr);if(j>=0)REV[j]=r;else REV.push(r);}
+      }catch(e){bad.push(`${fs[i].name}：${e&&e.message||'讀取失敗'}`);}}
+    busy=false;revFrom=bad.join('\n');ri=0;draw();
+  }
+  // 一張課表還有什麼要處理
+  function probs(r){
+    const o=[],q=r.L.filter(l=>l.q).length;
+    if(!r.name)o.push('沒有老師姓名');if(!r.from||!r.to)o.push('沒有適用日期');else if(r.from>r.to)o.push('適用日期的前後顛倒');if(q)o.push(`${q} 格要確認`);return o;
+  }
+  const sameL=(a,b)=>a.s===b.s&&a.c===b.c;
+  function hReview(r,edit){
+    const p=probs(r),old=edit?null:vers(r.name).find(v=>v.start_date<r.from||(v.start_date===r.from&&v.printed_at<r.pr)),nw=edit?null:vers(r.name).find(v=>v.start_date>r.from||(v.start_date===r.from&&v.printed_at>r.pr));
+    let h=`<div class="sc-top"><label>老師 <input type="text" data-sc="rn" value="${E(r.name)}" maxlength="30" style="width:110px" aria-label="老師姓名"></label><label>適用 <input type="date" data-sc="rf" value="${E(r.from)}" aria-label="開始日"></label><label>到 <input type="date" data-sc="rt" value="${E(r.to)}" aria-label="結束日"></label><span>共 ${r.L.length} 節</span></div>`;
+    if(r.name&&(allTeachers||[]).length&&!allTeachers.some(t=>t.name===r.name))h+=`<div class="sc-msg">教師名單裡沒有「${E(r.name)}」，請看看是不是讀錯字。沒錯的話可以照存，科目請點格子確認。</div>`;
+    if(r.tot&&r.tot!==r.L.length)h+=`<div class="sc-msg">讀到 ${r.L.length} 節，課表上寫總時數 ${r.tot}，請對一下有沒有漏（空格可以點來補）。</div>`;
+    if(p.length)h+=`<div class="sc-msg">${E(p.join('、'))}。黃色的格子點進去可以看原圖。</div>`;
+    let ad=[],rm=[];if(old){ad=r.L.filter(l=>!old.lessons.some(z=>z.k===l.k&&sameL(z,l)));rm=old.lessons.filter(l=>!r.L.some(z=>z.k===l.k&&sameL(z,l)));
+      h+=`<div class="sc-msg ok">${md(r.from||old.start_date)} 起取代舊課表；${ad.length+rm.length?`綠色是新的、紅色劃掉是舊的（${E([...rm.map(l=>`少 ${nm(l.k)} ${l.c}`),...ad.map(l=>`多 ${nm(l.k)} ${l.c}`)].join('、'))}）`:'課和舊的完全一樣'}。</div>`;}
+    if(nw)h+=`<div class="sc-msg">已經有更新的課表（${E(nw.start_date)} 起，${E(nw.printed_at||'沒有列印時間')} 列印），這張只會用在它開始之前。</div>`;
+    const days=r.L.some(l=>l.k[0]==='6')?6:5;
+    return h+table(k=>{const l=r.L.find(x=>x.k===k),z=rm.find(x=>x.k===k);return(z?`<span class="sc-del">${E(z.c||z.s)}</span>`:'')+(l?`<button type="button" class="sc-c ${l.q?'q':ad.includes(l)?'n':''}" data-sc="ed" data-k="${k}"><b>${E(l.c||'？')}</b><span class="sc-d">${E(l.s)}</span></button>`:`<button type="button" class="sc-c e" data-sc="ed" data-k="${k}" aria-label="${nm(k)} 補一節">＋</button>`);},'',days);
+  }
+  function hImport(){
+    const bad=revFrom?`<div class="sc-msg bad" style="white-space:pre-line">${E(revFrom)}</div>`:'';
+    let h=`<div class="sc-top"><button type="button" class="btn btn-secondary" data-sc="back">‹ 回排課</button><h3>匯入老師課表</h3></div><div class="sc-drop" id="scDrop"><b>把課表圖片拖進來，可以一次很多張</b><input type="file" id="scFile" accept="image/png,image/jpeg,image/webp" multiple hidden><button type="button" class="btn ${REV.length?'btn-secondary':'btn-primary'}" data-sc="file">選圖片</button><div id="scProg" aria-live="polite" style="margin-top:8px;font-weight:700"></div></div>${bad}`;
+    if(!REV.length)return h;
+    ri=Math.min(ri,REV.length-1);const n=REV.filter(r=>probs(r).length).length;
+    return h+`<div class="sc-tabs">${REV.map((r,i)=>`<button type="button" data-sc="ri" data-v="${i}" class="${i===ri?'on':''} ${probs(r).length?'w':''}">${E(r.name||r.file)}</button>`).join('')}</div>${hReview(REV[ri])}<div class="sc-act"><span>${n?`還有 <b>${n}</b> 張要確認`:`<b>${REV.length}</b> 張都可以存了`}</span><button type="button" class="btn btn-secondary" data-sc="drop1">不要這張</button><button type="button" class="btn btn-primary" data-sc="saveTT"${n?' disabled':''}>存進課表</button></div>`;
+  }
+  async function saveTT(){
+    if(saving||REV.some(r=>probs(r).length))return;saving=true;
+    try{
+      await sb('POST','teacher_timetables',{body:REV.map((r,i)=>({id:'TT-'+Date.now()+'-'+i,teacher_name:r.name,teacher_code:r.code,start_date:r.from,end_date:r.to,printed_at:r.pr,total:r.tot||null,lessons:r.L.map(({k,s,c,o,j})=>({k,s,c,o,j}))})),prefer:'return=minimal'});
+      showToast(`已存 ${REV.length} 位老師的課表`,'success');REV=[];revFrom='';S.mode='plan';await load();
+    }catch(e){showToast('存課表失敗：'+(/duplicate key/.test(e.message)?'有一張已經匯入過了':e.message),'error');}
+    saving=false;draw();
+  }
+  // ── 老師課表清單 ──
+  let edt=null;
+  const asRev=v=>({id:v.id,name:v.teacher_name,code:v.teacher_code,from:v.start_date,to:v.end_date,pr:v.printed_at,tot:v.total||0,L:v.lessons.map(l=>({...l})),pic:{}});
+  function hTeachers(){
+    const ns=tnames().sort((a,b)=>SUBS.indexOf(tsub(a))-SUBS.indexOf(tsub(b))||a.localeCompare(b)),td=today();
+    let h=`<div class="sc-top"><button type="button" class="btn btn-secondary" data-sc="back">‹ 回排課</button><h3>老師課表</h3><span class="sc-sp"></span><button type="button" class="btn btn-secondary" data-sc="imp">匯入課表</button></div>`;
+    if(!ns.length)return h+'<div class="sc-drop"><b>還沒有老師課表</b></div>';
+    let cur=TT.find(v=>v.id===ti);if(!cur){const t=ns[0];cur=verAt(t,td)||vers(t)[0];ti=cur.id;}
+    if(!edt||edt.id!==ti)edt=asRev(cur);
+    const vs=vers(cur.teacher_name),lab=v=>{const u=verAt(v.teacher_name,td);return v===u?'使用中':v.start_date>td?'還沒開始':v.end_date<td?'已過期':'已被取代';};
+    return h+`<div class="sc-tabs">${ns.map(t=>`<button type="button" data-sc="tn" data-v="${E(t)}" class="${t===cur.teacher_name?'on':''} ${verAt(t,td)?'':'w'}">${E(t)}</button>`).join('')}</div>
+    <div class="sc-top"><select data-sc="tv" aria-label="版本">${vs.map(v=>`<option value="${E(v.id)}"${v.id===ti?' selected':''}>${lab(v)}　${md(v.start_date)}–${md(v.end_date)}（${E((v.printed_at||'').slice(0,10)||'無列印日')} 列印）</option>`).join('')}</select></div>${hReview(edt,true)}
+    <div class="sc-act"><span>${edt.dirty?'<b>改過，還沒存</b>':''}</span><button type="button" class="btn btn-secondary" data-sc="delTT">刪除這張</button><button type="button" class="btn btn-primary" data-sc="upTT"${edt.dirty&&!probs(edt).length?'':' disabled'}>存修改</button></div>`;
+  }
+  async function upTT(){
+    if(saving||probs(edt).length)return;saving=true;
+    try{await sb('PATCH','teacher_timetables',{filter:'id=eq.'+encodeURIComponent(edt.id),body:{teacher_name:edt.name,start_date:edt.from,end_date:edt.to,lessons:edt.L.map(({k,s,c,o,j})=>({k,s,c,o,j}))},prefer:'return=minimal'});showToast('已存','success');edt=null;await load();}catch(e){showToast('存檔失敗：'+e.message,'error');}
+    saving=false;draw();
+  }
+  async function delTT(){
+    const v=TT.find(x=>x.id===ti);if(!v||!await uiConfirm(`刪除${v.teacher_name}老師這張課表？\n${v.start_date} 到 ${v.end_date}，刪掉不能復原。已經壓好的實驗室不受影響。`,'刪除',true))return;
+    try{await sb('DELETE','teacher_timetables',{filter:'id=eq.'+encodeURIComponent(v.id),prefer:'return=minimal'});showToast('已刪除','success');ti='';edt=null;await load();}catch(e){showToast('刪除失敗：'+e.message,'error');}
+    draw();
+  }
+  const cur=()=>S.mode==='tt'?edt:REV[ri];
+  function editCell(k){
+    const r=cur(),l=r.L.find(x=>x.k===k)||{s:'',c:'',j:''},js=[...new Set([...SUBS,'其他',...(l.j?[l.j]:[])])];window._sc={k};
+    showModal(`${r.name||'老師'} ${nm(k)}`,`${r.pic[k]?`<img class="sc-pic" src="${r.pic[k]}" alt="原圖">`:''}<div class="form-group"><label>班級（兩班以上用「、」分開）</label><input type="text" id="scC" maxlength="60" value="${E(l.c)}" placeholder="例如：高三戊"></div><div class="form-group"><label>課名</label><input type="text" id="scS" maxlength="40" value="${E(l.s)}"></div><div class="form-group"><label>排課時算哪一科</label><select id="scJ"><option value="">依課名自動判斷</option>${js.map(j=>`<option value="${E(j)}"${j===l.j?' selected':''}>${j==='其他'?'不是實驗相關的課':E(j)}</option>`).join('')}</select></div>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},...(r.L.includes(l)?[{label:'這節沒課',cls:'btn-secondary',fn:'SCHED.cellDel()'}]:[]),{label:'確認',cls:'btn-primary',fn:'SCHED.cellOk()'}],{kind:'form'});
+  }
+  window.SCHED={
+    unpick(){const {c}=window._sc,w=work();w.picks=w.picks.filter(x=>x.c!==c);closeModal();touch();},
+    relab(){const {c,k}=window._sc,w=work(),l=document.getElementById('scLab').value,x=w.picks.find(x=>x.c===c);if(!x||!SUBS.includes(l))return;
+      const b=taken(dt(S.mon,k),per(k),full(l)),o=w.picks.find(z=>z!==x&&z.k===k&&z.v===full(l));if(b||o)return showToast(`${full(l)}這節已經有 ${o?o.c:who(b)}`,'error');x.v=full(l);closeModal();touch();},
+    swap(){const {c,k,t,o}=window._sc,w=work();w.picks=w.picks.filter(x=>x.c!==o);closeModal();set(c,k,t,defLab(course(S.cid)));},
+    alt(l){const {c,k,t}=window._sc;if(!SUBS.includes(l))return;closeModal();set(c,k,t,l);},
+    confirm:confirmPlan,
+    cellDel(){const r=cur();r.L=r.L.filter(x=>x.k!==window._sc.k);r.dirty=true;closeModal();draw();},
+    cellOk(){const r=cur(),k=window._sc.k,v=i=>document.getElementById(i).value.trim(),c=v('scC').replace(/[,，/]/g,'、'),s=v('scS');if(!c&&!s)return showToast('請填班級或課名','error');
+      const o=r.L.find(x=>x.k===k),n={...(o||{o:''}),k,c,s,j:v('scJ')||subjOf(s,r.name,c),q:false};if(o)r.L[r.L.indexOf(o)]=n;else r.L.push(n);r.dirty=true;closeModal();draw();}
+  };
+
+  async function enter(){S.mode='plan';ready=false;draw();await load();draw();}
+  const onClick=async e=>{
+    const b=e.target.closest('button[data-sc]');if(!b||b.disabled)return;const a=b.dataset.sc,v=b.dataset.v;
+    if(busy&&a!=='cal')return showToast('正在讀圖片，請稍等','info');
+    if(a==='cal'){S.mode='cal';draw();loadAdminVenue();}
+    else if(a==='plan'){if(S.mode==='cal')enter();}
+    else if(a==='reload')enter();
+    else if(a==='go')go(v);
+    else if(a==='hl'){S.hl=S.hl===v?'':v;draw();}
+    else if(a==='pk')choose(b.dataset.c,b.dataset.k,b.dataset.t);
+    else if(a==='save')save();
+    else if(a==='undo'){delete S.work[S.cid+'@'+S.mon];draw();}
+    else if(a==='word')word();
+    else if(a==='ok')askOk();
+    else if(a==='again'){const k=S.cid+'@'+S.mon;S.again[k]=1;delete S.work[k];draw();}
+    else if(a==='rm'){const w=work();if(!await uiConfirm('刪除這份草稿？','刪除',true))return;try{await sb('DELETE','lab_plans',{filter:'id=eq.'+encodeURIComponent(w.id)+'&status=eq.'+encodeURIComponent(w.row.status),prefer:'return=minimal'});delete S.work[S.cid+'@'+S.mon];await load();showToast('草稿已刪除','success');}catch(x){showToast('刪除失敗：'+x.message,'error');}draw();}
+    else if(a==='see'){adminWeekOffset=Math.round((new Date(S.mon+'T00:00:00')-getMondayOfOffset(0))/(7*864e5));S.mode='cal';draw();setAdminVenueLabFilter('');loadAdminVenue();}   // 切到全部實驗室，剛壓的課才一定看得到
+    else if(a==='imp'){S.mode='imp';revFrom='';draw();}
+    else if(a==='tt'){S.mode='tt';edt=null;draw();}
+    else if(a==='back'){if(S.mode==='tt'&&edt&&edt.dirty&&!await uiConfirm('改過的還沒存，要放棄嗎？','放棄修改'))return;edt=null;S.mode='plan';draw();}
+    else if(a==='file')document.getElementById('scFile').click();
+    else if(a==='ri'){ri=+v;draw();}
+    else if(a==='drop1'){REV.splice(ri,1);draw();}
+    else if(a==='saveTT')saveTT();
+    else if(a==='ed')editCell(b.dataset.k);
+    else if(a==='tn'){if(edt&&edt.dirty&&!await uiConfirm('改過的還沒存，要放棄嗎？','放棄修改'))return;ti=(verAt(v,today())||vers(v)[0]).id;edt=null;draw();}
+    else if(a==='upTT')upTT();
+    else if(a==='delTT')delTT();
+  };
+  root.addEventListener('click',onClick);seg.addEventListener('click',onClick);
+  document.getElementById('ctxCol')?.addEventListener('click',onClick);
+  root.addEventListener('change',e=>{
+    const t=e.target,a=t.dataset.sc,v=t.value;
+    if(t.id==='scFile'){importFiles(t.files);return;}
+    if(a==='wk'){if(/^\d{4}-\d\d-\d\d$/.test(v)){S.mon=v;draw();}}
+    else if(a==='gr'){const c=courses().find(x=>x.g===v);if(c)go(c.id);}
+    else if(a==='cj')go(v);
+    else if(a==='lab'){if(SUBS.includes(v)){labPref[S.cid]=v;try{localStorage.setItem('schedLab',JSON.stringify(labPref));}catch(_){}draw();}}
+    else if(a==='oth'){S.oth=t.checked;draw();}
+    else if(a==='tv'){ti=v;edt=null;draw();}
+    else if(['rn','rf','rt'].includes(a)){const r=cur();r[{rn:'name',rf:'from',rt:'to'}[a]]=v.trim();r.dirty=true;if(a==='rn')for(const l of r.L)l.j=subjOf(l.s,r.name,classes(l)[0]||'');draw();}
+  });
+  for(const n of ['dragover','dragleave','drop'])root.addEventListener(n,e=>{const d=document.getElementById('scDrop');if(!d)return;e.preventDefault();d.classList.toggle('o',n==='dragover');if(n==='drop')importFiles(e.dataTransfer.files);});
 })();
 </script>
 
