@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-29a';
+const ADMIN_VERSION='2026-12-29b';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -15609,6 +15609,7 @@ body.ctx-off .sc-nar{display:flex}
 .sc-c{display:block;width:100%;min-height:36px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;line-height:1.3;text-align:left;padding:3px 6px;color:var(--text);cursor:pointer}.sc-c b{display:block;font-size:14.5px}.sc-c:hover{background:var(--surface2)}.sc-c.q{background:#fff0a8}.sc-c.n{background:#d6efdf}.sc-c.e{color:transparent}.sc-c.e:hover,.sc-c.e:focus-visible{color:var(--text2)}.sc-del{display:block;padding:2px 6px;font-size:13px;color:#a33;text-decoration:line-through}
 .sc-pic{max-width:100%;border:1px solid #999;margin-bottom:10px}
 .ctx .sc-l{font-size:12px;color:var(--text2);margin:10px 8px 0}
+#schedRoot .sc-nm th:first-child{width:auto}.sc-nm th:nth-child(2){width:56px}.sc-nm td{height:auto!important;vertical-align:middle;line-height:1.35}.sc-nm td:nth-child(2){text-align:center}.sc-nm small{color:var(--text2);font-size:12px}.sc-nm input{width:100%;min-height:38px;font-size:15px;padding:4px 8px}.sc-nm input.q{background:#fff0a8}
 @media(max-width:1099px){.sc-nar{display:flex}}
 @media(max-width:700px){.sc-g th:first-child{width:42px}.sc-g tbody th small,.sc-d{display:none}.sc-m{display:inline}.sc-g thead small{display:block;margin:0;font-size:12px}.sc-g th,.sc-g td{padding:2px;font-size:13px}.sc-k,.sc-x{padding:2px;text-align:center;font-size:13.5px}.sc-k{min-height:40px}.sc-k b{margin:0 2px 0 0}.sc-o{padding:1px 0;text-align:center;font-size:12px;white-space:nowrap;overflow:hidden}.sc-c{text-align:center;padding:2px 0;font-size:12px}.sc-c b{font-size:12.5px}.sc-who label{margin-left:0}.sc-top h3{font-size:20px}}
 @media print{.sc-seg,#schedRoot{display:none!important}}
@@ -15624,9 +15625,11 @@ body.ctx-off .sc-nar{display:flex}
   const LOOK={'戌':'戊','戍':'戊','成':'戊','已':'己','巳':'己'};   // 長得像、容易讀錯的字
   const SUBS=['生物','化學','物理','地科','理化'];
   // 課名 → 科目。上面的先比對；都沒中就看這位老師在「教師」名單裡的科目
-  const NOTLAB=/班會|週會|社團|自習|會議|導師|聯課|自主學習|晨會/;
-  const OWN=/多元選修|探究|菁英|科學研究|專題|競賽|微課程|彈性/;   // 這些是不同的課，自己一組，不併進一般的化學、生物
+  const NOTLAB=/班會|倫理|週會|社團|自習|會議|導師|聯課|自主學習|晨會/;
+  const OWN=/多元選修|探究|菁英|科學研究|專題|競賽|微課程|彈性|^彈\//;   // 這些是不同的課，自己一組，不併進一般的化學、生物
   const KEYS=[['生物',/生物|細胞|遺傳|生態|演化|動物體|植物體|生命/],['化學',/化學|物質|有機|反應速率/],['物理',/物理|力學|熱學|波動|電磁|量子/],['地科',/地科|地球|大氣|海洋|天文|地質/],['理化',/理化/]];
+  // 常見課名：讀出來只差一個字時，照這裡自動改正（例如「物買與能量」→「物質與能量」）。有新課名可以加在後面
+  const NAMES=['生物','化學','物理','地球科學','理化','生物輔導','化學輔導','物理輔導','地球科學輔導','理化輔導','細胞與遺傳','動物體的構造與功能','生態、演化及生物多樣性','物質與能量','物質構造與反應速率','反應與平衡一','反應與平衡二','有機化學與應用科技','力學一','力學二與熱學','波動、光及聲音','電磁現象一','電磁現象二與量子現象','自然探究與實作','自然探究與實作A','自然探究與實作B','科學研究方法'];
   const CDN='https://cdn.jsdelivr.net/npm/',LIB=CDN+'tesseract.js@7.0.0/dist/tesseract.min.js',LIB_SRI='sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM';
 
   const root=document.createElement('div');root.id='schedRoot';root.hidden=true;
@@ -15656,7 +15659,22 @@ body.ctx-off .sc-nar{display:flex}
   const tnames=()=>[...new Set(TT.map(x=>x.teacher_name))];
   const tsub=t=>{const x=(allTeachers||[]).find(z=>z.name===t);return x?x.subject:'';};
   const classes=l=>String(l.c||'').split('、').filter(Boolean),gradeOf=c=>(GRADES.find(g=>c.startsWith(g))||'跨班');
+  // 兩個課名只差一個字嗎？差在 A／B、數字、一／二、括號的是不同的課，不算讀錯
+  const SFX=/[A-Za-z0-9一二三四五()]/;
+  function near(a,b){
+    if(a===b||Math.abs(a.length-b.length)>1||Math.min(a.length,b.length)<5)return false;
+    let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;
+    let j=0;while(j<a.length-i&&j<b.length-i&&a[a.length-1-j]===b[b.length-1-j])j++;
+    const x=a.slice(i,a.length-j),y=b.slice(i,b.length-j);return x.length<=1&&y.length<=1&&!(x+y).split('').every(z=>SFX.test(z));
+  }
+  const norm=n=>String(n||'').normalize('NFKC').replace(/\s/g,'').replace(/,/g,'、').replace(/[﹣－—–]/g,'-');
+  const fixName=n=>{n=norm(n);return NAMES.includes(n)?n:(NAMES.find(k=>near(n,k))||n);};
+  // 分類：平常每次都照「現在的課名」重新判斷，不看存檔時的舊結果；只有人工指定過（生物…理化、不是實驗課）才照指定的
+  const FIX=[...SUBS,'其他'];
+  const manual=(l,t,c)=>FIX.includes(l.j)&&(l.m===1||(l.m===undefined&&l.j!==subjOf(l.s,t,c)))?l.j:'';
+  const groupOf=(l,t,c)=>manual(l,t,c)||subjOf(l.s,t,c);
   function subjOf(name,t,c){
+    name=norm(name);
     if(NOTLAB.test(name))return '其他';
     if(OWN.test(name))return name.slice(0,30);
     for(const [k,r] of KEYS)if(r.test(name))return /^國[二三]/.test(c)&&(k==='化學'||k==='物理')?'理化':k;
@@ -15666,12 +15684,12 @@ body.ctx-off .sc-nar{display:flex}
   let cache={};
   function week(mon){
     if(cache[mon])return cache[mon];
-    const o=[];for(const t of tnames())for(let i=0;i<6;i++){const v=verAt(t,addD(mon,i));if(v)for(const l of v.lessons)if(+l.k[0]===i+1)for(const c of classes(l).length?classes(l):[''])o.push({t,k:l.k,s:l.s,c,j:l.j||subjOf(l.s,t,c),g:gradeOf(c)});}
+    const o=[];for(const t of tnames())for(let i=0;i<6;i++){const v=verAt(t,addD(mon,i));if(v)for(const l of v.lessons)if(+l.k[0]===i+1)for(const c of classes(l).length?classes(l):[''])o.push({t,k:l.k,s:l.s,c,j:groupOf(l,t,c),g:gradeOf(c)});}
     return cache[mon]=o;
   }
   function courses(){
     const m={},td=today();
-    for(const v of TT)if(v.end_date>=td&&verNotReplaced(v,td))for(const l of v.lessons)for(const c of classes(l)){const j=l.j||subjOf(l.s,v.teacher_name,c),g=gradeOf(c);if(j==='其他')continue;const id=g+'|'+j;(m[id]=m[id]||{id,g,j,cs:new Set(),ts:new Set()}).cs.add(c);m[id].ts.add(v.teacher_name);}
+    for(const v of TT)if(v.end_date>=td&&verNotReplaced(v,td))for(const l of v.lessons)for(const c of classes(l)){const j=groupOf(l,v.teacher_name,c),g=gradeOf(c);if(j==='其他')continue;const id=g+'|'+j;(m[id]=m[id]||{id,g,j,cs:new Set(),ts:new Set()}).cs.add(c);m[id].ts.add(v.teacher_name);}
     const ix=j=>{const i=SUBS.indexOf(j);return i<0?9:i;};
     return Object.values(m).sort((a,b)=>GRADES.indexOf(a.g)-GRADES.indexOf(b.g)||ix(a.j)-ix(b.j)||a.j.localeCompare(b.j));
   }
@@ -15749,7 +15767,7 @@ body.ctx-off .sc-nar{display:flex}
     if(!pl)return;
     if(err){root.innerHTML=`<div class="sc-msg bad">讀不到排課資料：${E(err)}<br>如果是第一次使用，請先在 Supabase 執行「排課資料表.sql」。</div><button type="button" class="btn btn-secondary" data-sc="reload">再試一次</button>`;return;}
     if(!ready){root.innerHTML='<div class="loading"><div class="spinner"></div>載入中…</div>';return;}
-    root.innerHTML=S.mode==='imp'?hImport():S.mode==='tt'?hTeachers():hPlan();
+    root.innerHTML=S.mode==='imp'?hImport():S.mode==='tt'?hTeachers():S.mode==='nm'?hNames():hPlan();
   }
   const btnsTT=()=>`<button type="button" class="btn btn-secondary" data-sc="tt">老師課表</button><button type="button" class="btn btn-secondary" data-sc="imp">匯入課表</button>`;
 
@@ -15926,7 +15944,7 @@ body.ctx-off .sc-nar{display:flex}
   async function importFiles(fs){
     fs=[...fs].slice(0,60);if(busy||!fs.length)return;busy=true;const bad=[];
     for(let i=0;i<fs.length;i++){const m=document.getElementById('scProg');if(m)m.textContent=`正在讀第 ${i+1}／${fs.length} 張…`;
-      try{const r=await read(fs[i]);for(const l of r.L)l.j=subjOf(l.s,r.name,classes(l)[0]||'');
+      try{const r=await read(fs[i]);r.fix=[];for(const l of r.L){const n=fixName(l.s);if(n!==norm(l.s))r.fix.push(`${l.s} → ${n}`);l.s=n;l.j='';l.m=0;}
         if(TT.some(v=>v.teacher_name===r.name&&v.start_date===r.from&&v.printed_at===r.pr))bad.push(`${r.name}：這張已經匯入過`);
         else{const j=REV.findIndex(x=>x.name===r.name&&x.from===r.from&&x.pr===r.pr);if(j>=0)REV[j]=r;else REV.push(r);}
       }catch(e){bad.push(`${fs[i].name}：${e&&e.message||'讀取失敗'}`);}}
@@ -15937,12 +15955,14 @@ body.ctx-off .sc-nar{display:flex}
     const o=[],q=r.L.filter(l=>l.q).length;
     if(!r.name)o.push('沒有老師姓名');if(!r.from||!r.to)o.push('沒有適用日期');else if(r.from>r.to)o.push('適用日期的前後顛倒');if(q)o.push(`${q} 格要確認`);return o;
   }
+  const pack=({k,s,c,o,j,m})=>m===undefined?{k,s,c,o,j}:{k,s,c,o,j,m};
   const sameL=(a,b)=>a.s===b.s&&a.c===b.c;
   function hReview(r,edit){
     const p=probs(r),old=edit?null:vers(r.name).find(v=>v.start_date<r.from||(v.start_date===r.from&&v.printed_at<r.pr)),nw=edit?null:vers(r.name).find(v=>v.start_date>r.from||(v.start_date===r.from&&v.printed_at>r.pr));
     let h=`<div class="sc-top"><label>老師 <input type="text" data-sc="rn" value="${E(r.name)}" maxlength="30" style="width:110px" aria-label="老師姓名"></label><label>適用 <input type="date" data-sc="rf" value="${E(r.from)}" aria-label="開始日"></label><label>到 <input type="date" data-sc="rt" value="${E(r.to)}" aria-label="結束日"></label><span>共 ${r.L.length} 節</span></div>`;
     if(r.name&&(allTeachers||[]).length&&!allTeachers.some(t=>t.name===r.name))h+=`<div class="sc-msg">教師名單裡沒有「${E(r.name)}」，請看看是不是讀錯字。沒錯的話可以照存，科目請點格子確認。</div>`;
     if(r.tot&&r.tot!==r.L.length)h+=`<div class="sc-msg">讀到 ${r.L.length} 節，課表上寫總時數 ${r.tot}，請對一下有沒有漏（空格可以點來補）。</div>`;
+    if(r.fix&&r.fix.length)h+=`<div class="sc-msg ok">已自動改正課名：${E([...new Set(r.fix)].join('、'))}</div>`;
     if(p.length)h+=`<div class="sc-msg">${E(p.join('、'))}。黃色的格子點進去可以看原圖。</div>`;
     let ad=[],rm=[];if(old){ad=r.L.filter(l=>!old.lessons.some(z=>z.k===l.k&&sameL(z,l)));rm=old.lessons.filter(l=>!r.L.some(z=>z.k===l.k&&sameL(z,l)));
       h+=`<div class="sc-msg ok">${md(r.from||old.start_date)} 起取代舊課表；${ad.length+rm.length?`綠色是新的、紅色劃掉是舊的（${E([...rm.map(l=>`少 ${nm(l.k)} ${l.c}`),...ad.map(l=>`多 ${nm(l.k)} ${l.c}`)].join('、'))}）`:'課和舊的完全一樣'}。</div>`;}
@@ -15960,7 +15980,7 @@ body.ctx-off .sc-nar{display:flex}
   async function saveTT(){
     if(saving||REV.some(r=>probs(r).length))return;saving=true;
     try{
-      await sb('POST','teacher_timetables',{body:REV.map((r,i)=>({id:'TT-'+Date.now()+'-'+i,teacher_name:r.name,teacher_code:r.code,start_date:r.from,end_date:r.to,printed_at:r.pr,total:r.tot||null,lessons:r.L.map(({k,s,c,o,j})=>({k,s,c,o,j}))})),prefer:'return=minimal'});
+      await sb('POST','teacher_timetables',{body:REV.map((r,i)=>({id:'TT-'+Date.now()+'-'+i,teacher_name:r.name,teacher_code:r.code,start_date:r.from,end_date:r.to,printed_at:r.pr,total:r.tot||null,lessons:r.L.map(pack)})),prefer:'return=minimal'});
       showToast(`已存 ${REV.length} 位老師的課表`,'success');REV=[];revFrom='';S.mode='plan';await load();
     }catch(e){showToast('存課表失敗：'+(/duplicate key/.test(e.message)?'有一張已經匯入過了':e.message),'error');}
     saving=false;draw();
@@ -15970,7 +15990,7 @@ body.ctx-off .sc-nar{display:flex}
   const asRev=v=>({id:v.id,name:v.teacher_name,code:v.teacher_code,from:v.start_date,to:v.end_date,pr:v.printed_at,tot:v.total||0,L:v.lessons.map(l=>({...l})),pic:{}});
   function hTeachers(){
     const ns=tnames().sort((a,b)=>SUBS.indexOf(tsub(a))-SUBS.indexOf(tsub(b))||a.localeCompare(b)),td=today();
-    let h=`<div class="sc-top"><button type="button" class="btn btn-secondary" data-sc="back">‹ 回排課</button><h3>老師課表</h3><span class="sc-sp"></span><button type="button" class="btn btn-secondary" data-sc="imp">匯入課表</button></div>`;
+    let h=`<div class="sc-top"><button type="button" class="btn btn-secondary" data-sc="back">‹ 回排課</button><h3>老師課表</h3><span class="sc-sp"></span><button type="button" class="btn btn-secondary" data-sc="nmv">課名整理</button><button type="button" class="btn btn-secondary" data-sc="imp">匯入課表</button></div>`;
     if(!ns.length)return h+'<div class="sc-drop"><b>還沒有老師課表</b></div>';
     let cur=TT.find(v=>v.id===ti);if(!cur){const t=ns[0];cur=verAt(t,td)||vers(t)[0];ti=cur.id;}
     if(!edt||edt.id!==ti)edt=asRev(cur);
@@ -15981,7 +16001,7 @@ body.ctx-off .sc-nar{display:flex}
   }
   async function upTT(){
     if(saving||probs(edt).length)return;saving=true;
-    try{await sb('PATCH','teacher_timetables',{filter:'id=eq.'+encodeURIComponent(edt.id),body:{teacher_name:edt.name,start_date:edt.from,end_date:edt.to,lessons:edt.L.map(({k,s,c,o,j})=>({k,s,c,o,j}))},prefer:'return=minimal'});showToast('已存','success');edt=null;await load();}catch(e){showToast('存檔失敗：'+e.message,'error');}
+    try{await sb('PATCH','teacher_timetables',{filter:'id=eq.'+encodeURIComponent(edt.id),body:{teacher_name:edt.name,start_date:edt.from,end_date:edt.to,lessons:edt.L.map(pack)},prefer:'return=minimal'});showToast('已存','success');edt=null;await load();}catch(e){showToast('存檔失敗：'+e.message,'error');}
     saving=false;draw();
   }
   async function delTT(){
@@ -15989,10 +16009,31 @@ body.ctx-off .sc-nar{display:flex}
     try{await sb('DELETE','teacher_timetables',{filter:'id=eq.'+encodeURIComponent(v.id),prefer:'return=minimal'});showToast('已刪除','success');ti='';edt=null;await load();}catch(e){showToast('刪除失敗：'+e.message,'error');}
     draw();
   }
+  // 同名的課還有哪些：匯入時找這一批；改已存的課表時找同一張（全部老師一起改請用「課名整理」）
+  const sameName=(s,me)=>(S.mode==='tt'?[edt]:REV).flatMap(x=>x.L.filter(l=>l!==me&&l.s===s).map(l=>[x,l]));
+  // ── 課名整理：所有老師的課名列成一張表，改一次全部一起改 ──
+  function nameList(){
+    const m={};for(const v of TT)for(const l of v.lessons){const x=m[l.s]=m[l.s]||{s:l.s,n:0,t:new Set(),g:new Set()};x.n++;x.t.add(v.teacher_name);classes(l).forEach(c=>x.g.add(gradeOf(c)));}
+    const a=Object.values(m);for(const x of a){const f=fixName(x.s);x.sug=f!==x.s?f:(NAMES.includes(x.s)?'':(a.filter(y=>y!==x&&y.n>x.n&&near(x.s,y.s)).sort((p,q)=>q.n-p.n)[0]||{}).s||'');}
+    return a.sort((p,q)=>!!q.sug-!!p.sug||p.s.localeCompare(q.s));
+  }
+  function hNames(){
+    const a=nameList(),n=a.filter(x=>x.sug).length;
+    return `<div class="sc-top"><button type="button" class="btn btn-secondary" data-sc="tt">‹ 老師課表</button><h3>課名整理</h3></div>${n?`<div class="sc-msg">有 ${n} 個課名可能讀錯，建議的寫法已經填好，對的話直接存。</div>`:''}<table class="sc-g sc-nm"><thead><tr><th>課名</th><th>節數</th><th>年級・老師</th></tr></thead><tbody>${a.map(x=>`<tr><td><input type="text" maxlength="40" data-sc="nm" data-o="${E(x.s)}" value="${E(x.sug||x.s)}" aria-label="${E(x.s||'空白')} 改成"${x.sug?' class="q"':''}>${x.sug?`<small>原本：${E(x.s)}</small>`:''}</td><td>${x.n}</td><td>${E([...x.g].sort((p,q)=>GRADES.indexOf(p)-GRADES.indexOf(q)).join('、'))}<br><small>${E([...x.t].join('、'))}</small></td></tr>`).join('')}</tbody></table><div class="sc-act"><span></span><button type="button" class="btn btn-primary" data-sc="saveNM">存課名</button></div>`;
+  }
+  async function saveNM(){
+    if(saving)return;const m={};root.querySelectorAll('input[data-sc="nm"]').forEach(i=>{const v=i.value.trim();if(v&&v!==i.dataset.o)m[i.dataset.o]=v;});
+    if(!Object.keys(m).length)return showToast('課名沒有變','info');saving=true;let n=0;
+    try{for(const v of TT){if(!v.lessons.some(l=>l.s in m))continue;
+        await sb('PATCH','teacher_timetables',{filter:'id=eq.'+encodeURIComponent(v.id),body:{lessons:v.lessons.map(l=>{if(!(l.s in m))return l;n++;const t=manual(l,v.teacher_name,classes(l)[0]||'');return {...l,s:m[l.s],j:t,m:t?1:0};})},prefer:'return=minimal'});}
+      showToast(`已改 ${n} 節的課名`,'success');
+    }catch(e){showToast('有一部分沒存成功，請再按一次：'+e.message,'error');}
+    edt=null;await load();saving=false;draw();
+  }
   const cur=()=>S.mode==='tt'?edt:REV[ri];
   function editCell(k){
-    const r=cur(),l=r.L.find(x=>x.k===k)||{s:'',c:'',j:''},js=[...new Set([...SUBS,'其他',...(l.j?[l.j]:[])])];window._sc={k};
-    showModal(`${r.name||'老師'} ${nm(k)}`,`${r.pic[k]?`<img class="sc-pic" src="${r.pic[k]}" alt="原圖">`:''}<div class="form-group"><label>班級（兩班以上用「、」分開）</label><input type="text" id="scC" maxlength="60" value="${E(l.c)}" placeholder="例如：高三戊"></div><div class="form-group"><label>課名</label><input type="text" id="scS" maxlength="40" value="${E(l.s)}"></div><div class="form-group"><label>排課時算哪一科</label><select id="scJ"><option value="">依課名自動判斷</option>${js.map(j=>`<option value="${E(j)}"${j===l.j?' selected':''}>${j==='其他'?'不是實驗相關的課':E(j)}</option>`).join('')}</select></div>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},...(r.L.includes(l)?[{label:'這節沒課',cls:'btn-secondary',fn:'SCHED.cellDel()'}]:[]),{label:'確認',cls:'btn-primary',fn:'SCHED.cellOk()'}],{kind:'form'});
+    const r=cur(),l=r.L.find(x=>x.k===k)||{s:'',c:'',j:''},mj=manual(l,r.name,classes(l)[0]||''),n=l.s?sameName(l.s,l).length:0;window._sc={k};
+    showModal(`${r.name||'老師'} ${nm(k)}`,`${r.pic[k]?`<img class="sc-pic" src="${r.pic[k]}" alt="原圖">`:''}<div class="form-group"><label>班級（兩班以上用「、」分開）</label><input type="text" id="scC" maxlength="60" value="${E(l.c)}" placeholder="例如：高三戊"></div><div class="form-group"><label>課名</label><input type="text" id="scS" maxlength="40" value="${E(l.s)}"></div><div class="form-group"><label>排課時算哪一科</label><select id="scJ"><option value="">依課名自動判斷</option>${FIX.map(j=>`<option value="${E(j)}"${j===mj?' selected':''}>${j==='其他'?'不是實驗相關的課':E(j)}</option>`).join('')}</select></div>${n?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="scAll" checked style="width:20px;height:20px;margin:0">其他 ${n} 節「${E(l.s)}」的課名也一起改</label>`:''}`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},...(r.L.includes(l)?[{label:'這節沒課',cls:'btn-secondary',fn:'SCHED.cellDel()'}]:[]),{label:'確認',cls:'btn-primary',fn:'SCHED.cellOk()'}],{kind:'form'});
   }
   window.SCHED={
     unpick(){const {c}=window._sc,w=work();w.picks=w.picks.filter(x=>x.c!==c);closeModal();touch();},
@@ -16003,7 +16044,9 @@ body.ctx-off .sc-nar{display:flex}
     confirm:confirmPlan,
     cellDel(){const r=cur();r.L=r.L.filter(x=>x.k!==window._sc.k);r.dirty=true;closeModal();draw();},
     cellOk(){const r=cur(),k=window._sc.k,v=i=>document.getElementById(i).value.trim(),c=v('scC').replace(/[,，/]/g,'、'),s=v('scS');if(!c&&!s)return showToast('請填班級或課名','error');
-      const o=r.L.find(x=>x.k===k),n={...(o||{o:''}),k,c,s,j:v('scJ')||subjOf(s,r.name,c),q:false};if(o)r.L[r.L.indexOf(o)]=n;else r.L.push(n);r.dirty=true;closeModal();draw();}
+      const o=r.L.find(x=>x.k===k),jj=v('scJ'),n={...(o||{o:''}),k,c,s,j:FIX.includes(jj)?jj:'',m:jj?1:0,q:false},all=document.getElementById('scAll');
+      if(o&&all&&all.checked&&s&&s!==o.s)for(const [x,l] of sameName(o.s,o)){l.s=s;if(!manual(l,'',''))l.j='';x.dirty=true;}
+     if(o)r.L[r.L.indexOf(o)]=n;else r.L.push(n);r.dirty=true;closeModal();draw();}
   };
 
   async function enter(){S.mode='plan';ready=false;draw();await load();draw();}
@@ -16032,6 +16075,8 @@ body.ctx-off .sc-nar{display:flex}
     else if(a==='saveTT')saveTT();
     else if(a==='ed')editCell(b.dataset.k);
     else if(a==='tn'){if(edt&&edt.dirty&&!await uiConfirm('改過的還沒存，要放棄嗎？','放棄修改'))return;ti=(verAt(v,today())||vers(v)[0]).id;edt=null;draw();}
+    else if(a==='nmv'){if(edt&&edt.dirty&&!await uiConfirm('改過的還沒存，要放棄嗎？','放棄修改'))return;edt=null;S.mode='nm';draw();}
+    else if(a==='saveNM')saveNM();
     else if(a==='upTT')upTT();
     else if(a==='delTT')delTT();
   };
@@ -16046,7 +16091,7 @@ body.ctx-off .sc-nar{display:flex}
     else if(a==='lab'){if(SUBS.includes(v)){labPref[S.cid]=v;try{localStorage.setItem('schedLab',JSON.stringify(labPref));}catch(_){}draw();}}
     else if(a==='oth'){S.oth=t.checked;draw();}
     else if(a==='tv'){ti=v;edt=null;draw();}
-    else if(['rn','rf','rt'].includes(a)){const r=cur();r[{rn:'name',rf:'from',rt:'to'}[a]]=v.trim();r.dirty=true;if(a==='rn')for(const l of r.L)l.j=subjOf(l.s,r.name,classes(l)[0]||'');draw();}
+    else if(['rn','rf','rt'].includes(a)){const r=cur();r[{rn:'name',rf:'from',rt:'to'}[a]]=v.trim();r.dirty=true;draw();}
   });
   for(const n of ['dragover','dragleave','drop'])root.addEventListener(n,e=>{const d=document.getElementById('scDrop');if(!d)return;e.preventDefault();d.classList.toggle('o',n==='dragover');if(n==='drop')importFiles(e.dataTransfer.files);});
 })();
