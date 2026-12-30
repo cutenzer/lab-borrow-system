@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-30b';
+const ADMIN_VERSION='2026-12-30c';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -15657,6 +15657,7 @@ body.ctx-off .sc-nar{display:flex}
 #schedRoot .fx-d:focus-visible{outline:3px solid #1f2326;outline-offset:1px}
 .venue-booking.is-unit{background:#4a5058!important;border-color:#4a5058!important;color:#fff!important}.cat-unit{background:#4a5058;color:#fff}
 #modalBody.un-on>.form-group:not(:first-child),#modalBody.un-on>#weekRangeWrap,#modalBody.un-on>datalist{display:none!important}
+.un-role button{flex:1 1 auto;min-height:42px;font-size:15px}
 #unBox{display:grid;gap:10px}#unBox[hidden]{display:none}.un-c{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.un-c button{min-height:38px;padding:0 12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:14px;cursor:pointer;color:var(--text)}.un-c .on{background:#1f2326;border-color:#1f2326;color:#fff;font-weight:700}
 .un-w{display:flex;align-items:center;gap:8px;font-size:14px}.un-w input{width:18px;height:18px;margin:0}
 @media(max-width:820px){.fx-g,.fx-g tbody{display:block}.fx-g thead{display:none}.fx-g tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px 8px;border-bottom:1px solid var(--border)}.fx-g tbody tr:last-child{border:0}.fx-g th,.fx-g td,.fx-g .cut{border:0;padding:0}.fx-g .no{display:none}.fx-g tbody th{grid-column:1/-1;padding:0}.fx-g tbody th small{display:inline;margin-left:6px}.fx-g td.pre{grid-column:1/-1;width:auto;background:none;text-align:left}.fx-g td.pre button{width:auto;min-height:32px;margin-right:14px;text-decoration:underline}.fx-d{min-height:40px;font-size:13px}}
@@ -16218,7 +16219,7 @@ body.ctx-off .sc-nar{display:flex}
   }
 
   // ════ 維修／活動：借的不是老師或學生（2026-12-30b）════
-  // 存成 role＝單位、purpose＝維修或活動、borrower_name＝事由；一張單可以含很多天、很多間
+  // 存成 role＝單位、purpose＝維修、活動或其他、borrower_name＝事由；一張單可以含很多天、很多間
   const UNIT='單位';
   if(typeof CATEGORY_CLASS_MAP!=='undefined'){for(const k of ['維修','活動']){CATEGORY_CLASS_MAP[k]='cat-unit';if(!DIRECT_PURPOSE_CATS.includes(k))DIRECT_PURPOSE_CATS.push(k);}}
   const AM=['第1節','第2節','第3節','第4節'],PM=['第5節','第6節','第7節','第8節'],DAY=[...AM,'午休',...PM];
@@ -16227,8 +16228,8 @@ body.ctx-off .sc-nar{display:flex}
   function unDays(){const o=[];let d=UN.a;if(!/^\d{4}-\d\d-\d\d$/.test(d)||!/^\d{4}-\d\d-\d\d$/.test(UN.z)||UN.z<d)return o;for(let i=0;d<=UN.z&&i<120;i++,d=addD(d,1))o.push(d);const wd=o.filter(x=>dowOf(x)<6);return UN.we||!wd.length?o:wd;}
   function unDraw(){
     const el=document.getElementById('unBox');if(!el)return;const n=unDays().length,all=DAY.every(p=>UN.p.includes(p));
-    el.innerHTML=`<div class="form-group"><label>類型</label>${chips('k',['維修','活動'],[UN.k])}</div>
-    <div class="form-group"><label>事由 *</label><input type="text" id="unWhy" maxlength="30" value="${E(UN.why)}" placeholder="${UN.k==='維修'?'例如：冷氣維修':'例如：校慶活動'}" oninput="SCHED.un('why',this.value)"></div>
+    el.innerHTML=`<div class="form-group"><label>類型</label>${chips('k',['維修','活動','其他'],[UN.k])}</div>
+    <div class="form-group"><label>事由 *</label><input type="text" id="unWhy" maxlength="30" value="${E(UN.why)}" placeholder="${{維修:'例如：冷氣維修',活動:'例如：校慶活動',其他:'例如：盤點、外校參訪'}[UN.k]}" oninput="SCHED.un('why',this.value)"></div>
     <div class="form-group"><label>單位或聯絡人（可不填）</label><input type="text" id="unCon" maxlength="60" value="${E(UN.con)}" placeholder="例如：總務處" oninput="SCHED.un('con',this.value)"></div>
     <div class="form-group"><label>實驗室（可以選多間）</label>${chips('v',VENUES.filter(v=>SUBS.includes(short(v))),UN.v,short)}</div>
     <div style="display:flex;gap:8px"><div class="form-group" style="flex:1"><label>從</label><input type="date" value="${E(UN.a)}" onchange="SCHED.un('a',this.value)"></div><div class="form-group" style="flex:1"><label>到</label><input type="date" value="${E(UN.z)}" onchange="SCHED.un('z',this.value)"></div></div>
@@ -16243,10 +16244,22 @@ body.ctx-off .sc-nar{display:flex}
       sel.add(new Option('維修／活動（不是老師或學生）',UNIT));
       const body=document.getElementById('modalBody'),box=document.createElement('div');box.id='unBox';box.hidden=true;sel.closest('.form-group').after(box);
       const v=VENUES.includes(venue)?venue:admLastVenue();UN={k:'維修',why:'',con:'',v:[v],a:date,z:date,we:false,p:period&&[...DAY,'早休','晚上'].includes(period)?[period]:[...DAY]};
+      // 身份改成三顆看得到的按鈕（原本是下拉選單，維修／活動藏在裡面不好找）；選單留著給原本的程式讀值
+      const seg3=document.createElement('div');seg3.className='un-c un-role';sel.hidden=true;sel.style.display='none';sel.after(seg3);
+      const paint=()=>{seg3.innerHTML=[['老師','老師'],['學生','學生'],[UNIT,'維修／活動／其他']].map(([v,t])=>`<button type="button" data-v="${v}" class="${sel.value===v?'on':''}" aria-pressed="${sel.value===v}">${t}</button>`).join('');};paint();
+      seg3.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel.value=b.dataset.v;sel.dispatchEvent(new Event('change'));paint();});
       sel.addEventListener('change',()=>{const u=sel.value===UNIT;box.hidden=!u;body.classList.toggle('un-on',u);if(u)unDraw();});body.classList.remove('un-on');
     };
     window.adminAddVenue=function(){const sel=document.getElementById('avf-role');return sel&&sel.value===UNIT?unAdd():oGo.apply(this,arguments);};
   }
+  // 週曆上方「＋ 維修／活動」：直接打開這張表，日期帶目前看的那一週
+  function unOpen(){
+    const m=fmtDate(getMondayOfOffset(adminWeekOffset)),td=today(),d=td>=m&&td<=addD(m,6)?td:m;
+    window.openAdminAddVenue(d,'',admLastVenue());const sel=document.getElementById('avf-role');if(!sel)return;
+    sel.value=UNIT;sel.dispatchEvent(new Event('change'));sel.closest('.form-group').style.display='none';
+    const t=document.getElementById('modalTitle');if(t)t.textContent='登記維修／活動／其他';
+  }
+  {const b=document.querySelector('.vn-blk-btn');if(b&&typeof oAdd==='function'){const n=document.createElement('button');n.type='button';n.className=b.className;n.textContent='＋ 維修／活動／其他';n.addEventListener('click',unOpen);b.after(n);}}
   async function unAdd(force){
     const why=UN.why.trim(),ds=unDays();if(!why)return showToast('請填事由','error');if(!ds.length)return showToast('日期不對：「到」不能早於「從」','error');
     if(!UN.v.length)return showToast('請選實驗室','error');if(!UN.p.length)return showToast('請選節次','error');if(saving)return;
