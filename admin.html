@@ -2545,7 +2545,7 @@ function renderDepositSummary(){
 }
 // 側欄最下方：登入信箱＋登出
 // 後台版本：更新檔案時改這裡，手機上看選單最下面就知道是不是最新版
-const ADMIN_VERSION='2026-12-30c';
+const ADMIN_VERSION='2026-12-30d';
 function renderSideFoot(){const f=document.getElementById('sideFoot');if(f)f.innerHTML=`<span>${escH(ADMIN_EMAIL)}<br><small class="sf-ver">版本 ${ADMIN_VERSION}</small></span><div class="sf-btns"><button class="btn btn-secondary btn-sm" onclick="loadAll()">重新整理</button><button class="btn btn-secondary btn-sm" onclick="logout()">登出</button></div>`;}
 
 // 手機／平板：右上角「設定」打開設定與資料清單（分頁列太長，原本的按鈕藏在最右邊不好找）
@@ -4517,18 +4517,18 @@ function clickAdminBooking(bookingId,date,period,venue){
       <dt>狀態</dt><dd><span class="dt-st ${stc}">${escH(st||'—')}</span></dd>
       <dt>地點</dt><dd>${escH(venue)}</dd>
       <dt>時間</dt><dd>${escH(date)}（${escH(DAYS[(new Date(date+'T00:00:00').getDay()+6)%7]||'')}）${escH(period)}</dd>
-      <dt>年級班級</dt><dd>${booking.grade?escH(booking.grade):'<span style="color:var(--text2)">沒填</span>'}${booking.subject?'・'+escH(booking.subject):''}</dd>
+      ${booking.role==='單位'?'':`<dt>年級班級</dt><dd>${booking.grade?escH(booking.grade):'<span style="color:var(--text2)">沒填</span>'}${booking.subject?'・'+escH(booking.subject):''}</dd>`}
       ${rec?`<dt>固定課程</dt><dd>第 ${parseInt(rec.week_start)||'?'}～${parseInt(rec.week_end)||'?'} 週・每週${escH(DAYS[rec.day_of_week-1]||'')}・一共排了 ${periods.length} 次</dd>`:(periods.length>1?`<dt>這張單</dt><dd>一共 ${periods.length} 個時段</dd>`:'')}
     </dl>
     ${booking.note?`<div class="dt-note">${escH(booking.note)}</div>`:''}
   `,[
     {label:'關閉',cls:'btn-secondary',fn:'closeModal()'},
     ...(rec?[]:[{label:'改時段…',cls:'btn-secondary',fn:`openEditVenuePeriods(${args})`}]),
-    {label:'編輯年級／科目',cls:rec?'btn-secondary':'',fn:`openEditGradeSubjectModal(${args})`,more:!rec},
+    {label:booking.role==='單位'?'改名稱':'改姓名／班級…',cls:'btn-secondary',fn:`openEditGradeSubjectModal(${args})`},
     ...(st==='待審核'
       ?[{label:'核准這節',cls:'btn-primary',fn:`setPeriodStatus(${args},'已核准')`},
         {label:'拒絕這節',cls:'',fn:`setPeriodStatus(${args},'已拒絕')`,more:true}]
-      :[{label:'這節再加一筆',cls:'btn-secondary',fn:`closeModal();openAdminAddVenue(${ja(date)},${ja(period)},${ja(venue)})`}]),
+      :[{label:'這節再加一筆',cls:'',more:true,fn:`closeModal();openAdminAddVenue(${ja(date)},${ja(period)},${ja(venue)})`}]),
     ...(st==='待審核'?[{label:'這節再加一筆',cls:'',fn:`closeModal();openAdminAddVenue(${ja(date)},${ja(period)},${ja(venue)})`,more:true}]:[]),
     ...(rec?[{label:'改整學期週次…',cls:'',fn:`openEditRecurrenceModal(${ja(bookingId)},${ja(date)},${ja(period)},${ja(venue)})`,more:true}]:[]),
     {label:'刪除…',cls:'btn-danger',fn:`askDeleteVenue(${args})`,more:true}
@@ -15654,13 +15654,14 @@ body.ctx-off .sc-nar{display:flex}
 .fx-d{position:relative;width:100%;min-height:31px;padding:0;border:2px solid transparent;border-radius:6px;font:inherit;font-size:13px;line-height:1.05;cursor:pointer;background:#ddd7c9;color:#5d574a;--on:#24508f}.fx-d.s1{--on:#6b3fa0}
 .fx-d small{display:block;font-size:10.5px;font-weight:400;white-space:nowrap;overflow:hidden}.fx-d.on{background:var(--on);color:#fff;font-weight:700}.fx-d.part{background:color-mix(in srgb,var(--on) 22%,#fff);border-color:var(--on);color:#1f2326;font-weight:700}.fx-d.mv{background:#fff;border:2px dashed var(--on);color:var(--on)}
 .fx-g.all .fx-d{font-size:12px}.fx-d:hover{border-color:var(--on)}.fx-d.on:hover{border-color:#1f2326}.fx-d.ch{box-shadow:0 0 0 2px #e8cf3a,0 0 0 3px #1f2326}.fx-d i{position:absolute;top:1px;right:1px;width:6px;height:6px;border-radius:50%;background:#e8cf3a}.fx-d.off i{background:#8a6a00}
+.fx-g .grp th{padding:0;background:var(--surface2)}.fx-g .grp button{width:100%;min-height:30px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--text);text-align:left;padding:0 8px;cursor:pointer}.fx-g .grp small{display:inline!important;margin-left:8px;font-weight:400;color:var(--text2)}.fx-g .grp button:hover{background:#0000000d}
 #schedRoot .fx-d:focus-visible{outline:3px solid #1f2326;outline-offset:1px}
 .venue-booking.is-unit{background:#4a5058!important;border-color:#4a5058!important;color:#fff!important}.cat-unit{background:#4a5058;color:#fff}
-#modalBody.un-on>.form-group:not(:first-child),#modalBody.un-on>#weekRangeWrap,#modalBody.un-on>datalist{display:none!important}
+#modalBody:has(>#unBox:not([hidden]))>.form-group:not(:first-child),#modalBody:has(>#unBox:not([hidden]))>#weekRangeWrap{display:none!important}
 .un-role button{flex:1 1 auto;min-height:42px;font-size:15px}
 #unBox{display:grid;gap:10px}#unBox[hidden]{display:none}.un-c{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.un-c button{min-height:38px;padding:0 12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:14px;cursor:pointer;color:var(--text)}.un-c .on{background:#1f2326;border-color:#1f2326;color:#fff;font-weight:700}
 .un-w{display:flex;align-items:center;gap:8px;font-size:14px}.un-w input{width:18px;height:18px;margin:0}
-@media(max-width:820px){.fx-g,.fx-g tbody{display:block}.fx-g thead{display:none}.fx-g tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px 8px;border-bottom:1px solid var(--border)}.fx-g tbody tr:last-child{border:0}.fx-g th,.fx-g td,.fx-g .cut{border:0;padding:0}.fx-g .no{display:none}.fx-g tbody th{grid-column:1/-1;padding:0}.fx-g tbody th small{display:inline;margin-left:6px}.fx-g td.pre{grid-column:1/-1;width:auto;background:none;text-align:left}.fx-g td.pre button{width:auto;min-height:32px;margin-right:14px;text-decoration:underline}.fx-d{min-height:40px;font-size:13px}}
+@media(max-width:820px){.fx-g,.fx-g tbody{display:block}.fx-g thead{display:none}.fx-g tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:7px 8px;border-bottom:1px solid var(--border)}.fx-g tbody tr:last-child{border:0}.fx-g tr.grp{padding:0;display:block}.fx-g tr.grp th{display:block}.fx-g .grp button{min-height:40px}.fx-g th,.fx-g td,.fx-g .cut{border:0;padding:0}.fx-g .no{display:none}.fx-g tbody th{grid-column:1/-1;padding:0}.fx-g tbody th small{display:inline;margin-left:6px}.fx-g td.pre{grid-column:1/-1;width:auto;background:none;text-align:left}.fx-g td.pre button{width:auto;min-height:32px;margin-right:14px;text-decoration:underline}.fx-d{min-height:40px;font-size:13px}}
 @media print{.sc-bar,#schedRoot{display:none!important}}
 </style>
 <script id="sched-1229-js">
@@ -16114,7 +16115,11 @@ body.ctx-off .sc-nar{display:flex}
   }
   // ════ 固定課：一班一列、日期排開，點一下反灰或恢復（2026-12-30b）════
   // 資料還是原本的 venue_bookings（is_fixed＝true，連堂的每一節各一筆），這裡只是增減每筆的 periods，沒有另外的表
-  const FX={ch:{},runs:new Set(),all:false,lab:''};
+  const FX={ch:{},runs:new Set(),all:false,lab:'',shut:new Set()};
+  try{FX.shut=new Set(JSON.parse(localStorage.getItem('schedFixShut'))||[]);}catch(_){}
+  // 分組標題＝這門課的「目的」；選修裡班級寫「多元」的叫多元選修。前後半段寫得不一樣時，以不是「課程」的為準
+  const GORD=['探究','多元選修','選修','菁英','課程'];
+  const fxTitle=l=>{const a=l.s.flatMap(x=>x.b.map(b=>b.purpose||'課程')),p=a.find(z=>z!=='課程')||'課程';return p==='選修'&&/多元/.test(l.g)?'多元選修':p;};
   const dowOf=d=>new Date(d+'T00:00:00').getDay()||7;
   function fxRows(){
     const m={};
@@ -16162,13 +16167,14 @@ body.ctx-off .sc-nar{display:flex}
     let h=`<div class="sc-top"><h3>固定課</h3><button type="button" class="help-q sc-q" data-sc="fxq" aria-label="說明">?</button><span class="sc-sp"></span>${hid||FX.all?`<button type="button" class="btn btn-secondary" data-sc="fxall" aria-expanded="${FX.all}">${FX.all?'收合前面的週次':'展開整個學期'}</button>`:''}</div>`;
     if(FX.busy)return h+'<div class="loading"><div class="spinner"></div>載入中…</div>';
     if(!X.length)return h+'<div class="sc-drop"><b>沒有固定課</b>在週曆按「＋」新增時，勾「固定課程」就會列在這裡。</div>';
+    const gm={};for(const l of lines)(gm[fxTitle(l)]=gm[fxTitle(l)]||[]).push(l);const gi=t=>{const i=GORD.indexOf(t);return i<0?99:i;},groups=Object.entries(gm).sort((a,b)=>gi(a[0])-gi(b[0])||a[0].localeCompare(b[0]));
     const L=fxList(),used=x=>{let n=0;for(let w=x.ws;w<=x.we&&w<from;w++){const c=fxCell(x,w);if(c&&c.now!=='off')n++;}return n;};
-    h+=`<table class="fx-g${FX.all?' all':''}"><thead><tr><th>班級</th>${hid?'<th class="pre"><button type="button" data-sc="fxall">前面 ▸</button></th>':''}${wk.map(w=>`<th class="${w===cw?'now':''}"><button type="button" data-sc="fxw" data-w="${w}" title="第 ${w} 週：整週一起反灰或恢復">${w}</button></th>`).join('')}</tr></thead><tbody>${lines.map(l=>{
+    h+=`<table class="fx-g${FX.all?' all':''}"><thead><tr><th>班級</th>${hid?'<th class="pre"><button type="button" data-sc="fxall">前面 ▸</button></th>':''}${wk.map(w=>`<th class="${w===cw?'now':''}"><button type="button" data-sc="fxw" data-w="${w}" title="第 ${w} 週：整週一起反灰或恢復">${w}</button></th>`).join('')}</tr></thead><tbody>${groups.map(([t,ls])=>{const shut=FX.shut.has(t);return `<tr class="grp"><th colspan="${wk.length+1+(hid?1:0)}"><button type="button" data-sc="fxg" data-v="${E(t)}" aria-expanded="${!shut}">${shut?'▸':'▾'} ${E(t)}<small>${ls.length} 班</small></button></th></tr>`+(shut?'':ls.map(l=>{
       const see=FX.all?l.s:l.s.filter(x=>x.we>=from),pre=l.s.filter(x=>x.ws<from);
       return `<tr><th><b>${E(l.g||'（沒填班級）')}</b> <span>週${D[l.dow-1]||'日'} ${E(l.s[0].b.map(b=>b.recurrence.period.replace(/[第節]/g,'')).join('、'))}</span><small>${see.map(x=>`<i class="s${l.s.indexOf(x)%2}">${E(x.who)}${see.length>1?'・'+E(short(x.v)[0]):' '+E(short(x.v))}</i>`).join(' → ')}</small></th>${hid?`<td class="pre">${pre.map(x=>`<button type="button" data-sc="fxall" title="展開">${x.we<from?E(x.who):'前面'} ${used(x)} 次</button>`).join('')}</td>`:''}${wk.map(w=>{
         const x=l.s.find(x=>w>=x.ws&&w<=x.we),c=x&&fxCell(x,w);if(!c)return '<td class="no"></td>';
         const hol=holidayForDate(c.d,x.b[0].recurrence.period),tag=c.st==='mv'?`調${md(c.mv)}`:c.now==='part'?'只一節':c.now==='on'&&c.cv&&c.cv!==x.v?short(c.cv):hol?(holClosed(hol)?'停課':'放假'):'';
-        return `<td${w===x.ws&&w>from&&l.s.indexOf(x)>0?' class="cut"':''}><button type="button" class="fx-d ${c.now} s${l.s.indexOf(x)%2} ${c.ch?'ch':''}" data-sc="fxd" data-g="${E(x.g)}" data-w="${w}" aria-pressed="${c.now==='on'}" title="${E(x.who)}・${E(short(x.v))}${hol?'・'+E(hol.label||'放假'):''}" aria-label="${E(x.grade)} ${md(c.d)} ${c.now==='on'?'進實驗室':'不進實驗室'}">${md(c.d)}${tag?`<small>${E(tag)}</small>`:''}${c.run?'<i title="已填實驗紀錄"></i>':''}</button></td>`;}).join('')}</tr>`;}).join('')}</tbody></table>`;
+        return `<td${w===x.ws&&w>from&&l.s.indexOf(x)>0?' class="cut"':''}><button type="button" class="fx-d ${c.now} s${l.s.indexOf(x)%2} ${c.ch?'ch':''}" data-sc="fxd" data-g="${E(x.g)}" data-w="${w}" aria-pressed="${c.now==='on'}" title="${E(x.who)}・${E(short(x.v))}${hol?'・'+E(hol.label||'放假'):''}" aria-label="${E(x.grade)} ${md(c.d)} ${c.now==='on'?'進實驗室':'不進實驗室'}">${md(c.d)}${tag?`<small>${E(tag)}</small>`:''}${c.run?'<i title="已填實驗紀錄"></i>':''}</button></td>`;}).join('')}</tr>`;}).join(''));}).join('')}</tbody></table>`;
     const t=o=>L.filter(z=>z.on===o).map(z=>E(z.x.grade+' '+md(z.d))).join('、');
     return h+`<div class="sc-act"><span>${L.length?[t(false)&&`<b>取消</b> ${t(false)}`,t(true)&&`<b>增加</b> ${t(true)}`].filter(Boolean).join('　'):'還沒有修改'}</span>${L.length?'<button type="button" class="btn btn-secondary" data-sc="fxundo">放棄修改</button>':''}<button type="button" class="btn btn-primary" data-sc="fxsave"${L.length?'':' disabled'}>${L.length?`存 ${L.length} 處`:'存'}</button></div>`;
   }
@@ -16242,13 +16248,13 @@ body.ctx-off .sc-nar{display:flex}
     window.openAdminAddVenue=function(date,period,venue){
       oAdd.apply(this,arguments);const sel=document.getElementById('avf-role');if(!sel)return;
       sel.add(new Option('維修／活動（不是老師或學生）',UNIT));
-      const body=document.getElementById('modalBody'),box=document.createElement('div');box.id='unBox';box.hidden=true;sel.closest('.form-group').after(box);
+      const box=document.createElement('div');box.id='unBox';box.hidden=true;sel.closest('.form-group').after(box);
       const v=VENUES.includes(venue)?venue:admLastVenue();UN={k:'維修',why:'',con:'',v:[v],a:date,z:date,we:false,p:period&&[...DAY,'早休','晚上'].includes(period)?[period]:[...DAY]};
       // 身份改成三顆看得到的按鈕（原本是下拉選單，維修／活動藏在裡面不好找）；選單留著給原本的程式讀值
       const seg3=document.createElement('div');seg3.className='un-c un-role';sel.hidden=true;sel.style.display='none';sel.after(seg3);
       const paint=()=>{seg3.innerHTML=[['老師','老師'],['學生','學生'],[UNIT,'維修／活動／其他']].map(([v,t])=>`<button type="button" data-v="${v}" class="${sel.value===v?'on':''}" aria-pressed="${sel.value===v}">${t}</button>`).join('');};paint();
       seg3.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel.value=b.dataset.v;sel.dispatchEvent(new Event('change'));paint();});
-      sel.addEventListener('change',()=>{const u=sel.value===UNIT;box.hidden=!u;body.classList.toggle('un-on',u);if(u)unDraw();});body.classList.remove('un-on');
+      sel.addEventListener('change',()=>{const u=sel.value===UNIT;box.hidden=!u;if(u)unDraw();});
     };
     window.adminAddVenue=function(){const sel=document.getElementById('avf-role');return sel&&sel.value===UNIT?unAdd():oGo.apply(this,arguments);};
   }
@@ -16271,6 +16277,43 @@ body.ctx-off .sc-nar{display:flex}
     catch(e){showToast('登記失敗：'+e.message,'error');}
     saving=false;
   }
+  // ── 改名稱（2026-12-30d）：老師姓名、維修／活動的事由都可以改 ──
+  const oEd=window.openEditGradeSubjectModal,oSv=window.saveGradeSubject;
+  const sibs=b=>b.is_fixed&&b.recurrence?allVenueBookings.filter(z=>z!==b&&z.is_fixed&&z.recurrence&&z.borrower_name===b.borrower_name&&z.grade===b.grade&&['day_of_week','venue','week_start','week_end'].every(k=>String(z.recurrence[k])===String(b.recurrence[k]))):[];
+  if(typeof oEd==='function'&&typeof oSv==='function'){
+    window.openEditGradeSubjectModal=function(id,date,period,venue){
+      const b=allVenueBookings.find(x=>x.id===id);if(!b)return;
+      if(b.role===UNIT){
+        window._en={id,k:['維修','活動','其他'].includes(b.purpose)?b.purpose:'其他'};
+        showModal('修改名稱',`<div class="form-group"><label>類型</label><div id="enK"></div></div><div class="form-group"><label>事由 *</label><input type="text" id="enName" maxlength="30" value="${E(b.borrower_name)}"></div><div class="form-group"><label>單位或聯絡人（可不填）</label><input type="text" id="enNote" maxlength="200" value="${E(b.note)}"></div><p style="font-size:14px;color:var(--text2)">這張單一共 ${(b.periods||[]).length} 節，會一起改。</p>`,[{label:'取消',cls:'btn-secondary',fn:'closeModal()'},{label:'儲存',cls:'btn-primary',fn:'SCHED.enSave()'}],{kind:'drawer',back:{label:'場地預約',fn:`clickAdminBooking(${ja(id)},${ja(date)},${ja(period)},${ja(venue)})`}});
+        return window.SCHED.enK(window._en.k);
+      }
+      oEd.apply(this,arguments);const g=document.getElementById('egs-grade');if(!g)return;const n=sibs(b).length;
+      const t=document.getElementById('modalTitle');if(t)t.textContent='修改預約內容';
+      g.closest('.form-group').insertAdjacentHTML('beforebegin',`<div class="form-group"><label>${b.role==='學生'?'姓名':'老師姓名'} *</label><input type="text" id="egs-name" maxlength="30" list="egsNames" value="${E(b.borrower_name)}"><datalist id="egsNames">${(allTeachers||[]).map(t=>`<option value="${E(t.name)}">`).join('')}</datalist></div>`);
+      const PU=['課程','探究','選修','菁英','自主學習','科展','社團','能力競賽','其他'];if(b.purpose&&!PU.includes(b.purpose))PU.push(b.purpose);
+      g.closest('.form-group').insertAdjacentHTML('afterend',`<div class="form-group"><label>目的${b.is_fixed?'（固定課用這個分組）':''}</label><select id="egs-pu">${PU.map(p=>`<option${p===b.purpose?' selected':''}>${E(p)}</option>`).join('')}</select></div>`);
+      if(n)document.getElementById('egs-subject').closest('.form-group').insertAdjacentHTML('afterend',`<label class="un-w"><input type="checkbox" id="egs-sib" checked>連堂的另外 ${n} 節也一起改</label>`);
+    };
+    window.saveGradeSubject=async function(id){
+      const b=allVenueBookings.find(x=>x.id===id),el=document.getElementById('egs-name');if(!b||!el)return oSv.apply(this,arguments);
+      const name=el.value.trim();if(!name)return showToast('姓名不能空白','error');
+      const old=b.borrower_name,body={borrower_name:name,grade:document.getElementById('egs-grade').value.trim()||null,subject:document.getElementById('egs-subject').value||null,purpose:document.getElementById('egs-pu').value||b.purpose};
+      const all=[b,...(document.getElementById('egs-sib')?.checked?sibs(b):[])];closeModal();
+      try{
+        for(const z of all){const q=encodeURIComponent(z.id);await sb('PATCH','venue_bookings',{filter:'id=eq.'+q,body,prefer:'return=minimal'});
+          // 已填的實驗紀錄也記著老師姓名，跟著改（只改原本寫同一個名字的）
+          if(name!==old)await sb('PATCH','experiment_runs',{filter:'booking_id=eq.'+q+'&teacher=eq.'+encodeURIComponent(old),body:{teacher:name},prefer:'return=minimal'});}
+        showToast('已更新','success');
+      }catch(e){showToast('更新失敗：'+e.message,'error');}
+      loadAll();
+    };
+  }
+  async function enSave(){
+    const e=window._en,name=document.getElementById('enName').value.trim(),note=document.getElementById('enNote').value.trim();if(!name)return showToast('請填事由','error');closeModal();
+    try{await sb('PATCH','venue_bookings',{filter:'id=eq.'+encodeURIComponent(e.id),body:{borrower_name:name,purpose:e.k,note},prefer:'return=minimal'});showToast('已更新','success');}catch(x){showToast('更新失敗：'+x.message,'error');}
+    loadAll();
+  }
   // 維修不算「使用實驗室」：總覽的使用節數把它排除
   if(typeof window.labUseCount==='function'){const f=window.labUseCount;window.labUseCount=function(){const a=allVenueBookings;try{allVenueBookings=a.filter(b=>b.purpose!=='維修');return f.apply(this,arguments);}finally{allVenueBookings=a;}};}
 
@@ -16280,6 +16323,8 @@ body.ctx-off .sc-nar{display:flex}
       if(k==='why'||k==='con'){UN[k]=v;return;}
       if(k==='v'||k==='p')UN[k]=t(UN[k]);else if(k==='q')UN.p=v==='am'?[...AM]:v==='pm'?[...PM]:[...DAY];else{UN[k]=v;if(k==='a'&&UN.z<v)UN.z=v;}unDraw();},
     unForce(){unAdd(true);},
+    enSave,
+    enK(k){window._en.k=k;const el=document.getElementById('enK');if(el)el.innerHTML=`<div class="un-c">${['維修','活動','其他'].map(x=>`<button type="button" class="${x===k?'on':''}" aria-pressed="${x===k}" onclick="SCHED.enK('${x}')">${x}</button>`).join('')}</div>`;},
     relab(){const {c,k}=window._sc,w=work(),l=document.getElementById('scLab').value,x=w.picks.find(x=>x.c===c);if(!x||!SUBS.includes(l))return;
       const b=taken(dt(S.mon,k),per(k),full(l)),o=w.picks.find(z=>z!==x&&z.k===k&&z.v===full(l));if(b||o)return showToast(`${full(l)}這節已經有 ${o?o.c:who(b)}`,'error');x.v=full(l);closeModal();touch();},
     swap(){const {c,k,t,o}=window._sc,w=work();w.picks=w.picks.filter(x=>x.c!==o);closeModal();set(c,k,t,defLab(course(S.cid)));},
@@ -16304,6 +16349,7 @@ body.ctx-off .sc-nar{display:flex}
     else if(a==='fl'){FX.lab=v;draw();}
     else if(a==='fxd')fxTap(b.dataset.g,+b.dataset.w);
     else if(a==='fxw')fxWeek(+b.dataset.w);
+    else if(a==='fxg'){FX.shut.has(v)?FX.shut.delete(v):FX.shut.add(v);try{localStorage.setItem('schedFixShut',JSON.stringify([...FX.shut]));}catch(_){}draw();}
     else if(a==='fxall'){FX.all=!FX.all;draw();}
     else if(a==='fxundo'){FX.ch={};draw();}
     else if(a==='fxsave')fxSave();
