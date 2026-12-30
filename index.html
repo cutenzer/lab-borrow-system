@@ -2661,7 +2661,7 @@ function luCount(){
   const wk=weeks.map(w=>({w,a:fmtDate(w.date),e:fmtDate(sxAddDays(w.date,6)),n:LU_LABS.map(()=>0)}));
   const total=LU_LABS.map(()=>0);
   (hvAll||[]).forEach(b=>{
-    if(b.status==='已拒絕')return;
+    if(b.status==='已拒絕'||b.purpose==='維修')return;   // 維修不算使用（2026-12-30）
     (Array.isArray(b.periods)?b.periods:[]).forEach(p=>{
       const st=p.status||b.status;if(st!=='已核准'&&!b.is_fixed)return;
       const li=idx.get(p.venue);if(li==null||!p.date)return;
@@ -4189,7 +4189,7 @@ function labBadge(lab){return `<span class="vb-lab vbl-${lab}">${lab.slice(0,1)}
 function venueChipHtml(b,lab,dateStr,period,venueFull){
   const grade=(b.grade||'').trim();
   const isStu=b.role==='學生'&&b.student_id;
-  const who=isStu?String(b.student_id):shortPersonName(b.borrower_name);
+  const who=isStu?String(b.student_id):b.role==='單位'?String(b.borrower_name||''):shortPersonName(b.borrower_name);   // 單位＝維修／活動，事由不縮寫（2026-12-30）
   const top=abbrLabel(grade?shortGrade(grade):(b.purpose||''));
   const topFull=grade||(PURPOSE_SHORT[b.purpose]||b.purpose||'');
   const whoFull=isStu?String(b.student_id):(b.borrower_name||'');
